@@ -1,0 +1,1589 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "description": "API for Hyblock data services (funding rate, orderbook, orderflow, longs/shorts, open interest, sentiment, and more).",
+        "title": "Hyblock Go API",
+        "termsOfService": "http://swagger.io/terms/",
+        "contact": {
+            "name": "API Support",
+            "url": "https://www.hyblock.com",
+            "email": "support@hyblock.com"
+        },
+        "license": {
+            "name": "Apache 2.0",
+            "url": "http://www.apache.org/licenses/LICENSE-2.0.html"
+        },
+        "version": "1.0"
+    },
+    "host": "localhost:8080",
+    "basePath": "/",
+    "paths": {
+        "/v2/anchoredCVD": {
+            "get": {
+                "description": "Returns anchored cumulative volume delta. anchor: 1h, 4h, or 1d (default 1d).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "orderflow"
+                ],
+                "summary": "Get anchored CVD",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Coin symbol (e.g. BTC)",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exchange (e.g. binance)",
+                        "name": "exchange",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "default": "100",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Aggregation type",
+                        "name": "aggregationType",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Timestamp",
+                        "name": "timestamp",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "1d",
+                        "description": "1h, 4h, or 1d",
+                        "name": "anchor",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.AnchoredCVDResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/botTracker": {
+            "get": {
+                "description": "Returns bot vs user trade metrics (total, buy, sell, delta) for the given coin and exchange(s).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "orderflow"
+                ],
+                "summary": "Get bot tracker",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Coin symbol (e.g. BTC)",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exchange (e.g. binance)",
+                        "name": "exchange",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "default": "100",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Aggregation type",
+                        "name": "aggregationType",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Timestamp",
+                        "name": "timestamp",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.BotTrackerResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/buyVolume": {
+            "get": {
+                "description": "Returns buy volume (orderflow) for the given coin and exchange(s).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "orderflow"
+                ],
+                "summary": "Get buy volume",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Coin symbol (e.g. BTC)",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exchange (e.g. binance)",
+                        "name": "exchange",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "default": "100",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Aggregation type",
+                        "name": "aggregationType",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Timestamp",
+                        "name": "timestamp",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.BuyVolumeResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/exchangePremium": {
+            "get": {
+                "description": "Returns price difference (premium) between two exchanges for the given coin. Uses exchange1, exchange2, timeframe, and mode.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "orderflow"
+                ],
+                "summary": "Get exchange premium",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Coin symbol (e.g. BTC)",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "First exchange (e.g. binance)",
+                        "name": "exchange1",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Second exchange (e.g. bybit)",
+                        "name": "exchange2",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "default": "100",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Timestamp",
+                        "name": "timestamp",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Timeframe (e.g. 1h, 4h, 1d)",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Mode",
+                        "name": "mode",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ExchangePremiumResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/fundingRate": {
+            "get": {
+                "description": "Returns funding rate data for the given coin and exchange(s).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "funding-rate"
+                ],
+                "summary": "Get funding rate",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Coin symbol (e.g. BTC)",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exchange (e.g. binance)",
+                        "name": "exchange",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "default": "100",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Aggregation type",
+                        "name": "aggregationType",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Timestamp",
+                        "name": "timestamp",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.FundingRateResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/klines": {
+            "get": {
+                "description": "Returns candlestick OHLC data from the trade collection for the given coin, exchange, and timeframe.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "orderflow"
+                ],
+                "summary": "Get klines (OHLC)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Coin symbol (e.g. BTC)",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exchange (e.g. binance)",
+                        "name": "exchange",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "default": "100",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Timestamp",
+                        "name": "timestamp",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Timeframe (e.g. 1h, 4h, 1d)",
+                        "name": "timeframe",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.KlinesResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/marketOrderCount": {
+            "get": {
+                "description": "Returns market order count (buy, sell, total, delta) per period. Same query params apply to marketOrderAverageSize, limitOrderCount, limitOrderAverageSize, buySellTradeCountRatio, limitOrderCountRatio, marketOrderCountRatio.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "orderflow"
+                ],
+                "summary": "Get market order count",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Coin symbol (e.g. BTC)",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exchange (e.g. binance)",
+                        "name": "exchange",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "default": "100",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Aggregation type",
+                        "name": "aggregationType",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Timestamp",
+                        "name": "timestamp",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.LimitMarketOrderResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/participationRatio": {
+            "get": {
+                "description": "Returns participation ratio for the given coin and exchange(s).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "orderflow"
+                ],
+                "summary": "Get participation ratio",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Coin symbol (e.g. BTC)",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exchange (e.g. binance)",
+                        "name": "exchange",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "default": "100",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Aggregation type",
+                        "name": "aggregationType",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Timestamp",
+                        "name": "timestamp",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ParticipationRatioResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/pdLevels": {
+            "get": {
+                "description": "Returns previous level OHLC (open, high, low, eq). Same query params apply to /v2/pwLevels and /v2/pmLevels.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "orderflow"
+                ],
+                "summary": "Get previous levels (pdLevels)",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Coin symbol (e.g. BTC)",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exchange (e.g. binance)",
+                        "name": "exchange",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "default": "100",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Timestamp",
+                        "name": "timestamp",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Timeframe (e.g. 1h, 4h, 1d)",
+                        "name": "timeframe",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.PreviousLevelResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/sellVolume": {
+            "get": {
+                "description": "Returns sell volume (orderflow) for the given coin and exchange(s).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "orderflow"
+                ],
+                "summary": "Get sell volume",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Coin symbol (e.g. BTC)",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exchange (e.g. binance)",
+                        "name": "exchange",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "default": "100",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Aggregation type",
+                        "name": "aggregationType",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Timestamp",
+                        "name": "timestamp",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.SellVolumeResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/slippage": {
+            "get": {
+                "description": "Returns slippage metrics (high, max, total) for the given coin and exchange(s).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "orderflow"
+                ],
+                "summary": "Get slippage",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Coin symbol (e.g. BTC)",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exchange (e.g. binance)",
+                        "name": "exchange",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "default": "100",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Aggregation type",
+                        "name": "aggregationType",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Timestamp",
+                        "name": "timestamp",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.SlippageResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/transferOfContracts": {
+            "get": {
+                "description": "Returns transfer of contracts for the given coin and exchange(s).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "orderflow"
+                ],
+                "summary": "Get transfer of contracts",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Coin symbol (e.g. BTC)",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exchange (e.g. binance)",
+                        "name": "exchange",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "default": "100",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Aggregation type",
+                        "name": "aggregationType",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Timestamp",
+                        "name": "timestamp",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.TransferOfContractsResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/volumeDelta": {
+            "get": {
+                "description": "Returns volume delta (buy - sell) for the given coin and exchange(s). advanceFilter: none, anchor_1h, anchor_4h, or anchor_1d.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "orderflow"
+                ],
+                "summary": "Get volume delta",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Coin symbol (e.g. BTC)",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exchange (e.g. binance)",
+                        "name": "exchange",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "default": "100",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Aggregation type",
+                        "name": "aggregationType",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Timestamp",
+                        "name": "timestamp",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "none",
+                        "description": "none, anchor_1h, anchor_4h, anchor_1d",
+                        "name": "advanceFilter",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.VolumeDeltaResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/volumeRatio": {
+            "get": {
+                "description": "Returns volume ratio (orderflow) for the given coin and exchange(s).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "orderflow"
+                ],
+                "summary": "Get volume ratio",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Coin symbol (e.g. BTC)",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Exchange (e.g. binance)",
+                        "name": "exchange",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "default": "100",
+                        "description": "Limit",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Aggregation type",
+                        "name": "aggregationType",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Timestamp",
+                        "name": "timestamp",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.VolumeRatioResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "bitbucket_org_hyblock_go-api_pkg_response.AnchoredCVDResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.AnchoredCVDRow"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.AnchoredCVDRow": {
+            "type": "object",
+            "properties": {
+                "cumulativeDelta": {
+                    "type": "number"
+                },
+                "openDate": {
+                    "type": "integer"
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.BotTrackerResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.BotTrackerRow"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.BotTrackerRow": {
+            "type": "object",
+            "properties": {
+                "buy": {
+                    "type": "number"
+                },
+                "delta": {
+                    "type": "number"
+                },
+                "openDate": {
+                    "type": "integer"
+                },
+                "sell": {
+                    "type": "number"
+                },
+                "total": {
+                    "type": "number"
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.BuyVolumeResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.BuyVolumeRow"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.BuyVolumeRow": {
+            "type": "object",
+            "properties": {
+                "buyVolume": {
+                    "type": "number"
+                },
+                "openDate": {
+                    "type": "integer"
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.ErrorDetail": {
+            "type": "object",
+            "properties": {
+                "error_code": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "detail": {
+                    "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorDetail"
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.ExchangePremiumResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ExchangePremiumRow"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.ExchangePremiumRow": {
+            "type": "object",
+            "properties": {
+                "close": {
+                    "type": "number"
+                },
+                "high": {
+                    "type": "number"
+                },
+                "low": {
+                    "type": "number"
+                },
+                "open": {
+                    "type": "number"
+                },
+                "openDate": {
+                    "type": "integer"
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.FundingRateResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.FundingRateRow"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.FundingRateRow": {
+            "type": "object",
+            "properties": {
+                "fundingRate": {
+                    "type": "number"
+                },
+                "indicativeFundingRate": {
+                    "type": "number"
+                },
+                "openDate": {
+                    "type": "integer"
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.KlinesResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.KlinesRow"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.KlinesRow": {
+            "type": "object",
+            "properties": {
+                "close": {
+                    "type": "number"
+                },
+                "high": {
+                    "type": "number"
+                },
+                "low": {
+                    "type": "number"
+                },
+                "open": {
+                    "type": "number"
+                },
+                "openDate": {
+                    "type": "integer"
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.LimitMarketOrderResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.LimitMarketOrderRow"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.LimitMarketOrderRow": {
+            "type": "object",
+            "properties": {
+                "buy": {
+                    "type": "number"
+                },
+                "delta": {
+                    "type": "number"
+                },
+                "openDate": {
+                    "type": "integer"
+                },
+                "sell": {
+                    "type": "number"
+                },
+                "total": {
+                    "type": "number"
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.ParticipationRatioResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ParticipationRatioRow"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.ParticipationRatioRow": {
+            "type": "object",
+            "properties": {
+                "openDate": {
+                    "type": "integer"
+                },
+                "participationRatio": {
+                    "type": "number"
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.PreviousLevelResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.PreviousLevelRow"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.PreviousLevelRow": {
+            "type": "object",
+            "properties": {
+                "eq": {
+                    "type": "number"
+                },
+                "high": {
+                    "type": "number"
+                },
+                "low": {
+                    "type": "number"
+                },
+                "open": {
+                    "type": "number"
+                },
+                "openDate": {
+                    "type": "integer"
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.SellVolumeResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.SellVolumeRow"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.SellVolumeRow": {
+            "type": "object",
+            "properties": {
+                "openDate": {
+                    "type": "integer"
+                },
+                "sellVolume": {
+                    "type": "number"
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.SlippageResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.SlippageRow"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.SlippageRow": {
+            "type": "object",
+            "properties": {
+                "high": {
+                    "type": "number"
+                },
+                "max": {
+                    "type": "number"
+                },
+                "openDate": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "number"
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.TransferOfContractsResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.TransferOfContractsRow"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.TransferOfContractsRow": {
+            "type": "object",
+            "properties": {
+                "openDate": {
+                    "type": "integer"
+                },
+                "transferOfContracts": {
+                    "type": "number"
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.VolumeDeltaResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.VolumeDeltaRow"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.VolumeDeltaRow": {
+            "type": "object",
+            "properties": {
+                "openDate": {
+                    "type": "integer"
+                },
+                "volumeDelta": {
+                    "type": "number"
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.VolumeRatioResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.VolumeRatioRow"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.VolumeRatioRow": {
+            "type": "object",
+            "properties": {
+                "openDate": {
+                    "type": "integer"
+                },
+                "volumeRatio": {
+                    "type": "number"
+                }
+            }
+        }
+    },
+    "securityDefinitions": {
+        "ApiKeyAuth": {
+            "type": "apiKey",
+            "name": "X-API-Key",
+            "in": "header"
+        },
+        "OAuth2Password": {
+            "description": "OAuth2 password flow. Use the returned access token as Bearer in the Authorization header.",
+            "type": "oauth2",
+            "flow": "password",
+            "tokenUrl": "https://example.com/oauth/token"
+        }
+    },
+    "security": [
+        {
+            "OAuth2Password": [],
+            "ApiKeyAuth": []
+        }
+    ],
+    "externalDocs": {
+        "description": "OpenAPI",
+        "url": "https://swagger.io/resources/open-api/"
+    }
+}

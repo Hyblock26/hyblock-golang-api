@@ -1,0 +1,1063 @@
+basePath: /
+definitions:
+  bitbucket_org_hyblock_go-api_pkg_response.AnchoredCVDResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.AnchoredCVDRow'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.AnchoredCVDRow:
+    properties:
+      cumulativeDelta:
+        type: number
+      openDate:
+        type: integer
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.BotTrackerResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.BotTrackerRow'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.BotTrackerRow:
+    properties:
+      buy:
+        type: number
+      delta:
+        type: number
+      openDate:
+        type: integer
+      sell:
+        type: number
+      total:
+        type: number
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.BuyVolumeResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.BuyVolumeRow'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.BuyVolumeRow:
+    properties:
+      buyVolume:
+        type: number
+      openDate:
+        type: integer
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.ErrorDetail:
+    properties:
+      error_code:
+        type: string
+      message:
+        type: string
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse:
+    properties:
+      detail:
+        $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorDetail'
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.ExchangePremiumResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ExchangePremiumRow'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.ExchangePremiumRow:
+    properties:
+      close:
+        type: number
+      high:
+        type: number
+      low:
+        type: number
+      open:
+        type: number
+      openDate:
+        type: integer
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.FundingRateResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.FundingRateRow'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.FundingRateRow:
+    properties:
+      fundingRate:
+        type: number
+      indicativeFundingRate:
+        type: number
+      openDate:
+        type: integer
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.KlinesResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.KlinesRow'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.KlinesRow:
+    properties:
+      close:
+        type: number
+      high:
+        type: number
+      low:
+        type: number
+      open:
+        type: number
+      openDate:
+        type: integer
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.LimitMarketOrderResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.LimitMarketOrderRow'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.LimitMarketOrderRow:
+    properties:
+      buy:
+        type: number
+      delta:
+        type: number
+      openDate:
+        type: integer
+      sell:
+        type: number
+      total:
+        type: number
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.ParticipationRatioResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ParticipationRatioRow'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.ParticipationRatioRow:
+    properties:
+      openDate:
+        type: integer
+      participationRatio:
+        type: number
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.PreviousLevelResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.PreviousLevelRow'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.PreviousLevelRow:
+    properties:
+      eq:
+        type: number
+      high:
+        type: number
+      low:
+        type: number
+      open:
+        type: number
+      openDate:
+        type: integer
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.SellVolumeResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.SellVolumeRow'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.SellVolumeRow:
+    properties:
+      openDate:
+        type: integer
+      sellVolume:
+        type: number
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.SlippageResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.SlippageRow'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.SlippageRow:
+    properties:
+      high:
+        type: number
+      max:
+        type: number
+      openDate:
+        type: integer
+      total:
+        type: number
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.TransferOfContractsResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.TransferOfContractsRow'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.TransferOfContractsRow:
+    properties:
+      openDate:
+        type: integer
+      transferOfContracts:
+        type: number
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.VolumeDeltaResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.VolumeDeltaRow'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.VolumeDeltaRow:
+    properties:
+      openDate:
+        type: integer
+      volumeDelta:
+        type: number
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.VolumeRatioResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.VolumeRatioRow'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.VolumeRatioRow:
+    properties:
+      openDate:
+        type: integer
+      volumeRatio:
+        type: number
+    type: object
+externalDocs:
+  description: OpenAPI
+  url: https://swagger.io/resources/open-api/
+host: localhost:8080
+info:
+  contact:
+    email: support@hyblock.com
+    name: API Support
+    url: https://www.hyblock.com
+  description: API for Hyblock data services (funding rate, orderbook, orderflow,
+    longs/shorts, open interest, sentiment, and more).
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: http://swagger.io/terms/
+  title: Hyblock Go API
+  version: "1.0"
+paths:
+  /v2/anchoredCVD:
+    get:
+      consumes:
+      - application/json
+      description: 'Returns anchored cumulative volume delta. anchor: 1h, 4h, or 1d
+        (default 1d).'
+      parameters:
+      - description: Coin symbol (e.g. BTC)
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: Exchange (e.g. binance)
+        in: query
+        name: exchange
+        required: true
+        type: string
+      - default: "100"
+        description: Limit
+        in: query
+        name: limit
+        type: string
+      - description: Aggregation type
+        in: query
+        name: aggregationType
+        type: string
+      - description: Timestamp
+        in: query
+        name: timestamp
+        type: string
+      - default: 1d
+        description: 1h, 4h, or 1d
+        in: query
+        name: anchor
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.AnchoredCVDResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+      summary: Get anchored CVD
+      tags:
+      - orderflow
+  /v2/botTracker:
+    get:
+      consumes:
+      - application/json
+      description: Returns bot vs user trade metrics (total, buy, sell, delta) for
+        the given coin and exchange(s).
+      parameters:
+      - description: Coin symbol (e.g. BTC)
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: Exchange (e.g. binance)
+        in: query
+        name: exchange
+        required: true
+        type: string
+      - default: "100"
+        description: Limit
+        in: query
+        name: limit
+        type: string
+      - description: Aggregation type
+        in: query
+        name: aggregationType
+        type: string
+      - description: Timestamp
+        in: query
+        name: timestamp
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.BotTrackerResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+      summary: Get bot tracker
+      tags:
+      - orderflow
+  /v2/buyVolume:
+    get:
+      consumes:
+      - application/json
+      description: Returns buy volume (orderflow) for the given coin and exchange(s).
+      parameters:
+      - description: Coin symbol (e.g. BTC)
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: Exchange (e.g. binance)
+        in: query
+        name: exchange
+        required: true
+        type: string
+      - default: "100"
+        description: Limit
+        in: query
+        name: limit
+        type: string
+      - description: Aggregation type
+        in: query
+        name: aggregationType
+        type: string
+      - description: Timestamp
+        in: query
+        name: timestamp
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.BuyVolumeResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+      summary: Get buy volume
+      tags:
+      - orderflow
+  /v2/exchangePremium:
+    get:
+      consumes:
+      - application/json
+      description: Returns price difference (premium) between two exchanges for the
+        given coin. Uses exchange1, exchange2, timeframe, and mode.
+      parameters:
+      - description: Coin symbol (e.g. BTC)
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: First exchange (e.g. binance)
+        in: query
+        name: exchange1
+        required: true
+        type: string
+      - description: Second exchange (e.g. bybit)
+        in: query
+        name: exchange2
+        required: true
+        type: string
+      - default: "100"
+        description: Limit
+        in: query
+        name: limit
+        type: string
+      - description: Timestamp
+        in: query
+        name: timestamp
+        type: string
+      - description: Timeframe (e.g. 1h, 4h, 1d)
+        in: query
+        name: timeframe
+        type: string
+      - description: Mode
+        in: query
+        name: mode
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ExchangePremiumResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+      summary: Get exchange premium
+      tags:
+      - orderflow
+  /v2/fundingRate:
+    get:
+      consumes:
+      - application/json
+      description: Returns funding rate data for the given coin and exchange(s).
+      parameters:
+      - description: Coin symbol (e.g. BTC)
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: Exchange (e.g. binance)
+        in: query
+        name: exchange
+        required: true
+        type: string
+      - default: "100"
+        description: Limit
+        in: query
+        name: limit
+        type: string
+      - description: Aggregation type
+        in: query
+        name: aggregationType
+        type: string
+      - description: Timestamp
+        in: query
+        name: timestamp
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.FundingRateResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+      summary: Get funding rate
+      tags:
+      - funding-rate
+  /v2/klines:
+    get:
+      consumes:
+      - application/json
+      description: Returns candlestick OHLC data from the trade collection for the
+        given coin, exchange, and timeframe.
+      parameters:
+      - description: Coin symbol (e.g. BTC)
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: Exchange (e.g. binance)
+        in: query
+        name: exchange
+        required: true
+        type: string
+      - default: "100"
+        description: Limit
+        in: query
+        name: limit
+        type: string
+      - description: Timestamp
+        in: query
+        name: timestamp
+        type: string
+      - description: Timeframe (e.g. 1h, 4h, 1d)
+        in: query
+        name: timeframe
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.KlinesResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+      summary: Get klines (OHLC)
+      tags:
+      - orderflow
+  /v2/marketOrderCount:
+    get:
+      consumes:
+      - application/json
+      description: Returns market order count (buy, sell, total, delta) per period.
+        Same query params apply to marketOrderAverageSize, limitOrderCount, limitOrderAverageSize,
+        buySellTradeCountRatio, limitOrderCountRatio, marketOrderCountRatio.
+      parameters:
+      - description: Coin symbol (e.g. BTC)
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: Exchange (e.g. binance)
+        in: query
+        name: exchange
+        required: true
+        type: string
+      - default: "100"
+        description: Limit
+        in: query
+        name: limit
+        type: string
+      - description: Aggregation type
+        in: query
+        name: aggregationType
+        type: string
+      - description: Timestamp
+        in: query
+        name: timestamp
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.LimitMarketOrderResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+      summary: Get market order count
+      tags:
+      - orderflow
+  /v2/participationRatio:
+    get:
+      consumes:
+      - application/json
+      description: Returns participation ratio for the given coin and exchange(s).
+      parameters:
+      - description: Coin symbol (e.g. BTC)
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: Exchange (e.g. binance)
+        in: query
+        name: exchange
+        required: true
+        type: string
+      - default: "100"
+        description: Limit
+        in: query
+        name: limit
+        type: string
+      - description: Aggregation type
+        in: query
+        name: aggregationType
+        type: string
+      - description: Timestamp
+        in: query
+        name: timestamp
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ParticipationRatioResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+      summary: Get participation ratio
+      tags:
+      - orderflow
+  /v2/pdLevels:
+    get:
+      consumes:
+      - application/json
+      description: Returns previous level OHLC (open, high, low, eq). Same query params
+        apply to /v2/pwLevels and /v2/pmLevels.
+      parameters:
+      - description: Coin symbol (e.g. BTC)
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: Exchange (e.g. binance)
+        in: query
+        name: exchange
+        required: true
+        type: string
+      - default: "100"
+        description: Limit
+        in: query
+        name: limit
+        type: string
+      - description: Timestamp
+        in: query
+        name: timestamp
+        type: string
+      - description: Timeframe (e.g. 1h, 4h, 1d)
+        in: query
+        name: timeframe
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.PreviousLevelResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+      summary: Get previous levels (pdLevels)
+      tags:
+      - orderflow
+  /v2/sellVolume:
+    get:
+      consumes:
+      - application/json
+      description: Returns sell volume (orderflow) for the given coin and exchange(s).
+      parameters:
+      - description: Coin symbol (e.g. BTC)
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: Exchange (e.g. binance)
+        in: query
+        name: exchange
+        required: true
+        type: string
+      - default: "100"
+        description: Limit
+        in: query
+        name: limit
+        type: string
+      - description: Aggregation type
+        in: query
+        name: aggregationType
+        type: string
+      - description: Timestamp
+        in: query
+        name: timestamp
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.SellVolumeResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+      summary: Get sell volume
+      tags:
+      - orderflow
+  /v2/slippage:
+    get:
+      consumes:
+      - application/json
+      description: Returns slippage metrics (high, max, total) for the given coin
+        and exchange(s).
+      parameters:
+      - description: Coin symbol (e.g. BTC)
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: Exchange (e.g. binance)
+        in: query
+        name: exchange
+        required: true
+        type: string
+      - default: "100"
+        description: Limit
+        in: query
+        name: limit
+        type: string
+      - description: Aggregation type
+        in: query
+        name: aggregationType
+        type: string
+      - description: Timestamp
+        in: query
+        name: timestamp
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.SlippageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+      summary: Get slippage
+      tags:
+      - orderflow
+  /v2/transferOfContracts:
+    get:
+      consumes:
+      - application/json
+      description: Returns transfer of contracts for the given coin and exchange(s).
+      parameters:
+      - description: Coin symbol (e.g. BTC)
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: Exchange (e.g. binance)
+        in: query
+        name: exchange
+        required: true
+        type: string
+      - default: "100"
+        description: Limit
+        in: query
+        name: limit
+        type: string
+      - description: Aggregation type
+        in: query
+        name: aggregationType
+        type: string
+      - description: Timestamp
+        in: query
+        name: timestamp
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.TransferOfContractsResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+      summary: Get transfer of contracts
+      tags:
+      - orderflow
+  /v2/volumeDelta:
+    get:
+      consumes:
+      - application/json
+      description: 'Returns volume delta (buy - sell) for the given coin and exchange(s).
+        advanceFilter: none, anchor_1h, anchor_4h, or anchor_1d.'
+      parameters:
+      - description: Coin symbol (e.g. BTC)
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: Exchange (e.g. binance)
+        in: query
+        name: exchange
+        required: true
+        type: string
+      - default: "100"
+        description: Limit
+        in: query
+        name: limit
+        type: string
+      - description: Aggregation type
+        in: query
+        name: aggregationType
+        type: string
+      - description: Timestamp
+        in: query
+        name: timestamp
+        type: string
+      - default: none
+        description: none, anchor_1h, anchor_4h, anchor_1d
+        in: query
+        name: advanceFilter
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.VolumeDeltaResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+      summary: Get volume delta
+      tags:
+      - orderflow
+  /v2/volumeRatio:
+    get:
+      consumes:
+      - application/json
+      description: Returns volume ratio (orderflow) for the given coin and exchange(s).
+      parameters:
+      - description: Coin symbol (e.g. BTC)
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: Exchange (e.g. binance)
+        in: query
+        name: exchange
+        required: true
+        type: string
+      - default: "100"
+        description: Limit
+        in: query
+        name: limit
+        type: string
+      - description: Aggregation type
+        in: query
+        name: aggregationType
+        type: string
+      - description: Timestamp
+        in: query
+        name: timestamp
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.VolumeRatioResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+      summary: Get volume ratio
+      tags:
+      - orderflow
+security:
+- OAuth2Password: []
+  ApiKeyAuth: []
+securityDefinitions:
+  ApiKeyAuth:
+    in: header
+    name: X-API-Key
+    type: apiKey
+  OAuth2Password:
+    description: OAuth2 password flow. Use the returned access token as Bearer in
+      the Authorization header.
+    flow: password
+    tokenUrl: https://example.com/oauth/token
+    type: oauth2
+swagger: "2.0"
