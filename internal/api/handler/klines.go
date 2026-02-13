@@ -44,16 +44,12 @@ func (h *KlinesHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateKlinesQuery(
-		q.Get("coin"),
-		q.Get("exchange"),
-		q.Get("timeframe"),
-		q.Get("limit"),
-		q.Get("startTime"),
-		q.Get("endTime"),
-		q.Get("sort"),
-		q.Get("advanceFilter"),
-	)
+	req := validator.BindKlinesRequest(q)
+	if status, msg := validator.ValidateKlinesRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformKlinesRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return

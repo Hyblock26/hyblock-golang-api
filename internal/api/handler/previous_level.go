@@ -43,10 +43,12 @@ func (h *PreviousLevelHandler) ServeHTTP(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidatePreviousLevelQuery(
-		q.Get("coin"), q.Get("exchange"), q.Get("timeframe"), q.Get("limit"),
-		q.Get("startTime"), q.Get("endTime"), q.Get("sort"), q.Get("advanceFilter"),
-	)
+	req := validator.BindPreviousLevelRequest(q)
+	if status, msg := validator.ValidatePreviousLevelRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformPreviousLevelRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return

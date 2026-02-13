@@ -7,8 +7,6 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// TODO: markettype calculation
-// TODO: catalog validation
 // MountOrderflow registers orderflow indicator routes under r.
 func MountOrderflow(r chi.Router, d *Deps) {
 	cvdSvc := service.NewCVDService(d.Mongo, d.Redis)

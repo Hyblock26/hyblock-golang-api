@@ -99,11 +99,23 @@ func (l *Loader) Load(ctx context.Context, db *mongo.Database) error {
 		catalog := make(map[string]map[string]bool)
 		coinSymbolMap := make(map[string]map[string]string)
 
+		// canonicalKeyForCatalog maps display name (e.g. binance_perp_stable) to canonical (e.g. binance) so catalog keys match validator/service usage.
+		canonicalKeyForCatalog := func(display string) string {
+			displayLower := strings.ToLower(display)
+			if c, ok := constants.ReverseExchangeMapping[displayLower]; ok {
+				return c
+			}
+			return strings.ToLower(strings.ReplaceAll(display, "_", ""))
+		}
+
 		if coinMapKey == mapKeyCoinDetails {
 			for _, exchange := range supportedExchanges {
 				exchangeKey := strings.ToLower(strings.ReplaceAll(exchange, "_", ""))
-				catalog[exchangeKey] = make(map[string]bool)
-				coinSymbolMap[exchangeKey] = make(map[string]string)
+				canonicalKey := canonicalKeyForCatalog(exchange)
+				if catalog[canonicalKey] == nil {
+					catalog[canonicalKey] = make(map[string]bool)
+					coinSymbolMap[canonicalKey] = make(map[string]string)
+				}
 
 				exchangeData, ok := configDoc[exchangeKey].(bson.A)
 				if !ok {
@@ -125,9 +137,9 @@ func (l *Loader) Load(ctx context.Context, db *mongo.Database) error {
 					}
 					baseasset = strings.ToLower(baseasset)
 					if mainchart != "false" {
-						catalog[exchangeKey][baseasset] = true
+						catalog[canonicalKey][baseasset] = true
 						if name != "" {
-							coinSymbolMap[exchangeKey][baseasset] = strings.ToLower(name)
+							coinSymbolMap[canonicalKey][baseasset] = strings.ToLower(name)
 						}
 					}
 				}
@@ -137,7 +149,10 @@ func (l *Loader) Load(ctx context.Context, db *mongo.Database) error {
 			if precision != nil {
 				for _, exchange := range supportedExchanges {
 					exchangeKey := strings.ToLower(strings.ReplaceAll(exchange, "_", ""))
-					catalog[exchangeKey] = make(map[string]bool)
+					canonicalKey := canonicalKeyForCatalog(exchange)
+					if catalog[canonicalKey] == nil {
+						catalog[canonicalKey] = make(map[string]bool)
+					}
 					coinsRaw, ok := precision[exchangeKey]
 					if !ok {
 						continue
@@ -154,7 +169,7 @@ func (l *Loader) Load(ctx context.Context, db *mongo.Database) error {
 						coinStr = strings.ToLower(coinStr)
 						coinStr = strings.ReplaceAll(coinStr, "usdt", "")
 						coinStr = strings.ReplaceAll(coinStr, "usd", "")
-						catalog[exchangeKey][coinStr] = true
+						catalog[canonicalKey][coinStr] = true
 					}
 				}
 			}
@@ -162,15 +177,15 @@ func (l *Loader) Load(ctx context.Context, db *mongo.Database) error {
 
 		// Merge limited_coins (same as Python).
 		for key, value := range exchangeInfo.LimitedCoins {
-			keyLower := strings.ToLower(strings.ReplaceAll(key, "_", ""))
-			if catalog[keyLower] == nil {
-				catalog[keyLower] = make(map[string]bool)
+			canonicalKey := canonicalKeyForCatalog(key)
+			if catalog[canonicalKey] == nil {
+				catalog[canonicalKey] = make(map[string]bool)
 			}
 			if list, ok := value.(bson.A); ok {
 				for _, entry := range list {
 					if m, ok := entry.(bson.M); ok {
 						if baseasset, ok := m["baseasset"].(string); ok && baseasset != "" {
-							catalog[keyLower][strings.ToLower(baseasset)] = true
+							catalog[canonicalKey][strings.ToLower(baseasset)] = true
 						}
 					}
 				}
@@ -194,29 +209,27 @@ func (l *Loader) Load(ctx context.Context, db *mongo.Database) error {
 	return nil
 }
 
-// GetCatalog returns exchange -> set of coins for the request type. Falls back to constants.CatalogCoins if not loaded or missing.
+// GetCatalog returns exchange -> set of coins for the request type. Returns only DB-loaded data; empty if not loaded or missing type.
 func (l *Loader) GetCatalog(requestType string) map[string]map[string]bool {
 	l.mu.RLock()
 	defer l.mu.RUnlock()
-	if l.loaded {
-		if c, ok := l.catalog[requestType]; ok && len(c) > 0 {
-			return c
-		}
+	if c, ok := l.catalog[requestType]; ok {
+		return c
 	}
-	return constants.CatalogCoins
+	return nil
 }
 
-// GetCoinSymbolMap returns exchange -> baseasset -> symbol. Falls back to constants.CoinSymbolMap if not loaded.
+// GetCoinSymbolMap returns exchange -> baseasset -> symbol from DB. Returns nil if not loaded.
 func (l *Loader) GetCoinSymbolMap() map[string]map[string]string {
 	l.mu.RLock()
 	defer l.mu.RUnlock()
-	if l.loaded && len(l.coinSymbolMap) > 0 {
-		return l.coinSymbolMap
+	if !l.loaded || len(l.coinSymbolMap) == 0 {
+		return nil
 	}
-	return constants.CoinSymbolMap
+	return l.coinSymbolMap
 }
 
-// GetSymbol returns the trading symbol for (exchange, coin). Uses loaded map or constants.GetSymbol.
+// GetSymbol returns the trading symbol for (exchange, coin) from DB-loaded map. Returns coin when not found.
 func (l *Loader) GetSymbol(exchange, coin string) string {
 	coin = toLower(coin)
 	l.mu.RLock()
@@ -227,7 +240,7 @@ func (l *Loader) GetSymbol(exchange, coin string) string {
 			return sym
 		}
 	}
-	return constants.GetSymbol(exchange, coin)
+	return coin
 }
 
 // Loaded reports whether the catalog was loaded from DB.
@@ -257,7 +270,7 @@ func SetDefaultLoader(l *Loader) {
 	defaultLoader = l
 }
 
-// GetCatalog returns catalog for requestType using the default loader if set, else constants.CatalogCoins.
+// GetCatalog returns catalog for requestType from the default loader (DB only). Nil/empty when not loaded or missing type.
 // Used by validators without passing Deps (e.g. ValidateIndicatorQuery).
 func GetCatalog(requestType string) map[string]map[string]bool {
 	defaultLoaderMu.RLock()
@@ -266,10 +279,10 @@ func GetCatalog(requestType string) map[string]map[string]bool {
 	if l != nil {
 		return l.GetCatalog(requestType)
 	}
-	return constants.CatalogCoins
+	return nil
 }
 
-// GetCoinSymbolMap returns exchange -> baseasset -> symbol using default loader if set, else constants.CoinSymbolMap.
+// GetCoinSymbolMap returns exchange -> baseasset -> symbol from default loader (DB only). Nil when not loaded.
 func GetCoinSymbolMap() map[string]map[string]string {
 	defaultLoaderMu.RLock()
 	l := defaultLoader
@@ -277,5 +290,5 @@ func GetCoinSymbolMap() map[string]map[string]string {
 	if l != nil {
 		return l.GetCoinSymbolMap()
 	}
-	return constants.CoinSymbolMap
+	return nil
 }

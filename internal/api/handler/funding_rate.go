@@ -5,7 +5,6 @@ import (
 
 	"bitbucket.org/hyblock/go-api/internal/api/service"
 	"bitbucket.org/hyblock/go-api/internal/validator"
-	"bitbucket.org/hyblock/go-api/pkg/constants"
 	"bitbucket.org/hyblock/go-api/pkg/response"
 )
 
@@ -54,18 +53,12 @@ func (h *FundingRateHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateFundingRateQuery(
-		q.Get("coin"),
-		q.Get("exchange"),
-		q.Get("timeframe"),
-		q.Get("limit"),
-		q.Get("startTime"),
-		q.Get("endTime"),
-		q.Get("sort"),
-		q.Get("aggregationType"),
-		q.Get("marketTypes"),
-		q.Get("advanceFilter"),
-	)
+	req := validator.BindFundingRateRequest(q)
+	if status, msg := validator.ValidateFundingRateRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformFundingRateRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -86,19 +79,11 @@ func (h *FundingRateHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			IndicativeFundingRate: row.IndicativeFundingRate,
 		}
 	}
-	exchanges := make([]string, len(params.Exchanges))
-	for i, ex := range params.Exchanges {
-		if d, ok := constants.ExchangeMapping[ex]; ok {
-			exchanges[i] = d
-		} else {
-			exchanges[i] = ex
-		}
-	}
 	resp := response.FundingRateResponse{
 		Data: rows,
 		Metadata: struct {
 			Exchanges []string `json:"exchanges"`
-		}{Exchanges: exchanges},
+		}{Exchanges: mapExchanges(params.Exchanges)},
 	}
 	response.WriteJSON(w, http.StatusOK, resp)
 }

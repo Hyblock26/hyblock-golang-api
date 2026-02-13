@@ -202,6 +202,12 @@ func (s *CVDService) GetVolumeRatio(ctx context.Context, params IndicatorQueryPa
 
 // GetAnchoredCVD returns cumulative volume delta per anchor period (1h, 4h, 1d), sliced from originalOpenTime.
 func (s *CVDService) GetAnchoredCVD(ctx context.Context, params IndicatorQueryParams, anchor string, originalOpenTime int64) ([]data.VolumeDeltaRow, error) {
+	displayLimit := params.Limit
+	fetchLimit := (params.EndTime-params.StartTime)/params.Interval + 1
+	if fetchLimit > 10000 {
+		fetchLimit = 10000
+	}
+	params.Limit = int(fetchLimit)
 	rows, err := s.Get(ctx, params, constants.CVDFieldBoth)
 	if err != nil {
 		return nil, err
@@ -212,8 +218,8 @@ func (s *CVDService) GetAnchoredCVD(ctx context.Context, params IndicatorQueryPa
 	}
 	out := data.AccumulateAnchorCVD(rows, sec)
 	out = data.SliceFromOpenTime(out, originalOpenTime)
-	if len(out) > params.Limit {
-		out = out[len(out)-params.Limit:]
+	if len(out) > displayLimit {
+		out = out[len(out)-displayLimit:]
 	}
 	return out, nil
 }

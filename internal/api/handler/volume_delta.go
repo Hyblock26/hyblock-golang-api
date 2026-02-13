@@ -46,18 +46,12 @@ func (h *VolumeDeltaHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	res, status, msg := validator.ValidateVolumeDeltaQuery(
-		q.Get("coin"),
-		q.Get("exchange"),
-		q.Get("timeframe"),
-		q.Get("limit"),
-		q.Get("startTime"),
-		q.Get("endTime"),
-		q.Get("sort"),
-		q.Get("marketTypes"),
-		q.Get("advanceFilter"),
-		q.Get("bucket"),
-	)
+	req := validator.BindVolumeDeltaRequest(q)
+	if status, msg := validator.ValidateVolumeDeltaRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	res, status, msg := validator.TransformVolumeDeltaRequest(req, constants.CatalogTypeVolumeDelta)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return

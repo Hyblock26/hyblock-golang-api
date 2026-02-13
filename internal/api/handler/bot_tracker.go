@@ -5,6 +5,7 @@ import (
 
 	"bitbucket.org/hyblock/go-api/internal/api/service"
 	"bitbucket.org/hyblock/go-api/internal/validator"
+	"bitbucket.org/hyblock/go-api/pkg/constants"
 	"bitbucket.org/hyblock/go-api/pkg/response"
 )
 
@@ -43,17 +44,12 @@ func (h *BotTrackerHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateBotTrackerQuery(
-		q.Get("coin"),
-		q.Get("exchange"),
-		q.Get("timeframe"),
-		q.Get("limit"),
-		q.Get("startTime"),
-		q.Get("endTime"),
-		q.Get("sort"),
-		q.Get("marketTypes"),
-		q.Get("advanceFilter"),
-	)
+	req := validator.BindOrderflowNoBucketRequest(q)
+	if status, msg := validator.ValidateOrderflowNoBucketRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformOrderflowNoBucketRequest(req, constants.CatalogTypeBotTracker)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return

@@ -12,5 +12,5 @@ type Deps struct {
 	Mongo           *mongo.Client
 	Redis           *redisstore.Client
 	ProductsBaseURL string          // optional; for profilesTool and positionHeatmap
-	Catalog         *catalog.Loader // exchange/coin catalog loaded from DB (fallback to static)
+	Catalog         *catalog.Loader // exchange/coin catalog loaded from DB
 }

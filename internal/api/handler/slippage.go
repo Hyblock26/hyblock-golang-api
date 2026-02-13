@@ -5,6 +5,7 @@ import (
 
 	"bitbucket.org/hyblock/go-api/internal/api/service"
 	"bitbucket.org/hyblock/go-api/internal/validator"
+	"bitbucket.org/hyblock/go-api/pkg/constants"
 	"bitbucket.org/hyblock/go-api/pkg/response"
 )
 
@@ -44,18 +45,12 @@ func (h *SlippageHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateSlippageQuery(
-		q.Get("coin"),
-		q.Get("exchange"),
-		q.Get("timeframe"),
-		q.Get("limit"),
-		q.Get("startTime"),
-		q.Get("endTime"),
-		q.Get("sort"),
-		q.Get("marketTypes"),
-		q.Get("advanceFilter"),
-		q.Get("tradeType"),
-	)
+	req := validator.BindSlippageRequest(q)
+	if status, msg := validator.ValidateSlippageRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformSlippageRequest(req, constants.CatalogTypeSlippage)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return

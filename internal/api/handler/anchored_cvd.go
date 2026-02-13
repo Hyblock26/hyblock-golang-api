@@ -5,6 +5,7 @@ import (
 
 	"bitbucket.org/hyblock/go-api/internal/api/service"
 	"bitbucket.org/hyblock/go-api/internal/validator"
+	"bitbucket.org/hyblock/go-api/pkg/constants"
 	"bitbucket.org/hyblock/go-api/pkg/response"
 )
 
@@ -45,18 +46,12 @@ func (h *AnchoredCVDHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	res, status, msg := validator.ValidateAnchoredCVDQuery(
-		q.Get("coin"),
-		q.Get("exchange"),
-		q.Get("timeframe"),
-		q.Get("limit"),
-		q.Get("startTime"),
-		q.Get("endTime"),
-		q.Get("sort"),
-		q.Get("marketTypes"),
-		q.Get("bucket"),
-		q.Get("anchor"),
-	)
+	req := validator.BindAnchoredCVDRequest(q)
+	if status, msg := validator.ValidateAnchoredCVDRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	res, status, msg := validator.TransformAnchoredCVDRequest(req, constants.CatalogTypeAnchoredCVD)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return

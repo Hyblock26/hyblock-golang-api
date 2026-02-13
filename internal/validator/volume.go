@@ -30,7 +30,7 @@ type VolumeDeltaResult struct {
 // BuildVolumeBaseParams builds IndicatorQueryParams from coin, exchange, timeframe, limit, startTime, endTime, sort, marketTypes, bucket (no advanceFilter).
 // Used by ValidateVolumeQuery and ValidateVolumeDeltaQuery.
 func BuildVolumeBaseParams(coin, exchange, timeframeStr, limitStr, startTimeStr, endTimeStr, sortStr, marketTypesStr, bucketStr string) (service.IndicatorQueryParams, int, string) {
-	params, status, msg := validateIndicatorBase(coin, exchange, limitStr, constants.AggregationSum, constants.CatalogTypeOrderflow)
+	params, status, msg := validateIndicatorBase(coin, exchange, limitStr, constants.AggregationSum, constants.CatalogTypeOrderflow, marketTypesStr)
 	if status != 0 {
 		return params, status, msg
 	}
@@ -157,7 +157,7 @@ func parseBucket(bucketStr string) ([]string, int, string) {
 			continue
 		}
 		if !constants.AllowedBucketKeys[k] {
-			return nil, http.StatusUnprocessableEntity, "bucket must be one of 1, 2, 3, 4, 5, 6, 7, or all (comma-separated)"
+			return nil, http.StatusUnprocessableEntity, "bucket must be one of 1, 2, 3, 4, 5, 6, 7, or all (comma-separated). Received: " + bucketStr
 		}
 		label := constants.BucketLabels[k]
 		if label == "" {

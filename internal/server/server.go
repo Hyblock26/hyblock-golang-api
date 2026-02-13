@@ -35,7 +35,7 @@ func New(ctx context.Context, cfg *config.Config) (*Server, error) {
 
 	catalogLoader := catalog.NewLoader()
 	if err := catalogLoader.Load(ctx, mongoClient.DB(constants.DBSettings)); err != nil {
-		logger.Warn("catalog load from DB failed, using static catalog", "error", err)
+		logger.Warn("catalog load from DB failed", "error", err)
 	}
 	catalog.SetDefaultLoader(catalogLoader)
 

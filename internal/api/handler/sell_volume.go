@@ -46,18 +46,12 @@ func (h *SellVolumeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateVolumeQuery(
-		q.Get("coin"),
-		q.Get("exchange"),
-		q.Get("timeframe"),
-		q.Get("limit"),
-		q.Get("startTime"),
-		q.Get("endTime"),
-		q.Get("sort"),
-		q.Get("marketTypes"),
-		q.Get("advanceFilter"),
-		q.Get("bucket"),
-	)
+	req := validator.BindOrderflowVolumeRequest(q)
+	if status, msg := validator.ValidateOrderflowVolumeRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformOrderflowVolumeRequest(req, constants.CatalogTypeSellVolume)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return

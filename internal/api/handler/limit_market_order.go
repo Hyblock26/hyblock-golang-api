@@ -6,6 +6,7 @@ import (
 	"bitbucket.org/hyblock/go-api/internal/api/service"
 	"bitbucket.org/hyblock/go-api/internal/data"
 	"bitbucket.org/hyblock/go-api/internal/validator"
+	"bitbucket.org/hyblock/go-api/pkg/constants"
 	"bitbucket.org/hyblock/go-api/pkg/response"
 )
 
@@ -47,18 +48,13 @@ func (h *LimitMarketOrderHandler) ServeHTTP(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateVolumeQuery(
-		q.Get("coin"),
-		q.Get("exchange"),
-		q.Get("timeframe"),
-		q.Get("limit"),
-		q.Get("startTime"),
-		q.Get("endTime"),
-		q.Get("sort"),
-		q.Get("marketTypes"),
-		q.Get("advanceFilter"),
-		q.Get("bucket"),
-	)
+	req := validator.BindOrderflowVolumeRequest(q)
+	if status, msg := validator.ValidateOrderflowVolumeRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	catalogType := catalogTypeForLimitMarketOrderMode(h.mode)
+	params, status, msg := validator.TransformOrderflowVolumeRequest(req, catalogType)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -86,6 +82,28 @@ func (h *LimitMarketOrderHandler) ServeHTTP(w http.ResponseWriter, r *http.Reque
 		writeMarketOrderCountRatioResponse(w, params.Exchanges, exchanges, dataRows)
 	default:
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", "unknown mode")
+	}
+}
+
+// catalogTypeForLimitMarketOrderMode returns the catalog type for the given limit/market order mode.
+func catalogTypeForLimitMarketOrderMode(mode string) string {
+	switch mode {
+	case "marketOrderCount":
+		return constants.CatalogTypeMarketOrderCount
+	case "marketOrderAverageSize":
+		return constants.CatalogTypeMarketOrderAverageSize
+	case "limitOrderCount":
+		return constants.CatalogTypeLimitOrderCount
+	case "limitOrderAverageSize":
+		return constants.CatalogTypeLimitOrderAverageSize
+	case "buySellTradeCountRatio":
+		return constants.CatalogTypeBuySellTradeCountRatio
+	case "limitOrderCountRatio":
+		return constants.CatalogTypeLimitOrderCountRatio
+	case "marketOrderCountRatio":
+		return constants.CatalogTypeMarketOrderCountRatio
+	default:
+		return constants.CatalogTypeLimitMarketOrder
 	}
 }
 

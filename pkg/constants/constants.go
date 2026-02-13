@@ -1,12 +1,5 @@
 package constants
 
-// Indicator name for funding rate (same as Python Indicators.GLB_FR).
-const IndicatorFundingRate = "GLB_FR"
-
-// Indicator name for CVD / orderflow (same as Python Indicators.GLB_CVD).
-const IndicatorCVD = "GLB_CVD"
-
-// CVDField indicates which CVD field(s) the caller needs (for Mongo projection / Redis parsing).
 type CVDField string
 
 const (
@@ -14,9 +7,6 @@ const (
 	CVDFieldBuy  CVDField = "buy"  // buy volume only
 	CVDFieldSell CVDField = "sell" // sell volume only
 )
-
-// Indicator name for trade/klines (same as Python Indicators.TRADE).
-const IndicatorTrade = "TRADE"
 
 // Orderflow indicators (same as Python COLLECTION / API_COLLECTION).
 const (
@@ -42,6 +32,9 @@ const (
 	IndicatorFearGreed          = "FNG"
 	IndicatorUserBotRatio       = "UBR"
 	IndicatorMarginLendingRatio = "OKX_MLR"
+	IndicatorFundingRate        = "GLB_FR"
+	IndicatorCVD                = "GLB_CVD"
+	IndicatorTrade              = "TRADE"
 )
 
 // Depth keys for orderbook (same as Python DEPTH / GLOBAL_ORDERBOOK_DEPTH).
@@ -162,9 +155,46 @@ const (
 
 // Catalog request types for exchange/coin validation (catalog.GetCatalog).
 const (
-	CatalogTypeFundingRate  = "fundingRate"
-	CatalogTypeOpenInterest = "openInterest"
-	CatalogTypeOrderflow    = "orderflow" // CVD, buy/sell volume, volume delta, etc.
+	CatalogTypeFundingRate            = "fundingRate"
+	CatalogTypeOpenInterest           = "openInterest"
+	CatalogTypeOrderflow              = "orderflow" // CVD, buy/sell volume, volume delta, etc.
+	CatalogTypeBuyVolume              = "buyVolume"
+	CatalogTypeSellVolume             = "sellVolume"
+	CatalogTypeVolumeDelta            = "volumeDelta"
+	CatalogTypeVolumeRatio            = "volumeRatio"
+	CatalogTypeAnchoredCVD            = "anchoredCVD"
+	CatalogTypeMarginLendingRatio     = "marginLendingRatio"
+	CatalogTypeCVD                    = "cvd"
+	CatalogTypeTrade                  = "trade"
+	CatalogTypeBotTracker             = "botTracker"
+	CatalogTypeSlippage               = "slippage"
+	CatalogTypeTOC                    = "transferOfContracts"
+	CatalogTypeLimitMarketOrder       = "limitMarketOrder"
+	CatalogTypePreviousLevels         = "previousLevels"
+	CatalogTypeOrderbook              = "orderbook"
+	CatalogTypeGlobalOrderbook        = "globalOrderbook"
+	CatalogTypeTopTradersAcc          = "topTradersAcc"
+	CatalogTypeTopTradersPos          = "topTradersPos"
+	CatalogTypeGlobalLongShort        = "globalLongShort"
+	CatalogTypeGlobalNetLongShort     = "globalNetLongShort"
+	CatalogTypeTrueRetail             = "trueRetail"
+	CatalogTypeWhaleRetail            = "whaleRetail"
+	CatalogTypeGlobalOpenInterest     = "globalOpenInterest"
+	CatalogTypeGlobalLiquidations     = "globalLiquidations"
+	CatalogTypeLiqLevelsLong          = "liqLevelsLong"
+	CatalogTypeLiqLevelsShort         = "liqLevelsShort"
+	CatalogTypeFearGreed              = "fearGreed"
+	CatalogTypeUserBotRatio           = "userBotRatio"
+	CatalogTypeKlines                 = "klines"
+	CatalogTypeExchangePremium        = "exchangePremium"
+	CatalogTypeParticipationRatio     = "participationRatio"
+	CatalogTypeMarketOrderCount       = "marketOrderCount"
+	CatalogTypeMarketOrderAverageSize = "marketOrderAverageSize"
+	CatalogTypeLimitOrderCount        = "limitOrderCount"
+	CatalogTypeLimitOrderAverageSize  = "limitOrderAverageSize"
+	CatalogTypeBuySellTradeCountRatio = "buySellTradeCountRatio"
+	CatalogTypeLimitOrderCountRatio   = "limitOrderCountRatio"
+	CatalogTypeMarketOrderCountRatio  = "marketOrderCountRatio"
 )
 
 // Allowed timeframes for validation (keys from enum).
@@ -179,6 +209,22 @@ var AllowedSort = map[string]bool{SortAsc: true, SortDesc: true}
 // Allowed marketTypes for validation.
 var AllowedMarketTypesPerpStable = map[string]bool{
 	MarketTypeAll: true, MarketTypePerpStable: true, MarketTypePerpCoin: true,
+}
+
+// MarketTypeExchanges maps market type (all, perp_stable, perp_coin) to allowed exchange IDs (canonical names). Same as Python MARKET_TYPE.
+// Used to default exchanges when exchange param is omitted and to validate that requested exchanges belong to the chosen market type.
+var MarketTypeExchanges = map[string]map[string]bool{
+	MarketTypeAll: {
+		"arkham": true, "arkhamspot": true, "binance": true, "binancecoinmargin": true, "binancespot": true,
+		"bitfinex": true, "bitmex": true, "bybit": true, "coinbase": true, "deribit": true,
+		"gemini": true, "huobi": true, "okx": true, "okxqtrly": true, "phemex": true,
+	},
+	MarketTypePerpStable: {
+		"arkham": true, "binance": true, "bitfinex": true, "deribit": true, "phemex": true,
+	},
+	MarketTypePerpCoin: {
+		"binancecoinmargin": true, "bitmex": true, "bybit": true, "huobi": true, "okx": true,
+	},
 }
 
 // Allowed advanceFilter for validation.
@@ -270,27 +316,6 @@ var ReverseExchangeMapping = map[string]string{
 	"okx_perp_coin":        "okx",
 	"okx_qtrly":            "okxqtrly",
 	"phemex_perp_stable":   "phemex",
-}
-
-// CatalogCoins is the static catalog: canonical exchange -> set of allowed coins (baseasset lower).
-// Matches Python CatalogLoader.get_catalog fallback; used when DB catalog is not loaded.
-// Validation: exchange must be a key, and coin must be in the set for that exchange.
-var CatalogCoins = map[string]map[string]bool{
-	"binance":           {"btc": true, "eth": true, "alt": true, "aave": true, "aevo": true},
-	"bitmex":            {"btc": true, "eth": true},
-	"bybit":             {"btc": true, "eth": true},
-	"okxqtrly":          {"btc": true, "eth": true},
-	"okx":               {"btc": true, "eth": true},
-	"binancespot":       {"btc": true, "eth": true},
-	"binancecoinmargin": {"btc": true, "eth": true},
-	"huobi":             {"btc": true, "eth": true},
-	"bitfinex":          {"btc": true, "eth": true},
-	"deribit":           {"btc": true, "eth": true},
-	"arkham":            {"btc": true, "eth": true},
-	"arkhamspot":        {"btc": true, "eth": true},
-	"coinbase":          {"btc": true, "eth": true},
-	"gemini":            {"btc": true, "eth": true},
-	"phemex":            {"btc": true, "eth": true},
 }
 
 // CoinSymbolMap maps canonical exchange -> (baseasset/coin -> symbol for DB/Redis).

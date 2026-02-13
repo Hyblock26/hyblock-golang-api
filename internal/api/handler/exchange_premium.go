@@ -5,7 +5,6 @@ import (
 
 	"bitbucket.org/hyblock/go-api/internal/api/service"
 	"bitbucket.org/hyblock/go-api/internal/validator"
-	"bitbucket.org/hyblock/go-api/pkg/constants"
 	"bitbucket.org/hyblock/go-api/pkg/response"
 )
 
@@ -46,18 +45,12 @@ func (h *ExchangePremiumHandler) ServeHTTP(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateExchangePremiumQuery(
-		q.Get("coin"),
-		q.Get("exchange1"),
-		q.Get("exchange2"),
-		q.Get("timeframe"),
-		q.Get("limit"),
-		q.Get("startTime"),
-		q.Get("endTime"),
-		q.Get("sort"),
-		q.Get("advanceFilter"),
-		q.Get("mode"),
-	)
+	req := validator.BindExchangePremiumRequest(q)
+	if status, msg := validator.ValidateExchangePremiumRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformExchangePremiumRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -77,17 +70,11 @@ func (h *ExchangePremiumHandler) ServeHTTP(w http.ResponseWriter, r *http.Reques
 			Low:      row.Low,
 		}
 	}
-	ex1, ex2 := params.Exchange1, params.Exchange2
-	if d, ok := constants.ExchangeMapping[ex1]; ok {
-		ex1 = d
-	}
-	if d, ok := constants.ExchangeMapping[ex2]; ok {
-		ex2 = d
-	}
+	exchanges := mapExchanges([]string{params.Exchange1, params.Exchange2})
 	response.WriteJSON(w, http.StatusOK, response.ExchangePremiumResponse{
 		Data: rows,
 		Metadata: struct {
 			Exchanges []string `json:"exchanges"`
-		}{Exchanges: []string{ex1, ex2}},
+		}{Exchanges: exchanges},
 	})
 }

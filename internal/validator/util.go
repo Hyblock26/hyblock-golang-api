@@ -23,13 +23,30 @@ func normalizeExchange(input string) string {
 	return input
 }
 
-// parseExchanges splits a comma-separated exchange string and returns deduplicated canonical exchange names.
+// ExchangePart holds requested (user-facing) and canonical (internal) exchange name.
+type ExchangePart struct {
+	Requested string
+	Canonical string
+}
+
+// parseExchanges splits a comma-separated exchange string and returns deduplicated canonical names.
 func parseExchanges(s string) []string {
+	parts := parseExchangesWithRequested(s)
+	out := make([]string, len(parts))
+	for i := range parts {
+		out[i] = parts[i].Canonical
+	}
+	return out
+}
+
+// parseExchangesWithRequested returns requested and canonical so error messages can show what the user sent.
+func parseExchangesWithRequested(s string) []ExchangePart {
 	parts := strings.Split(s, ",")
-	var out []string
+	var out []ExchangePart
 	seen := make(map[string]bool)
 	for _, p := range parts {
-		canonical := normalizeExchange(p)
+		req := strings.TrimSpace(p)
+		canonical := normalizeExchange(req)
 		if canonical == "" {
 			continue
 		}
@@ -37,7 +54,10 @@ func parseExchanges(s string) []string {
 			continue
 		}
 		seen[canonical] = true
-		out = append(out, canonical)
+		if req == "" {
+			req = canonical
+		}
+		out = append(out, ExchangePart{Requested: req, Canonical: canonical})
 	}
 	return out
 }

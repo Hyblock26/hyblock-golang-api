@@ -14,7 +14,7 @@ var allowedTimeframes = map[string]bool{
 
 // ValidateKlinesQuery parses query params for /klines: coin, exchange (parsed via validateIndicatorBase), timeframe, limit, startTime, endTime, sort, advanceFilter (none|normalize).
 func ValidateKlinesQuery(coin, exchange, timeframeStr, limitStr, startTimeStr, endTimeStr, sortStr, advanceFilterStr string) (service.KlinesParams, int, string) {
-	base, status, msg := validateIndicatorBase(coin, exchange, limitStr, "", constants.CatalogTypeOrderflow)
+	base, status, msg := validateIndicatorBase(coin, exchange, limitStr, "", constants.CatalogTypeOrderflow, "")
 	if status != 0 {
 		return service.KlinesParams{}, status, msg
 	}
