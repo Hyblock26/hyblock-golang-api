@@ -25,14 +25,8 @@ const (
 	IndicatorNetLongShort       = "GLB_NLS"
 	IndicatorTrueRetail         = "BINANCE_RALS"
 	IndicatorWhaleRetail        = "BINANCE_RW"
-	IndicatorOpenInterest       = "GLB_OI"
-	IndicatorLiquidation        = "GLB_LIQ"
-	IndicatorLiqLevelsLong      = "LIQ_LLLA"
-	IndicatorLiqLevelsShort     = "LIQ_LLSA"
-	IndicatorFearGreed          = "FNG"
-	IndicatorUserBotRatio       = "UBR"
-	IndicatorMarginLendingRatio = "OKX_MLR"
-	IndicatorFundingRate        = "GLB_FR"
+	IndicatorOpenInterest = "GLB_OI"
+	IndicatorFundingRate  = "GLB_FR"
 	IndicatorCVD                = "GLB_CVD"
 	IndicatorTrade              = "TRADE"
 )
@@ -79,12 +73,6 @@ const (
 	CollectionTrueRetail         = "true_retail"
 	CollectionWhaleRetail        = "retail_vs_whale"
 	CollectionGlobalOpenInterest = "global_open_interest"
-	CollectionGlobalLiquidations = "global_liquidations"
-	CollectionLiqLevelsLong      = "liquidation_levels_long"
-	CollectionLiqLevelsShort     = "liquidation_levels_short"
-	CollectionFearGreed          = "fear_greed"
-	CollectionUserBotRatio       = "user_bot_ratio"
-	CollectionMarginLendingRatio = "margin_lending_ratio"
 )
 
 // Intervals in seconds (same as Python INTERVALS).
@@ -180,7 +168,6 @@ const (
 	CatalogTypeVolumeDelta                       = "volumeDelta"
 	CatalogTypeVolumeRatio                       = "volumeRatio"
 	CatalogTypeAnchoredCVD                       = "anchoredCVD"
-	CatalogTypeMarginLendingRatio                = "marginLendingRatio"
 	CatalogTypeCVD                               = "cvd"
 	CatalogTypeTrade                             = "trade"
 	CatalogTypeBotTracker                        = "botTracker"
@@ -200,14 +187,11 @@ const (
 	CatalogTypeTrueRetail                        = "trueRetailLongShort"
 	CatalogTypeWhaleRetail                       = "whaleRetailDelta"
 	CatalogTypeAnchoredWhaleRetailDelta          = "anchoredWhaleRetailDelta"
-	CatalogTypeWhalePositionDominance           = "whalePositionDominance"
+	CatalogTypeWhalePositionDominance            = "whalePositionDominance"
 	CatalogTypeTraderSentimentGap                = "traderSentimentGap"
-	CatalogTypeGlobalOpenInterest                = "globalOpenInterest"
-	CatalogTypeGlobalLiquidations                = "globalLiquidations"
-	CatalogTypeLiqLevelsLong                     = "liqLevelsLong"
-	CatalogTypeLiqLevelsShort                    = "liqLevelsShort"
-	CatalogTypeFearGreed                         = "fearGreed"
-	CatalogTypeUserBotRatio                      = "userBotRatio"
+	CatalogTypeGlobalOpenInterest                = "openInterest"
+	CatalogTypeAnchoredOpenInterest              = "anchoredOIDelta"
+	CatalogTypeOpenInterestDelta                 = "openInterestDelta"
 	CatalogTypeKlines                            = "klines"
 	CatalogTypeExchangePremium                   = "exchangePremium"
 	CatalogTypeParticipationRatio                = "participationRatio"
@@ -420,28 +404,3 @@ func toLower(s string) string {
 	return string(b)
 }
 
-// Profiles tool: lookback and profileType (Python LookbackOiProfile, ProfilesType).
-var ProfilesLookbacks = []string{"d", "w", "m", "qtr", "y", "1d", "7d", "30d", "90d", "365d"}
-var ProfilesTypes = []string{"buySell", "volume", "volumeDelta", "liquidations", "liquidationDelta", "netLongs", "netShorts", "netLongShortDelta", "openInterestDelta", "openPositions"}
-var ProfilesPrecision = []string{"0", "1", "2", "3", "4", "5"}
-
-// ProfileType to upstream API name (Python indicator_map in profiles_tool).
-var ProfileTypeToAPI = map[string]string{
-	"buySell": "buySell", "volume": "volume", "volumeDelta": "volumeDelta",
-	"liquidations": "liquidation", "liquidationDelta": "liquidationDelta",
-	"netLongs": "netLongs", "netShorts": "netShorts", "netLongShortDelta": "netLongShortDelta",
-	"openInterestDelta": "oiDelta", "openPositions": "oiDeltaOpen",
-}
-
-// Position heatmap: lookback and graphType (Python lookback_map, indicator_map).
-var PositionHeatmapLookbacks = []string{"12h", "1d", "3d", "7d", "1m", "3m", "6m", "1y", "2y"}
-var PositionHeatmapGraphTypes = []string{"netLongs", "netShorts", "netLongShortDelta", "openInterest"}
-
-var PositionHeatmapLookbackToAPI = map[string]string{
-	"12h": "12_hours", "1d": "1_day", "3d": "3_days", "7d": "7_days",
-	"1m": "1_month", "3m": "3_months", "6m": "6_months", "1y": "1_year", "2y": "2_year",
-}
-var PositionHeatmapGraphTypeToAPI = map[string]string{
-	"netLongs": "net_longs", "netShorts": "net_shorts",
-	"netLongShortDelta": "long_short_delta", "openInterest": "open_interest",
-}

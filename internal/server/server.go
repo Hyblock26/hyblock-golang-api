@@ -40,10 +40,9 @@ func New(ctx context.Context, cfg *config.Config) (*Server, error) {
 	catalog.SetDefaultLoader(catalogLoader)
 
 	deps := &routes.Deps{
-		Mongo:           mongoClient,
-		Redis:           redisClient,
-		ProductsBaseURL: cfg.ProductsBaseURL,
-		Catalog:         catalogLoader,
+		Mongo:   mongoClient,
+		Redis:   redisClient,
+		Catalog: catalogLoader,
 	}
 
 	r := chi.NewRouter()

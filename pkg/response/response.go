@@ -180,76 +180,6 @@ type AnchoredOIDeltaResponse struct {
 	} `json:"metadata"`
 }
 
-// LiquidationRowResp is one row for liquidation.
-type LiquidationRowResp struct {
-	OpenDate         int     `json:"openDate"`
-	LongLiquidation  float64 `json:"longLiquidation"`
-	ShortLiquidation float64 `json:"shortLiquidation"`
-}
-
-// LiquidationResponse matches Python LiquidationResponse.
-type LiquidationResponse struct {
-	Data     []LiquidationRowResp `json:"data"`
-	Metadata struct {
-		Exchanges []string `json:"exchanges"`
-	} `json:"metadata"`
-}
-
-// LiqLevelsRowResp is one row for liqLevelsCount / liqLevelsSize (with deltas).
-type LiqLevelsRowResp struct {
-	OpenDate    int     `json:"openDate"`
-	TotalSize   float64 `json:"totalSize"`
-	TotalCount  float64 `json:"totalCount"`
-	SizeDelta   float64 `json:"sizeDelta"`
-	CountDelta  float64 `json:"countDelta"`
-}
-
-// LiqLevelsResponse matches Python liq levels response.
-type LiqLevelsResponse struct {
-	Data     []LiqLevelsRowResp `json:"data"`
-	Metadata struct {
-		Exchanges []string `json:"exchanges"`
-	} `json:"metadata"`
-}
-
-// ProfileToolDataPoint is one point for profiles tool (price, size, optional size1).
-type ProfileToolDataPoint struct {
-	Price float64  `json:"price"`
-	Size  float64  `json:"size"`
-	Size1 *float64 `json:"size1,omitempty"`
-}
-
-// ProfileToolResponseInner is the inner data of profiles tool response.
-type ProfileToolResponseInner struct {
-	CurrentPrice float64               `json:"currentPrice"`
-	StartDate    int64                 `json:"startDate"`
-	EndDate      int64                 `json:"endDate"`
-	Data         []ProfileToolDataPoint `json:"data"`
-	Metadata     struct {
-		Exchanges []string `json:"exchanges"`
-	} `json:"metadata"`
-}
-
-// ProfileToolResponseWrapper matches Python ProfileToolResponseWrapper (data wrapper).
-type ProfileToolResponseWrapper struct {
-	Data ProfileToolResponseInner `json:"data"`
-}
-
-// PositionHeatmapBucket is one bucket for position heatmap (startingPrice, endingPrice, size).
-type PositionHeatmapBucket struct {
-	StartingPrice float64 `json:"startingPrice"`
-	EndingPrice   float64 `json:"endingPrice"`
-	Size          float64 `json:"size"`
-}
-
-// PositionHeatmapResponse matches Python PositionHeatmapResponse.
-type PositionHeatmapResponse struct {
-	Data     []PositionHeatmapBucket `json:"data"`
-	Metadata struct {
-		Exchanges []string `json:"exchanges"`
-	} `json:"metadata"`
-}
-
 // BotTrackerRow is one row for botTracker response.
 type BotTrackerRow struct {
 	OpenDate int     `json:"openDate"`
@@ -809,50 +739,6 @@ type WhalePositionDominanceRowLS struct {
 // WhalePositionDominanceResponseLS matches Python WhalePositionDominanceResponse.
 type WhalePositionDominanceResponseLS struct {
 	Data     []WhalePositionDominanceRowLS `json:"data"`
-	Metadata struct {
-		Exchanges []string `json:"exchanges"`
-	} `json:"metadata"`
-}
-
-// FearAndGreedRowResp is one row for fearAndGreed.
-type FearAndGreedRowResp struct {
-	OpenDate int     `json:"openDate"`
-	Value    float64 `json:"value"`
-}
-
-// FearAndGreedResponse matches Python FearAndGreedResponse.
-type FearAndGreedResponse struct {
-	Data     []FearAndGreedRowResp `json:"data"`
-	Metadata struct {
-		Exchanges []string `json:"exchanges"`
-	} `json:"metadata"`
-}
-
-// UserBotRatioRowResp is one row for userBotRatio.
-type UserBotRatioRowResp struct {
-	OpenDate int     `json:"openDate"`
-	Users    float64 `json:"users"`
-	Bots     float64 `json:"bots"`
-	UbRatio  float64 `json:"ubRatio"`
-}
-
-// UserBotRatioResponse matches Python UserBotRatioResponse.
-type UserBotRatioResponse struct {
-	Data     []UserBotRatioRowResp `json:"data"`
-	Metadata struct {
-		Exchanges []string `json:"exchanges"`
-	} `json:"metadata"`
-}
-
-// MarginLendingRatioRowResp is one row for marginLendingRatio.
-type MarginLendingRatioRowResp struct {
-	OpenDate            int     `json:"openDate"`
-	MarginLendingRatio  float64 `json:"marginLendingRatio"`
-}
-
-// MarginLendingRatioResponse matches Python MarginLendingRatioResponse.
-type MarginLendingRatioResponse struct {
-	Data     []MarginLendingRatioRowResp `json:"data"`
 	Metadata struct {
 		Exchanges []string `json:"exchanges"`
 	} `json:"metadata"`

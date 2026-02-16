@@ -7,7 +7,6 @@ import (
 	httpSwagger "github.com/swaggo/http-swagger"
 )
 
-// Mount registers all v2 API route groups onto r.
 func Mount(r chi.Router, d *Deps) {
 	r.Mount("/swagger", httpSwagger.Handler(
 		httpSwagger.URL("/swagger/doc.json"),
@@ -26,9 +25,5 @@ func Mount(r chi.Router, d *Deps) {
 		MountOrderbook(r, d)
 		MountLongsShort(r, d)
 		MountOpenInterest(r, d)
-		MountLiquidity(r, d)
-		MountProfilesTool(r, d)
-		MountPositionHeatmap(r, d)
-		MountSentiment(r, d)
 	})
 }

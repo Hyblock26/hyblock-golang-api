@@ -5,14 +5,12 @@ import (
 	"strconv"
 )
 
-// Config holds application configuration (env-based, same as Python settings).
 type Config struct {
-	MongoURI        string
-	RedisHost       string
-	RedisPort       int
-	RedisPass       string
-	ServerPort      int
-	ProductsBaseURL string // optional; for profilesTool and positionHeatmap proxy
+	MongoURI   string
+	RedisHost  string
+	RedisPort  int
+	RedisPass  string
+	ServerPort int
 }
 
 // Load reads config from environment.
@@ -24,12 +22,11 @@ func Load() (*Config, error) {
 		}
 	}
 	return &Config{
-		MongoURI:        getEnv("MONGO_URI", ""),
-		RedisHost:       getEnv("REDIS_HOST", "localhost"),
-		RedisPort:       getEnvInt("REDIS_PORT", 6379),
-		RedisPass:       getEnv("REDIS_PASS", ""),
-		ServerPort:      port,
-		ProductsBaseURL: getEnv("PRODUCTS_BASE_URL", ""),
+		MongoURI:   getEnv("MONGO_URI", ""),
+		RedisHost:  getEnv("REDIS_HOST", "localhost"),
+		RedisPort:  getEnvInt("REDIS_PORT", 6379),
+		RedisPass:  getEnv("REDIS_PASS", ""),
+		ServerPort: port,
 	}, nil
 }
 

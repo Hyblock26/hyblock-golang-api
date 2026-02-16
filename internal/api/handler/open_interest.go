@@ -23,7 +23,12 @@ func (h *OpenInterestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateNetLongShortQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindOpenInterestRequest(q)
+	if status, msg := validator.ValidateOpenInterestRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformOpenInterestRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -60,18 +65,12 @@ func (h *OpenInterestDeltaHandler) ServeHTTP(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	q := r.URL.Query()
-	res, status, msg := validator.ValidateVolumeDeltaQuery(
-		q.Get("coin"),
-		q.Get("exchange"),
-		q.Get("timeframe"),
-		q.Get("limit"),
-		q.Get("startTime"),
-		q.Get("endTime"),
-		q.Get("sort"),
-		q.Get("marketTypes"),
-		q.Get("advanceFilter"),
-		q.Get("bucket"),
-	)
+	req := validator.BindOpenInterestDeltaRequest(q)
+	if status, msg := validator.ValidateOpenInterestDeltaRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	res, status, msg := validator.TransformOpenInterestDeltaRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -108,11 +107,12 @@ func (h *AnchoredOIDeltaHandler) ServeHTTP(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	q := r.URL.Query()
-	res, status, msg := validator.ValidateAnchoredCVDQuery(
-		q.Get("coin"), q.Get("exchange"), q.Get("timeframe"), q.Get("limit"),
-		q.Get("startTime"), q.Get("endTime"), q.Get("sort"), q.Get("marketTypes"),
-		q.Get("bucket"), q.Get("anchor"),
-	)
+	req := validator.BindAnchoredOIDeltaRequest(q)
+	if status, msg := validator.ValidateAnchoredOIDeltaRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	res, status, msg := validator.TransformAnchoredOIDeltaRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return

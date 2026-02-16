@@ -16,7 +16,7 @@ import (
 
 // @title           Hyblock Go API
 // @version         1.0
-// @description     API for Hyblock data services (funding rate, orderbook, orderflow, longs/shorts, open interest, sentiment, and more).
+// @description     API for Hyblock data services (funding rate, orderbook, orderflow, longs/shorts, open interest, and more).
 // @termsOfService  http://swagger.io/terms/
 
 // @contact.name   API Support

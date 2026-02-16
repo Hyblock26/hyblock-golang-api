@@ -1,7 +1,7 @@
 package service
 
 // IndicatorQueryParams holds validated query params shared by funding rate, orderflow,
-// orderbook, longs_short, liquidation, open_interest, CVD, sentiment and other indicator endpoints.
+// orderbook, longs_short, open_interest, CVD and other indicator endpoints.
 type IndicatorQueryParams struct {
 	Coin            string
 	Exchanges       []string

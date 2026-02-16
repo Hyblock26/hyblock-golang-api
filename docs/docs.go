@@ -1601,7 +1601,7 @@ var SwaggerInfo = &swag.Spec{
 	BasePath:         "/",
 	Schemes:          []string{},
 	Title:            "Hyblock Go API",
-	Description:      "API for Hyblock data services (funding rate, orderbook, orderflow, longs/shorts, open interest, sentiment, and more).",
+	Description:      "API for Hyblock data services (funding rate, orderbook, orderflow, longs/shorts, open interest, and more).",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",
