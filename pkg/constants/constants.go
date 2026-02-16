@@ -46,6 +46,20 @@ var DepthKeys = map[string]string{
 // Allowed depth values for orderbook (single or "start,end").
 var AllowedDepths = []string{"1", "2", "5", "10", "20"}
 
+// DepthKeyToDepthArrayIndex maps orderbook (per-coin) depth key to index in document's $depth array.
+// Stored layout: depth = [ depth1, depth2, depth5, depth10, depth20, fullbook ] (each element is [bid, ask]).
+// quoteLevel is a separate top-level field (array of 7: bid, ask, bestBidPrice, bestAskPrice, max, count, totalSpread).
+var DepthKeyToDepthArrayIndex = map[string]int{
+	"depth1": 0, "depth2": 1, "depth5": 2, "depth10": 3, "depth20": 4, "fullbook": 5,
+}
+
+// GlobalDepthKeyToDepthArrayIndex maps global orderbook depth key to index in document's $depth array.
+// Stored layout: depth = [ default(bid,ask), depth1, depth2_5, depth5, depth10 ] (5 elements; no quoteLevel field).
+// Index 0 = default/quote level, 1 = depth1, 2 = depth2_5, 3 = depth5, 4 = depth10. API "depth2" -> index 2.
+var GlobalDepthKeyToDepthArrayIndex = map[string]int{
+	"quoteLevel": 0, "depth1": 1, "depth2": 2, "depth5": 3, "depth10": 4, "depth20": 4,
+}
+
 // Collection names (same as Python COLLECTION).
 const (
 	CollectionFundingRate        = "global_funding_rate"
@@ -57,7 +71,7 @@ const (
 	CollectionLimitMarketOrder   = "global_limit_market_orders"
 	CollectionPreviousLevels     = "previous_levels"
 	CollectionOrderbook          = "orderbook"
-	CollectionGlobalOrderbook    = "global_orderbook"
+	CollectionGlobalOrderbook    = "hbc_global_orderbook"
 	CollectionTopTradersAcc      = "top_traders_ls_acc"
 	CollectionTopTradersPos      = "top_traders_ls_pos"
 	CollectionGlobalLongShort    = "global_long_short"
@@ -155,46 +169,63 @@ const (
 
 // Catalog request types for exchange/coin validation (catalog.GetCatalog).
 const (
-	CatalogTypeFundingRate            = "fundingRate"
-	CatalogTypeOpenInterest           = "openInterest"
-	CatalogTypeOrderflow              = "orderflow" // CVD, buy/sell volume, volume delta, etc.
-	CatalogTypeBuyVolume              = "buyVolume"
-	CatalogTypeSellVolume             = "sellVolume"
-	CatalogTypeVolumeDelta            = "volumeDelta"
-	CatalogTypeVolumeRatio            = "volumeRatio"
-	CatalogTypeAnchoredCVD            = "anchoredCVD"
-	CatalogTypeMarginLendingRatio     = "marginLendingRatio"
-	CatalogTypeCVD                    = "cvd"
-	CatalogTypeTrade                  = "trade"
-	CatalogTypeBotTracker             = "botTracker"
-	CatalogTypeSlippage               = "slippage"
-	CatalogTypeTOC                    = "transferOfContracts"
-	CatalogTypeLimitMarketOrder       = "limitMarketOrder"
-	CatalogTypePreviousLevels         = "previousLevels"
-	CatalogTypeOrderbook              = "orderbook"
-	CatalogTypeGlobalOrderbook        = "globalOrderbook"
-	CatalogTypeTopTradersAcc          = "topTradersAcc"
-	CatalogTypeTopTradersPos          = "topTradersPos"
-	CatalogTypeGlobalLongShort        = "globalLongShort"
-	CatalogTypeGlobalNetLongShort     = "globalNetLongShort"
-	CatalogTypeTrueRetail             = "trueRetail"
-	CatalogTypeWhaleRetail            = "whaleRetail"
-	CatalogTypeGlobalOpenInterest     = "globalOpenInterest"
-	CatalogTypeGlobalLiquidations     = "globalLiquidations"
-	CatalogTypeLiqLevelsLong          = "liqLevelsLong"
-	CatalogTypeLiqLevelsShort         = "liqLevelsShort"
-	CatalogTypeFearGreed              = "fearGreed"
-	CatalogTypeUserBotRatio           = "userBotRatio"
-	CatalogTypeKlines                 = "klines"
-	CatalogTypeExchangePremium        = "exchangePremium"
-	CatalogTypeParticipationRatio     = "participationRatio"
-	CatalogTypeMarketOrderCount       = "marketOrderCount"
-	CatalogTypeMarketOrderAverageSize = "marketOrderAverageSize"
-	CatalogTypeLimitOrderCount        = "limitOrderCount"
-	CatalogTypeLimitOrderAverageSize  = "limitOrderAverageSize"
-	CatalogTypeBuySellTradeCountRatio = "buySellTradeCountRatio"
-	CatalogTypeLimitOrderCountRatio   = "limitOrderCountRatio"
-	CatalogTypeMarketOrderCountRatio  = "marketOrderCountRatio"
+	CatalogTypeFundingRate                       = "fundingRate"
+	CatalogTypeOpenInterest                      = "openInterest"
+	CatalogTypeOrderflow                         = "orderflow" // CVD, buy/sell volume, volume delta, etc.
+	CatalogTypeBuyVolume                         = "buyVolume"
+	CatalogTypeSellVolume                        = "sellVolume"
+	CatalogTypeVolumeDelta                       = "volumeDelta"
+	CatalogTypeVolumeRatio                       = "volumeRatio"
+	CatalogTypeAnchoredCVD                       = "anchoredCVD"
+	CatalogTypeMarginLendingRatio                = "marginLendingRatio"
+	CatalogTypeCVD                               = "cvd"
+	CatalogTypeTrade                             = "trade"
+	CatalogTypeBotTracker                        = "botTracker"
+	CatalogTypeSlippage                          = "slippage"
+	CatalogTypeTOC                               = "transferOfContracts"
+	CatalogTypeLimitMarketOrder                  = "limitMarketOrder"
+	CatalogTypePreviousLevels                    = "previousLevels"
+	CatalogTypeOrderbook                         = "orderbook"
+	CatalogTypeGlobalOrderbook                   = "globalOrderbook"
+	CatalogTypeTopTradersAcc                     = "topTradersAcc"
+	CatalogTypeTopTradersPos                     = "topTradersPos"
+	CatalogTypeGlobalLongShort                   = "globalLongShort"
+	CatalogTypeGlobalNetLongShort                = "globalNetLongShort"
+	CatalogTypeTrueRetail                        = "trueRetail"
+	CatalogTypeWhaleRetail                       = "whaleRetail"
+	CatalogTypeGlobalOpenInterest                = "globalOpenInterest"
+	CatalogTypeGlobalLiquidations                = "globalLiquidations"
+	CatalogTypeLiqLevelsLong                     = "liqLevelsLong"
+	CatalogTypeLiqLevelsShort                    = "liqLevelsShort"
+	CatalogTypeFearGreed                         = "fearGreed"
+	CatalogTypeUserBotRatio                      = "userBotRatio"
+	CatalogTypeKlines                            = "klines"
+	CatalogTypeExchangePremium                   = "exchangePremium"
+	CatalogTypeParticipationRatio                = "participationRatio"
+	CatalogTypeMarketOrderCount                  = "marketOrderCount"
+	CatalogTypeMarketOrderAverageSize            = "marketOrderAverageSize"
+	CatalogTypeLimitOrderCount                   = "limitOrderCount"
+	CatalogTypeLimitOrderAverageSize             = "limitOrderAverageSize"
+	CatalogTypeBuySellTradeCountRatio            = "buySellTradeCountRatio"
+	CatalogTypeLimitOrderCountRatio              = "limitOrderCountRatio"
+	CatalogTypeMarketOrderCountRatio             = "marketOrderCountRatio"
+	CatalogTypeBestBidAsk                        = "bestBidAsk"
+	CatalogTypeMarketImbalanceIndex              = "marketImbalanceIndex"
+	CatalogTypeGlobalBidAsk                      = "globalBidAsk"
+	CatalogTypeGlobalBidAskRatio                 = "globalBidAskRatio"
+	CatalogTypeGlobalBidAskDelta                 = "globalBidAskDelta"
+	CatalogTypeGlobalBidAskRatioIncreaseDecrease = "globalBidAskRatioIncreaseDecrease"
+	CatalogTypeGlobalCombinedBook                = "globalCombinedBook"
+	CatalogTypeGlobalBidsIncreaseDecrease        = "globalBidsIncreaseDecrease"
+	CatalogTypeGlobalAsksIncreaseDecrease        = "globalAsksIncreaseDecrease"
+	CatalogTypeBidAsk                            = "bidAsk"
+	CatalogTypeBidAskRatio                       = "bidAskRatio"
+	CatalogTypeBidAskDelta                       = "bidAskDelta"
+	CatalogTypeBidAskRatioDiff                   = "bidAskRatioDiff"
+	CatalogTypeBidsAskSpread                     = "bidsAskSpread"
+	CatalogTypeCombinedBook                      = "combinedBook"
+	CatalogTypeBidsIncreaseDecrease              = "bidsIncreaseDecrease"
+	CatalogTypeAsksIncreaseDecrease              = "asksIncreaseDecrease"
 )
 
 // Allowed timeframes for validation (keys from enum).
@@ -341,7 +372,7 @@ var CoinSymbolMap = map[string]map[string]string{
 
 // GetSymbol returns the trading symbol for (exchange, coin). Same as Python data_helper.get_symbol:
 // uses CatalogLoader.get_coin_symbol_map() (exchange -> baseasset -> name); fallback to coin.
-// E.g. binance perp stable: btc -> btcusdt.
+// E.g. binance perp stable: btc -> btcusdt. Accepts display name (e.g. binance_perp_stable); normalizes via ReverseExchangeMapping for lookup.
 func GetSymbol(exchange, coin string) string {
 	coin = toLower(coin)
 	coins, ok := CoinSymbolMap[exchange]

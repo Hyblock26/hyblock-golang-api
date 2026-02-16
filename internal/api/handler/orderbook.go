@@ -1,11 +1,13 @@
 package handler
 
 import (
+	"fmt"
 	"net/http"
 
 	"bitbucket.org/hyblock/go-api/internal/api/service"
 	"bitbucket.org/hyblock/go-api/internal/data"
 	"bitbucket.org/hyblock/go-api/internal/validator"
+	"bitbucket.org/hyblock/go-api/pkg/constants"
 	"bitbucket.org/hyblock/go-api/pkg/response"
 )
 
@@ -19,13 +21,60 @@ func NewOrderbookHandler(svc *service.OrderbookService, mode string) *OrderbookH
 	return &OrderbookHandler{service: svc, mode: mode}
 }
 
+// catalogTypeForOrderbookMode returns the catalog type for an orderbook mode (Python: endpoint name -> collection/catalog).
+func catalogTypeForOrderbookMode(mode string) string {
+	switch mode {
+	case "globalBidAsk":
+		return constants.CatalogTypeGlobalBidAsk
+	case "globalBidAskRatio":
+		return constants.CatalogTypeGlobalBidAskRatio
+	case "globalBidAskDelta":
+		return constants.CatalogTypeGlobalBidAskDelta
+	case "globalBidAskRatioIncreaseDecrease":
+		return constants.CatalogTypeGlobalBidAskRatioIncreaseDecrease
+	case "globalCombinedBook":
+		return constants.CatalogTypeGlobalCombinedBook
+	case "globalBidsIncreaseDecrease":
+		return constants.CatalogTypeGlobalBidsIncreaseDecrease
+	case "globalAsksIncreaseDecrease":
+		return constants.CatalogTypeGlobalAsksIncreaseDecrease
+	case "bidAsk":
+		return constants.CatalogTypeBidAsk
+	case "bidAskRatio":
+		return constants.CatalogTypeBidAskRatio
+	case "bidAskDelta":
+		return constants.CatalogTypeBidAskDelta
+	case "bidAskRatioDiff":
+		return constants.CatalogTypeBidAskRatioDiff
+	case "bidsAskSpread":
+		return constants.CatalogTypeBidsAskSpread
+	case "combinedBook":
+		return constants.CatalogTypeCombinedBook
+	case "bidsIncreaseDecrease":
+		return constants.CatalogTypeBidsIncreaseDecrease
+	case "asksIncreaseDecrease":
+		return constants.CatalogTypeAsksIncreaseDecrease
+	case "bestBidAsk":
+		return constants.CatalogTypeBestBidAsk
+	case "marketImbalanceIndex":
+		return constants.CatalogTypeMarketImbalanceIndex
+	default:
+		return ""
+	}
+}
+
 func (h *OrderbookHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateOrderbookQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindOrderbookRequest(q)
+	if status, msg := validator.ValidateOrderbookRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformOrderbookRequest(req, catalogTypeForOrderbookMode(h.mode))
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -159,10 +208,13 @@ func writeOrderbookResponse(w http.ResponseWriter, mode string, exchanges []stri
 		}{Exchanges: exchanges}})
 	case "bidsAskSpread":
 		rows := make([]response.BidsAskSpreadResponseRow, len(data))
+		fmt.Println(data)
 		for i, r := range data {
 			avgSpread := 0.0
 			if r.Count > 0 {
 				avgSpread = r.TotalSpread / r.Count
+			} else if r.BestAskPrice > 0 && r.BestBidPrice > 0 {
+				avgSpread = r.BestAskPrice - r.BestBidPrice
 			}
 			rows[i] = response.BidsAskSpreadResponseRow{OpenDate: int(r.OpenDate), Max: r.Max, AvgSpread: avgSpread}
 		}
@@ -189,7 +241,12 @@ func (h *BestBidAskHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateOrderbookSingleExchangeQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindOrderbookRequest(q)
+	if status, msg := validator.ValidateOrderbookRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformOrderbookRequestSingleExchange(req, catalogTypeForOrderbookMode("bestBidAsk"))
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -227,7 +284,12 @@ func (h *GlobalOrderbookHandler) ServeHTTP(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateGlobalOrderbookQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindGlobalOrderbookRequest(q)
+	if status, msg := validator.ValidateOrderbookRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformOrderbookRequest(req, catalogTypeForOrderbookMode(h.mode))
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -358,7 +420,12 @@ func (h *MarketImbalanceIndexHandler) ServeHTTP(w http.ResponseWriter, r *http.R
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateOrderbookQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindOrderbookRequest(q)
+	if status, msg := validator.ValidateOrderbookRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformOrderbookRequest(req, catalogTypeForOrderbookMode("marketImbalanceIndex"))
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return

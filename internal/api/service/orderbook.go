@@ -10,6 +10,21 @@ import (
 	"bitbucket.org/hyblock/go-api/pkg/constants"
 )
 
+// OrderbookParams holds validated query params for orderbook endpoints (per-coin and global).
+type OrderbookParams struct {
+	Coin          string
+	Exchanges     []string
+	StartTime     int64
+	EndTime       int64
+	Interval      int64
+	Timeframe     string
+	Limit         int
+	Sort          string   // asc | desc
+	MarketTypes   string   // all | perp_stable | perp_coin
+	AdvanceFilter string   // none | normalize
+	Depth         []string // e.g. ["quoteLevel"] or ["depth1","depth5"]; nil for default
+}
+
 // OrderbookService serves per-coin orderbook endpoints (bidAsk, bidAskRatio, etc.).
 type OrderbookService struct {
 	mongo *mongo.Client
@@ -21,7 +36,7 @@ func NewOrderbookService(m *mongo.Client, r *redisstore.Client) *OrderbookServic
 }
 
 // Get returns merged and aggregated bid/ask rows for orderbook (per-coin).
-func (s *OrderbookService) Get(ctx context.Context, params IndicatorQueryParams) ([]data.BidAskRow, error) {
+func (s *OrderbookService) Get(ctx context.Context, params OrderbookParams) ([]data.BidAskRow, error) {
 	merged := make([][]data.BidAskRow, len(params.Exchanges))
 	var wg sync.WaitGroup
 	errCh := make(chan error, len(params.Exchanges))
@@ -30,16 +45,15 @@ func (s *OrderbookService) Get(ctx context.Context, params IndicatorQueryParams)
 		go func(idx int, exch string) {
 			defer wg.Done()
 			symbol := constants.GetSymbol(exch, params.Coin)
-			redisRows, err := s.redis.GetOrderbookData(ctx, exch, symbol, params.Timeframe, params.StartTime, params.EndTime)
+			redisData, err := getOrderbookRedisRows(ctx, s.redis, exch, symbol, params.Timeframe, params.StartTime, params.EndTime, params.Depth)
 			if err != nil {
 				errCh <- err
 				return
 			}
-			redisData := orderbookRedisToRows(redisRows)
 			dbStart := data.FindFirstMissingDateBidAsk(redisData, params.StartTime, params.EndTime, params.Interval)
 			var dbData []data.BidAskRow
 			if dbStart != nil {
-				dbRaw, err := s.mongo.GetOrderbookData(ctx, exch, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime)
+				dbRaw, err := s.mongo.GetOrderbookData(ctx, exch, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime, params.Depth)
 				if err != nil {
 					errCh <- err
 					return
@@ -61,6 +75,22 @@ func (s *OrderbookService) Get(ctx context.Context, params IndicatorQueryParams)
 		agg = agg[len(agg)-params.Limit:]
 	}
 	return agg, nil
+}
+
+func getOrderbookRedisRows(ctx context.Context, r *redisstore.Client, exchange, symbol, timeframe string, startTime, endTime int64, depth []string) ([]data.BidAskRow, error) {
+	rows, err := r.GetOrderbookData(ctx, exchange, symbol, timeframe, startTime, endTime, depth)
+	if err != nil {
+		return nil, err
+	}
+	return orderbookRedisToRows(rows), nil
+}
+
+func getGlobalOrderbookRedisRows(ctx context.Context, r *redisstore.Client, exchange, symbol, timeframe string, startTime, endTime int64, depth []string) ([]data.BidAskRow, error) {
+	rows, err := r.GetGlobalOrderbookData(ctx, exchange, symbol, timeframe, startTime, endTime, depth)
+	if err != nil {
+		return nil, err
+	}
+	return orderbookRedisToRows(rows), nil
 }
 
 func orderbookRedisToRows(rows []redisstore.BidAskDataRow) []data.BidAskRow {
@@ -98,7 +128,7 @@ func NewGlobalOrderbookService(m *mongo.Client, r *redisstore.Client) *GlobalOrd
 }
 
 // Get returns merged and aggregated bid/ask rows for global orderbook.
-func (s *GlobalOrderbookService) Get(ctx context.Context, params IndicatorQueryParams) ([]data.BidAskRow, error) {
+func (s *GlobalOrderbookService) Get(ctx context.Context, params OrderbookParams) ([]data.BidAskRow, error) {
 	merged := make([][]data.BidAskRow, len(params.Exchanges))
 	var wg sync.WaitGroup
 	errCh := make(chan error, len(params.Exchanges))
@@ -107,16 +137,16 @@ func (s *GlobalOrderbookService) Get(ctx context.Context, params IndicatorQueryP
 		go func(idx int, exch string) {
 			defer wg.Done()
 			symbol := constants.GetSymbol(exch, params.Coin)
-			redisRows, err := s.redis.GetGlobalOrderbookData(ctx, exch, symbol, params.Timeframe, params.StartTime, params.EndTime)
+			redisData, err := getGlobalOrderbookRedisRows(ctx, s.redis, exch, symbol, params.Timeframe, params.StartTime, params.EndTime, params.Depth)
 			if err != nil {
 				errCh <- err
 				return
 			}
-			redisData := orderbookRedisToRows(redisRows)
 			dbStart := data.FindFirstMissingDateBidAsk(redisData, params.StartTime, params.EndTime, params.Interval)
 			var dbData []data.BidAskRow
 			if dbStart != nil {
-				dbRaw, err := s.mongo.GetGlobalOrderbookData(ctx, exch, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime)
+				// Global orderbook collection stores docs with metaData.symbol = "all_coins" (same as Python).
+				dbRaw, err := s.mongo.GetGlobalOrderbookData(ctx, exch, "all_coins", params.Timeframe, *dbStart, params.StartTime, params.EndTime, params.Depth)
 				if err != nil {
 					errCh <- err
 					return

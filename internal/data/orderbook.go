@@ -2,14 +2,14 @@ package data
 
 // BidAskRow is one row for orderbook (bid, ask and optional best/spread fields).
 type BidAskRow struct {
-	OpenDate      int64
-	Bid           float64
-	Ask           float64
-	BestBidPrice  float64
-	BestAskPrice  float64
-	Max           float64
-	Count         float64
-	TotalSpread   float64
+	OpenDate     int64
+	Bid          float64
+	Ask          float64
+	BestBidPrice float64
+	BestAskPrice float64
+	Max          float64
+	Count        float64
+	TotalSpread  float64
 }
 
 // FindFirstMissingDateBidAsk returns first timestamp in [startTime, endTime] not covered by rows.
