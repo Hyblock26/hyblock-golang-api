@@ -11,15 +11,20 @@ import (
 )
 
 // orderflowPipeline runs $match + $facet (data: $group + $sort, last_item) for a collection; decodes data into result.
-func (c *Client) orderflowPipeline(ctx context.Context, exchange, symbol, timeframe string, dbStartDate, startTime, endTime int64, collection string, groupStage bson.M, result interface{}) error {
+// collectionIntervalSec: 0 = use 60 (default). Use constants.CollectionIntervalFiveMin (300) for top trader, global accounts, true retail, whale retail (Python: collection_interval_in_second).
+func (c *Client) orderflowPipeline(ctx context.Context, exchange, symbol, timeframe string, dbStartDate, startTime, endTime int64, collection string, groupStage bson.M, collectionIntervalSec int64, result interface{}) error {
 	interval := int64(constants.Intervals[timeframe])
 	if interval == 0 {
 		interval = 60
 	}
+	offsetSec := int64(60)
+	if collectionIntervalSec > 0 {
+		offsetSec = collectionIntervalSec
+	}
 	match := bson.M{
 		"metaData.exchange": exchange,
 		"metaData.symbol":   symbol,
-		"ts":                TsRangeFromUnix(dbStartDate, startTime, endTime, interval, 60),
+		"ts":                TsRangeFromUnix(dbStartDate, startTime, endTime, interval, offsetSec),
 	}
 	bin, ok := constants.BinSize[timeframe]
 	if !ok {
@@ -74,7 +79,7 @@ func (c *Client) GetBotTrackerData(ctx context.Context, exchange, symbol, timefr
 	var out []struct {
 		Data []BotTrackerDBRow `bson:"data"`
 	}
-	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, constants.CollectionBotTracker, groupStage, &out); err != nil {
+	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, constants.CollectionBotTracker, groupStage, 0, &out); err != nil {
 		return nil, err
 	}
 	if len(out) == 0 || len(out[0].Data) == 0 {
@@ -103,7 +108,7 @@ func (c *Client) GetTOCData(ctx context.Context, exchange, symbol, timeframe str
 	var out []struct {
 		Data []TOCDBRow `bson:"data"`
 	}
-	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, constants.CollectionTOC, groupStage, &out); err != nil {
+	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, constants.CollectionTOC, groupStage, 0, &out); err != nil {
 		return nil, err
 	}
 	if len(out) == 0 || len(out[0].Data) == 0 {
@@ -151,7 +156,7 @@ func (c *Client) GetLimitMarketOrderData(ctx context.Context, exchange, symbol, 
 	var out []struct {
 		Data []LimitMarketOrderDBRow `bson:"data"`
 	}
-	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, constants.CollectionLimitMarketOrder, groupStage, &out); err != nil {
+	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, constants.CollectionLimitMarketOrder, groupStage, 0, &out); err != nil {
 		return nil, err
 	}
 	if len(out) == 0 || len(out[0].Data) == 0 {
@@ -184,7 +189,7 @@ func (c *Client) GetSlippageData(ctx context.Context, exchange, symbol, timefram
 	var out []struct {
 		Data []SlippageDBRow `bson:"data"`
 	}
-	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, constants.CollectionSlippage, groupStage, &out); err != nil {
+	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, constants.CollectionSlippage, groupStage, 0, &out); err != nil {
 		return nil, err
 	}
 	if len(out) == 0 || len(out[0].Data) == 0 {

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"fmt"
 	"net/http"
 
 	"bitbucket.org/hyblock/go-api/internal/api/service"
@@ -25,11 +26,17 @@ func (h *TopTraderAccountsHandler) ServeHTTP(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateLongsShortQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindTopTraderRequest(q)
+	if status, msg := validator.ValidateTopTraderRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformTopTraderRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
 	}
+	fmt.Println("params", params)
 	dataRows, err := h.service.Get(r.Context(), params, constants.CollectionTopTradersAcc)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
@@ -53,7 +60,12 @@ func (h *TopTraderPositionsHandler) ServeHTTP(w http.ResponseWriter, r *http.Req
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateLongsShortQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindTopTraderRequest(q)
+	if status, msg := validator.ValidateTopTraderRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformTopTraderRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -109,7 +121,12 @@ func (h *AnchoredTopTraderAccountsHandler) ServeHTTP(w http.ResponseWriter, r *h
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateLongsShortQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindTopTraderRequest(q)
+	if status, msg := validator.ValidateTopTraderRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformTopTraderRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -146,7 +163,12 @@ func (h *AnchoredTopTraderPositionsHandler) ServeHTTP(w http.ResponseWriter, r *
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateLongsShortQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindTopTraderRequest(q)
+	if status, msg := validator.ValidateTopTraderRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformTopTraderRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -183,7 +205,12 @@ func (h *GlobalAccountsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateLongsShortQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindGlobalAccountRequest(q)
+	if status, msg := validator.ValidateGlobalAccountRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformGlobalAccountRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -221,7 +248,12 @@ func (h *AnchoredGlobalAccountsHandler) ServeHTTP(w http.ResponseWriter, r *http
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateLongsShortQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindAnchoredGlobalAccountRequest(q)
+	if status, msg := validator.ValidateAnchoredGlobalAccountRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformAnchoredGlobalAccountRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -258,7 +290,12 @@ func (h *NetLongShortHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateNetLongShortQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindNetLongShortRequest(q)
+	if status, msg := validator.ValidateNetLongShortRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformNetLongShortRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -295,7 +332,12 @@ func (h *NetLongShortDeltaHandler) ServeHTTP(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateNetLongShortQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindNetLongShortRequest(q)
+	if status, msg := validator.ValidateNetLongShortRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformNetLongShortRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -332,7 +374,12 @@ func (h *AnchoredCLSDHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateNetLongShortQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindAnchoredNetLongShortRequest(q)
+	if status, msg := validator.ValidateAnchoredNetLongShortRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformAnchoredNetLongShortRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -369,7 +416,12 @@ func (h *AnchoredCLSHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateNetLongShortQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindAnchoredNetLongShortRequest(q)
+	if status, msg := validator.ValidateAnchoredNetLongShortRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformAnchoredNetLongShortRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -406,7 +458,12 @@ func (h *WhaleRetailDeltaHandler) ServeHTTP(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateLongsShortQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindWhaleRetailRequest(q)
+	if status, msg := validator.ValidateWhaleRetailRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformWhaleRetailRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -443,7 +500,12 @@ func (h *AnchoredWhaleRetailDeltaHandler) ServeHTTP(w http.ResponseWriter, r *ht
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateLongsShortQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindAnchoredWhaleRetailRequest(q)
+	if status, msg := validator.ValidateAnchoredWhaleRetailRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformAnchoredWhaleRetailRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -480,7 +542,12 @@ func (h *TrueRetailLongShortHandler) ServeHTTP(w http.ResponseWriter, r *http.Re
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateLongsShortQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindTrueRetailRequest(q)
+	if status, msg := validator.ValidateTrueRetailRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformTrueRetailRequest(req)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -505,10 +572,11 @@ func (h *TrueRetailLongShortHandler) ServeHTTP(w http.ResponseWriter, r *http.Re
 // WhalePositionDominanceHandler handles GET /v2/whalePositionDominance (topTraderPositions longPct - topTraderAccounts longPct).
 type WhalePositionDominanceHandler struct {
 	topTraderSvc *service.TopTraderService
+	catalogType  string
 }
 
-func NewWhalePositionDominanceHandler(svc *service.TopTraderService) *WhalePositionDominanceHandler {
-	return &WhalePositionDominanceHandler{topTraderSvc: svc}
+func NewWhalePositionDominanceHandler(svc *service.TopTraderService, catalogType string) *WhalePositionDominanceHandler {
+	return &WhalePositionDominanceHandler{topTraderSvc: svc, catalogType: catalogType}
 }
 
 func (h *WhalePositionDominanceHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -517,7 +585,12 @@ func (h *WhalePositionDominanceHandler) ServeHTTP(w http.ResponseWriter, r *http
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateLongsShortQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindTopTraderNoneNormalizeRequest(q)
+	if status, msg := validator.ValidateTopTraderNoneNormalizeRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformTopTraderNoneNormalizeRequestWithCatalog(req, h.catalogType)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return
@@ -545,10 +618,11 @@ func (h *WhalePositionDominanceHandler) ServeHTTP(w http.ResponseWriter, r *http
 type TraderSentimentGapHandler struct {
 	topTraderSvc  *service.TopTraderService
 	trueRetailSvc *service.TrueRetailService
+	catalogType   string
 }
 
-func NewTraderSentimentGapHandler(topSvc *service.TopTraderService, trueSvc *service.TrueRetailService) *TraderSentimentGapHandler {
-	return &TraderSentimentGapHandler{topTraderSvc: topSvc, trueRetailSvc: trueSvc}
+func NewTraderSentimentGapHandler(topSvc *service.TopTraderService, trueSvc *service.TrueRetailService, catalogType string) *TraderSentimentGapHandler {
+	return &TraderSentimentGapHandler{topTraderSvc: topSvc, trueRetailSvc: trueSvc, catalogType: catalogType}
 }
 
 func (h *TraderSentimentGapHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -557,7 +631,12 @@ func (h *TraderSentimentGapHandler) ServeHTTP(w http.ResponseWriter, r *http.Req
 		return
 	}
 	q := r.URL.Query()
-	params, status, msg := validator.ValidateLongsShortQuery(q.Get("coin"), q.Get("exchange"), q.Get("limit"), q.Get("timestamp"))
+	req := validator.BindTopTraderNoneNormalizeRequest(q)
+	if status, msg := validator.ValidateTopTraderNoneNormalizeRequest(req); status != 0 {
+		response.WriteError(w, status, "INVALID_INPUT", msg)
+		return
+	}
+	params, status, msg := validator.TransformTopTraderNoneNormalizeRequestWithCatalog(req, h.catalogType)
 	if status != 0 {
 		response.WriteError(w, status, "INVALID_INPUT", msg)
 		return

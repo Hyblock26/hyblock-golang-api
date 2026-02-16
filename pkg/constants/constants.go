@@ -97,6 +97,9 @@ var Intervals = map[string]int{
 	"1d":  86400,
 }
 
+// CollectionIntervalFiveMin is the storage interval in seconds for top trader, global accounts, true retail, whale retail (Python: collection_interval_in_second = 300).
+const CollectionIntervalFiveMin int64 = 300
+
 // Anchor period seconds (volumeDelta advanceFilter and anchoredCVD anchor). Keys: "1h","4h","1d" and "anchor_1h","anchor_4h","anchor_1d".
 var AnchorSeconds = map[string]int64{
 	"1h":        3600,
@@ -187,12 +190,18 @@ const (
 	CatalogTypePreviousLevels                    = "previousLevels"
 	CatalogTypeOrderbook                         = "orderbook"
 	CatalogTypeGlobalOrderbook                   = "globalOrderbook"
-	CatalogTypeTopTradersAcc                     = "topTradersAcc"
+	CatalogTypeTopTradersAcc                     = "topTraderAccounts"
 	CatalogTypeTopTradersPos                     = "topTradersPos"
 	CatalogTypeGlobalLongShort                   = "globalLongShort"
-	CatalogTypeGlobalNetLongShort                = "globalNetLongShort"
-	CatalogTypeTrueRetail                        = "trueRetail"
-	CatalogTypeWhaleRetail                       = "whaleRetail"
+	CatalogTypeGlobalAccounts                    = "globalAccounts"
+	CatalogTypeAnchoredGlobalAccounts            = "anchoredGlobalAccounts"
+	CatalogTypeAnchoredGlobalAccountsDelta       = "anchoredGlobalAccountsDelta"
+	CatalogTypeGlobalNetLongShort                = "netLongShort"
+	CatalogTypeTrueRetail                        = "trueRetailLongShort"
+	CatalogTypeWhaleRetail                       = "whaleRetailDelta"
+	CatalogTypeAnchoredWhaleRetailDelta          = "anchoredWhaleRetailDelta"
+	CatalogTypeWhalePositionDominance           = "whalePositionDominance"
+	CatalogTypeTraderSentimentGap                = "traderSentimentGap"
 	CatalogTypeGlobalOpenInterest                = "globalOpenInterest"
 	CatalogTypeGlobalLiquidations                = "globalLiquidations"
 	CatalogTypeLiqLevelsLong                     = "liqLevelsLong"

@@ -26,7 +26,7 @@ func (c *Client) GetOpenInterestData(ctx context.Context, exchange, symbol, time
 		"close": bson.M{"$last": bson.M{"$arrayElemAt": []interface{}{"$d", 3}}},
 	}
 	var result []OpenInterestDBRow
-	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, constants.CollectionGlobalOpenInterest, groupStage, &result); err != nil {
+	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, constants.CollectionGlobalOpenInterest, groupStage, 0, &result); err != nil {
 		return nil, err
 	}
 	return result, nil

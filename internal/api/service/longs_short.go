@@ -30,12 +30,13 @@ func (s *TopTraderService) Get(ctx context.Context, params IndicatorQueryParams,
 	if collection == constants.CollectionTopTradersPos {
 		indicator = constants.IndicatorTopTraderPos
 	}
-	redisRows, err := s.redis.GetTopTraderData(ctx, indicator, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
+	redisData, err := getTopTraderRedisRows(ctx, s.redis, indicator, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
 	if err != nil {
 		return nil, err
 	}
-	redisData := topTraderRedisToRows(redisRows)
-	dbStart := data.FindFirstMissingDateTopTrader(redisData, params.StartTime, params.EndTime, params.Interval)
+	// Data is stored at 5-min interval (Python: collection_interval_in_second = 300).
+	collectionInterval := constants.CollectionIntervalFiveMin
+	dbStart := data.FindFirstMissingDateTopTrader(redisData, params.StartTime, params.EndTime, collectionInterval)
 	var dbData []data.TopTraderRow
 	if dbStart != nil {
 		dbRaw, err := s.mongo.GetTopTraderData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime, collection)
@@ -51,18 +52,33 @@ func (s *TopTraderService) Get(ctx context.Context, params IndicatorQueryParams,
 	return merged, nil
 }
 
+func getTopTraderRedisRows(ctx context.Context, r *redisstore.Client, indicator, exchange, symbol, timeframe string, startTime, endTime int64) ([]data.TopTraderRow, error) {
+	rows, err := r.GetTopTraderData(ctx, indicator, exchange, symbol, timeframe, startTime, endTime)
+	if err != nil {
+		return nil, err
+	}
+	return topTraderRedisToRows(rows), nil
+}
+
 func topTraderRedisToRows(rows []redisstore.TopTraderDataRow) []data.TopTraderRow {
-	out := make([]data.TopTraderRow, len(rows))
-	for i, r := range rows {
-		out[i] = data.TopTraderRow{OpenDate: r.OpenDate, LongPct: r.LongAccountPct, ShortPct: r.ShortAccountPct, LsRatio: r.LongShortRatio}
+	out := make([]data.TopTraderRow, 0, len(rows))
+	for _, r := range rows {
+		if r.OpenDate <= 0 {
+			continue
+		}
+		out = append(out, data.TopTraderRow{OpenDate: r.OpenDate, LongPct: r.LongAccountPct, ShortPct: r.ShortAccountPct, LsRatio: r.LongShortRatio})
 	}
 	return out
 }
 
 func topTraderDBToRows(rows []mongo.TopTraderDBRow) []data.TopTraderRow {
-	out := make([]data.TopTraderRow, len(rows))
-	for i, r := range rows {
-		out[i] = data.TopTraderRow{OpenDate: r.ID.Unix(), LongPct: r.LongAccountPct, ShortPct: r.ShortAccountPct, LsRatio: r.LongShortRatio}
+	out := make([]data.TopTraderRow, 0, len(rows))
+	for _, r := range rows {
+		openDate := r.ID.Unix()
+		if r.ID.IsZero() || openDate <= 0 {
+			continue
+		}
+		out = append(out, data.TopTraderRow{OpenDate: openDate, LongPct: r.LongAccountPct, ShortPct: r.ShortAccountPct, LsRatio: r.LongShortRatio})
 	}
 	return out
 }
@@ -84,12 +100,12 @@ func (s *GlobalAccountsService) Get(ctx context.Context, params IndicatorQueryPa
 	}
 	exchange := params.Exchanges[0]
 	symbol := constants.GetSymbol(exchange, params.Coin)
-	redisRows, err := s.redis.GetGlobalAccountsData(ctx, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
+	redisData, err := getGlobalAccountsRedisRows(ctx, s.redis, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
 	if err != nil {
 		return nil, err
 	}
-	redisData := globalAccountsRedisToRows(redisRows)
-	dbStart := data.FindFirstMissingDateTopTrader(redisData, params.StartTime, params.EndTime, params.Interval)
+	// Data is stored at 5-min interval (Python: collection_interval_in_second = 300).
+	dbStart := data.FindFirstMissingDateTopTrader(redisData, params.StartTime, params.EndTime, constants.CollectionIntervalFiveMin)
 	var dbData []data.TopTraderRow
 	if dbStart != nil {
 		dbRaw, err := s.mongo.GetGlobalAccountsData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime)
@@ -103,6 +119,14 @@ func (s *GlobalAccountsService) Get(ctx context.Context, params IndicatorQueryPa
 		merged = merged[len(merged)-params.Limit:]
 	}
 	return merged, nil
+}
+
+func getGlobalAccountsRedisRows(ctx context.Context, r *redisstore.Client, exchange, symbol, timeframe string, startTime, endTime int64) ([]data.TopTraderRow, error) {
+	rows, err := r.GetGlobalAccountsData(ctx, exchange, symbol, timeframe, startTime, endTime)
+	if err != nil {
+		return nil, err
+	}
+	return globalAccountsRedisToRows(rows), nil
 }
 
 func globalAccountsRedisToRows(rows []redisstore.GlobalAccountsDataRow) []data.TopTraderRow {
@@ -197,7 +221,8 @@ func (s *TrueRetailService) Get(ctx context.Context, params IndicatorQueryParams
 		return nil, err
 	}
 	redisData := trueRetailRedisToRows(redisRows)
-	dbStart := data.FindFirstMissingDateTrueRetail(redisData, params.StartTime, params.EndTime, params.Interval)
+	// Data is stored at 5-min interval (Python: collection_interval_in_second = 300).
+	dbStart := data.FindFirstMissingDateTrueRetail(redisData, params.StartTime, params.EndTime, constants.CollectionIntervalFiveMin)
 	var dbData []data.TrueRetailRow
 	if dbStart != nil {
 		dbRaw, err := s.mongo.GetTrueRetailData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime)
@@ -251,7 +276,8 @@ func (s *WhaleRetailService) Get(ctx context.Context, params IndicatorQueryParam
 		return nil, err
 	}
 	redisData := whaleRetailRedisToRows(redisRows)
-	dbStart := data.FindFirstMissingDateWhaleRetail(redisData, params.StartTime, params.EndTime, params.Interval)
+	// Data is stored at 5-min interval (Python: collection_interval_in_second = 300).
+	dbStart := data.FindFirstMissingDateWhaleRetail(redisData, params.StartTime, params.EndTime, constants.CollectionIntervalFiveMin)
 	var dbData []data.WhaleRetailRow
 	if dbStart != nil {
 		dbRaw, err := s.mongo.GetWhaleRetailData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime)

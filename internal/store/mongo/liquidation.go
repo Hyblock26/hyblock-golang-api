@@ -24,7 +24,7 @@ func (c *Client) GetLiquidationData(ctx context.Context, exchange, symbol, timef
 		"shortLiquidation": bson.M{"$sum": bson.M{"$arrayElemAt": []interface{}{"$d", 1}}},
 	}
 	var result []LiquidationDBRow
-	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, constants.CollectionGlobalLiquidations, groupStage, &result); err != nil {
+	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, constants.CollectionGlobalLiquidations, groupStage, 0, &result); err != nil {
 		return nil, err
 	}
 	return result, nil

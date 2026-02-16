@@ -3,6 +3,7 @@ package routes
 import (
 	"bitbucket.org/hyblock/go-api/internal/api/handler"
 	"bitbucket.org/hyblock/go-api/internal/api/service"
+	"bitbucket.org/hyblock/go-api/pkg/constants"
 	"github.com/go-chi/chi/v5"
 )
 
@@ -27,6 +28,6 @@ func MountLongsShort(r chi.Router, d *Deps) {
 	r.Get("/whaleRetailDelta", handler.NewWhaleRetailDeltaHandler(whaleRetailSvc).ServeHTTP)
 	r.Get("/anchoredWhaleRetailDelta", handler.NewAnchoredWhaleRetailDeltaHandler(whaleRetailSvc).ServeHTTP)
 	r.Get("/trueRetailLongShort", handler.NewTrueRetailLongShortHandler(trueRetailSvc).ServeHTTP)
-	r.Get("/whalePositionDominance", handler.NewWhalePositionDominanceHandler(topTraderSvc).ServeHTTP)
-	r.Get("/traderSentimentGap", handler.NewTraderSentimentGapHandler(topTraderSvc, trueRetailSvc).ServeHTTP)
+	r.Get("/whalePositionDominance", handler.NewWhalePositionDominanceHandler(topTraderSvc, constants.CatalogTypeWhalePositionDominance).ServeHTTP)
+	r.Get("/traderSentimentGap", handler.NewTraderSentimentGapHandler(topTraderSvc, trueRetailSvc, constants.CatalogTypeTraderSentimentGap).ServeHTTP)
 }
