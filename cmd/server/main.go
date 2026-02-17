@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
@@ -43,13 +44,12 @@ import (
 // @externalDocs.url          https://swagger.io/resources/open-api/
 
 func main() {
-	logger.Init()
-
 	cfg, err := config.Load()
 	if err != nil {
-		logger.Error("config load failed", "error", err)
+		slog.Default().Error("config load failed", "error", err)
 		os.Exit(1)
 	}
+	logger.Init(cfg)
 	if cfg.MongoURI == "" {
 		logger.Error("MONGO_URI is required")
 		os.Exit(1)

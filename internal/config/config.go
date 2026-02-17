@@ -11,6 +11,9 @@ type Config struct {
 	RedisPort  int
 	RedisPass  string
 	ServerPort int
+	GoEnv      string
+	LogLevel   string // debug, info, warn, error (default: info)
+	LogFormat  string // json, text (default: text)
 }
 
 // Load reads config from environment.
@@ -27,6 +30,9 @@ func Load() (*Config, error) {
 		RedisPort:  getEnvInt("REDIS_PORT", 6379),
 		RedisPass:  getEnv("REDIS_PASS", ""),
 		ServerPort: port,
+		GoEnv:      getEnv("GO_ENV", "development"),
+		LogLevel:   getEnv("LOG_LEVEL", "info"),
+		LogFormat:  getEnv("LOG_FORMAT", "json"),
 	}, nil
 }
 

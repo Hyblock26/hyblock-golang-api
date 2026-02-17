@@ -4,6 +4,8 @@ import (
 	"log/slog"
 	"os"
 	"strings"
+
+	"bitbucket.org/hyblock/go-api/internal/config"
 )
 
 // L is the default logger used by the application. Initialized by Init.
@@ -14,25 +16,25 @@ func init() {
 	L = slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 }
 
-// Init configures the global logger from environment.
-// LOG_LEVEL: debug, info, warn, error (default: info)
-// LOG_FORMAT: json, text (default: text)
-func Init() {
+// Init configures the global logger from the application config (LogLevel, LogFormat).
+// Config is loaded from environment in config.Load(); pass the result here after loading.
+func Init(cfg *config.Config) {
+	if cfg == nil {
+		return
+	}
 	level := slog.LevelInfo
-	if v := strings.TrimSpace(strings.ToLower(os.Getenv("LOG_LEVEL"))); v != "" {
-		switch v {
-		case "debug":
-			level = slog.LevelDebug
-		case "info":
-			level = slog.LevelInfo
-		case "warn", "warning":
-			level = slog.LevelWarn
-		case "error":
-			level = slog.LevelError
-		}
+	switch strings.TrimSpace(strings.ToLower(cfg.LogLevel)) {
+	case "debug":
+		level = slog.LevelDebug
+	case "info":
+		level = slog.LevelInfo
+	case "warn", "warning":
+		level = slog.LevelWarn
+	case "error":
+		level = slog.LevelError
 	}
 	opts := &slog.HandlerOptions{Level: level}
-	format := strings.TrimSpace(strings.ToLower(os.Getenv("LOG_FORMAT")))
+	format := strings.TrimSpace(strings.ToLower(cfg.LogFormat))
 	if format == "json" {
 		L = slog.New(slog.NewJSONHandler(os.Stdout, opts))
 	} else {
