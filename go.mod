@@ -1,4 +1,4 @@
-//v1.0.1
+//v1.0.2
 module bitbucket.org/hyblock/go-api
 
 go 1.24.0

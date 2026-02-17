@@ -9,7 +9,8 @@ RUN go mod download
 
 # Copy source and build
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags "-X main.version=$(VERSION)" -o professional-api ./cmd/server/main.go
+ARG VERSION=dev
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags "-X main.version=${VERSION}" -o /server ./cmd/server/main.go
 
 # Runtime stage
 FROM public.ecr.aws/docker/library/golang:1.24.0-bullseye

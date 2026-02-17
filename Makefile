@@ -28,6 +28,6 @@ run:
 	source $(ENV_FILE) && go run cmd/server/main.go
 
 build:
-	docker build -f Dockerfile -t professional-api:$(VERSION) .
+	docker build -f Dockerfile --build-arg VERSION=$(VERSION) -t professional-api:$(VERSION) .
 
 all: build
