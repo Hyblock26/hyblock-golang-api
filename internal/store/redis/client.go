@@ -2,6 +2,7 @@ package redis
 
 import (
 	"context"
+	"crypto/tls"
 	"fmt"
 	"strconv"
 	"sync"
@@ -26,11 +27,20 @@ func NewClient(host string, port int, password string) *Client {
 		if port > 0 {
 			addr = fmt.Sprintf("%s:%d", host, port)
 		}
+
+		var tlsConfig *tls.Config
+		if password != "" {
+			tlsConfig = &tls.Config{
+				MinVersion: tls.VersionTLS12,
+			}
+		}
+
 		opts := &redis.Options{
-			Addr:     addr,
-			Password: password,
-			DB:       0,
-			PoolSize: 200,
+			Addr:      addr,
+			Password:  password,
+			DB:        0,
+			PoolSize:  200,
+			TLSConfig: tlsConfig,
 		}
 		instance = &Client{client: redis.NewClient(opts)}
 	})
