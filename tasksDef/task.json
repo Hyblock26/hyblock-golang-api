@@ -1,0 +1,81 @@
+{
+  "containerDefinitions": [
+    {
+      "name": "professional-api",
+      "image": "$ACCOUNT_ID.dkr.ecr.us-east-2.amazonaws.com/professional-api:$VERSION",
+      "cpu": 0,
+      "portMappings": [
+        {
+          "name": "professional-api-5000-tcp",
+          "containerPort": 5000,
+          "hostPort": 5000,
+          "protocol": "tcp",
+          "appProtocol": "http"
+        }
+      ],
+      "essential": true,
+      "environment": [
+        {
+          "name": "MONGO_URI",
+          "value": "$MONGO_URI=HBC_API_GOLANG"
+        },
+        {
+          "name": "REDIS_HOST",
+          "value": "$REDIS_HOST"
+        },
+        {
+          "name": "REDIS_PASS",
+          "value": "$REDIS_PASS"
+        },
+        {
+          "name": "REDIS_PORT",
+          "value": "6379"
+        },
+        {
+          "name": "REGION",
+          "value": "us-east-2"
+        },
+        {
+          "name": "GO_ENV",
+          "value": "$GO_ENV"
+        },
+        {
+          "name": "LOG_LEVEL",
+          "value": "$LOG_LEVEL"
+        },
+        {
+          "name": "LOG_FORMAT",
+          "value": "$LOG_FORMAT"
+        }
+      ],
+      "environmentFiles": [],
+      "mountPoints": [],
+      "volumesFrom": [],
+      "ulimits": [],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/professional-api-$GO_ENV",
+          "awslogs-create-group": "true",
+          "awslogs-region": "us-east-2",
+          "awslogs-stream-prefix": "ecs"
+        },
+        "secretOptions": []
+      },
+      "systemControls": []
+    }
+  ],
+  "family": "professional-api-$GO_ENV",
+  "taskRoleArn": "arn:aws:iam::$ACCOUNT_ID:role/ECS-SQSTaskRole",
+  "executionRoleArn": "arn:aws:iam::$ACCOUNT_ID:role/ecsTaskExecutionRole",
+  "networkMode": "awsvpc",
+  "volumes": [],
+  "placementConstraints": [],
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "256",
+  "memory": "512",
+  "runtimePlatform": {
+    "cpuArchitecture": "X86_64",
+    "operatingSystemFamily": "LINUX"
+  }
+}

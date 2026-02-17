@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 ENV_FILE := .env
 
-.PHONY: lint test clean run build all swagger
+.PHONY: lint clean run build all swagger
 
 ifndef GOPATH
 GOPATH := $(shell go env GOPATH)
@@ -17,15 +17,8 @@ $(GOPATH)/bin/golint:
 lint: $(GOPATH)/bin/golint
 	$(GOPATH)/bin/golint -set_exit_status ./...
 
-test:
-	go test ./...
-
-bin/main:
-	go mod download
-	CGO_ENABLED=0 GOOS=linux go build -ldflags "-X main.version=$(VERSION)" -o coinscreener ./cmd/server/main.go
-
 clean:
-	rm -f coinscreener
+	rm -f professional-api
 
 swagger:
 	$(GOPATH)/bin/swag init -g cmd/server/main.go --parseDependency --parseInternal -o docs
@@ -34,7 +27,7 @@ swagger:
 run:
 	source $(ENV_FILE) && go run cmd/server/main.go
 
-build: bin/main
-	docker build -f Dockerfile -t coin-screener-tool:$(VERSION) .
+build:
+	docker build -f Dockerfile -t professional-api:$(VERSION) .
 
 all: build
