@@ -51,7 +51,7 @@ func New(ctx context.Context, cfg *config.Config) (*Server, error) {
 	r.Use(middleware.Recoverer)
 	r.Use(middleware.Timeout(30 * time.Second))
 	r.Use(logger.RequestLogger)
-	r.Use(middleware.Heartbeat("/v2/ping"))
+	r.Use(middleware.Heartbeat("/professional-api/v2/ping"))
 
 	routes.Mount(r, deps)
 

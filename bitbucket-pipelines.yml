@@ -8,7 +8,7 @@ pipelines:
           name: Test
           image: public.ecr.aws/docker/library/golang:1.24
           caches:
-            - godir
+            - gomod
           script:
             - echo "Test step"
 
@@ -22,7 +22,7 @@ pipelines:
                 - go.mod
           image: public.ecr.aws/docker/library/golang:1.24
           caches:
-            - godir
+            - gomod
           services:
             - docker
           script:
@@ -67,7 +67,7 @@ pipelines:
 
 definitions:
   caches:
-    godir: pkg
+    gomod: /go/pkg/mod
   services:
     docker:
       memory: 2048
