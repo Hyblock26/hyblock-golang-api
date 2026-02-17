@@ -1,7 +1,5 @@
 # Build stage
-FROM public.ecr.aws/docker/library/golang:1.24.0-bullseye
-
-RUN apk add --no-cache ca-certificates
+FROM public.ecr.aws/docker/library/golang:1.24.0-bullseye AS builder
 
 WORKDIR /app
 
@@ -15,8 +13,6 @@ RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /server ./cmd/server
 
 # Runtime stage
 FROM public.ecr.aws/docker/library/golang:1.24.0-bullseye
-
-RUN apk add --no-cache ca-certificates tzdata
 
 WORKDIR /app
 
