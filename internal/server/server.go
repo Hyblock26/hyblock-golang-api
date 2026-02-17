@@ -33,6 +33,18 @@ func New(ctx context.Context, cfg *config.Config) (*Server, error) {
 	}
 	redisClient := redisstore.NewClient(cfg.RedisHost, cfg.RedisPort, cfg.RedisPass)
 
+	// Verify connections before proceeding
+	pingCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if err := mongoClient.Ping(pingCtx); err != nil {
+		return nil, fmt.Errorf("mongo ping: %w", err)
+	}
+	logger.Info("mongo connection OK")
+	if err := redisClient.Ping(pingCtx); err != nil {
+		return nil, fmt.Errorf("redis ping: %w", err)
+	}
+	logger.Info("redis connection OK")
+
 	catalogLoader := catalog.NewLoader()
 	if err := catalogLoader.Load(ctx, mongoClient.DB(constants.DBSettings)); err != nil {
 		logger.Warn("catalog load from DB failed", "error", err)

@@ -6,6 +6,7 @@ import (
 
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/mongo/readpref"
 )
 
 // Client wraps MongoDB client and provides DB access (singleton-style, same as Python).
@@ -34,6 +35,11 @@ func NewClient(ctx context.Context, uri string) (*Client, error) {
 		return nil, err
 	}
 	return instance, nil
+}
+
+// Ping checks connectivity to the server.
+func (c *Client) Ping(ctx context.Context) error {
+	return c.client.Ping(ctx, readpref.SecondaryPreferred())
 }
 
 // DB returns a database by name.
