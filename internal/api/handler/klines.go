@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 
+	"bitbucket.org/hyblock/go-api/internal/api/pipeline"
 	"bitbucket.org/hyblock/go-api/internal/api/service"
 	"bitbucket.org/hyblock/go-api/internal/validator"
 	"bitbucket.org/hyblock/go-api/pkg/constants"
@@ -21,21 +22,22 @@ func NewKlinesHandler(svc *service.KlinesService) *KlinesHandler {
 
 // ServeHTTP implements http.Handler.
 //
-// @Summary      Get klines (OHLC)
-// @Description  Candlestick OHLC from the trade collection. Params: coin, exchange, timeframe, limit, startTime, endTime, sort, advanceFilter (none|normalize).
+// @Summary      Kline
+// @Description  Candlestick price chart data. Open is the first price during the time period (candle), high is the highest price, low is the lowest price, and close is the last price.
 // @Tags         orderflow
 // @Accept       json
 // @Produce      json
-// @Param        coin          query  string  true   "Coin symbol (e.g. BTC)"
-// @Param        exchange      query  string  true   "Exchange (e.g. binance)"
-// @Param        timeframe     query  string  false  "Timeframe (1m, 5m, 15m, 1h, 4h, 1d)"  default(1m)
-// @Param        limit         query  string  false  "Limit (5, 10, 20, 50, 100, 500, 1000)"  default(50)
-// @Param        startTime     query  string  false  "Start time (unix timestamp)"
-// @Param        endTime       query  string  false  "End time (unix timestamp)"
-// @Param        sort          query  string  false  "Sort order (asc, desc)"  default(asc)
-// @Param        advanceFilter query  string  false  "Advanced filter (none, normalize)"  default(none)
+// @Param        coin          query  string  true   "Valid coin. Use /catalog to view supported coins and exchanges."
+// @Param        exchange      query  string  true   "Single exchange (e.g. binance). Use /catalog for list."
+// @Param        timeframe     query  string  false  "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d"  default(1m)
+// @Param        limit         query  string  false  "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000"  default(50)
+// @Param        startTime     query  string  false  "Start time (unix timestamp). Default: derived from endTime and limit."
+// @Param        endTime       query  string  false  "End time (unix timestamp). Default: current time."
+// @Param        sort          query  string  false  "asc = ascending (oldest first), desc = descending (newest first)"  default(asc)
+// @Param        advanceFilter query  string  false  "none = raw values; normalize = scale series to 0–100 range"  default(none)
 // @Success      200  {object}  response.KlinesResponse
 // @Failure      400  {object}  response.ErrorResponse
+// @Failure      422  {object}  response.ErrorResponse
 // @Failure      500  {object}  response.ErrorResponse
 // @Router       /v2/klines [get]
 func (h *KlinesHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -43,18 +45,13 @@ func (h *KlinesHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindKlinesRequest(q)
-	if status, msg := validator.ValidateKlinesRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.KlinesRequest)
+	if !ok || req == nil {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformKlinesRequest(req)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
-	data, err := h.service.Get(r.Context(), params)
+	data, err := h.service.Get(r.Context(), req.Params)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
 		return
@@ -69,7 +66,7 @@ func (h *KlinesHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			Low:      row.Low,
 		}
 	}
-	ex := params.Exchange
+	ex := req.Params.Exchange
 	if d, ok := constants.ExchangeMapping[ex]; ok {
 		ex = d
 	}

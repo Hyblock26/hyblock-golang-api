@@ -4,17 +4,15 @@ package validator
 
 import (
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 
+	"bitbucket.org/hyblock/go-api/internal/api/pipeline"
 	"bitbucket.org/hyblock/go-api/internal/api/service"
 	"bitbucket.org/hyblock/go-api/internal/catalog"
 	"bitbucket.org/hyblock/go-api/pkg/constants"
-	"github.com/go-playground/validator/v10"
 )
 
-// ExchangePremiumRequest is the raw request for GET /v2/exchangePremium (two exchanges).
 type ExchangePremiumRequest struct {
 	Coin          string `form:"coin" validate:"required,min=1"`
 	Exchange1     string `form:"exchange1" validate:"required,min=1"`
@@ -26,21 +24,31 @@ type ExchangePremiumRequest struct {
 	Sort          string `form:"sort" validate:"omitempty,oneof=asc desc"`
 	AdvanceFilter string `form:"advanceFilter" validate:"omitempty,oneof=none normalize"`
 	Mode          string `form:"mode" validate:"omitempty,oneof=standard percentage"`
+
+	CatalogType string
+	Params      service.ExchangePremiumParams
 }
 
-// BindExchangePremiumRequest fills ExchangePremiumRequest from query with defaults.
-func BindExchangePremiumRequest(q url.Values) *ExchangePremiumRequest {
-	req := &ExchangePremiumRequest{
-		Coin:          strings.TrimSpace(strings.ToLower(q.Get("coin"))),
-		Exchange1:     strings.TrimSpace(q.Get("exchange1")),
-		Exchange2:     strings.TrimSpace(q.Get("exchange2")),
-		Timeframe:     strings.TrimSpace(strings.ToLower(q.Get("timeframe"))),
-		StartTime:     strings.TrimSpace(q.Get("startTime")),
-		EndTime:       strings.TrimSpace(q.Get("endTime")),
-		Sort:          strings.TrimSpace(strings.ToLower(q.Get("sort"))),
-		AdvanceFilter: strings.TrimSpace(strings.ToLower(q.Get("advanceFilter"))),
-		Mode:          strings.TrimSpace(strings.ToLower(q.Get("mode"))),
+func (req *ExchangePremiumRequest) Bind(r *http.Request) error {
+	q := r.URL.Query()
+	req.Coin = strings.TrimSpace(strings.ToLower(q.Get("coin")))
+	req.Exchange1 = strings.TrimSpace(q.Get("exchange1"))
+	req.Exchange2 = strings.TrimSpace(q.Get("exchange2"))
+	req.Timeframe = strings.TrimSpace(strings.ToLower(q.Get("timeframe")))
+	req.StartTime = strings.TrimSpace(q.Get("startTime"))
+	req.EndTime = strings.TrimSpace(q.Get("endTime"))
+	req.Sort = strings.TrimSpace(strings.ToLower(q.Get("sort")))
+	req.AdvanceFilter = strings.TrimSpace(strings.ToLower(q.Get("advanceFilter")))
+	req.Mode = strings.TrimSpace(strings.ToLower(q.Get("mode")))
+	if l := q.Get("limit"); l != "" {
+		if n, err := strconv.Atoi(strings.TrimSpace(l)); err == nil {
+			req.Limit = n
+		}
 	}
+	return nil
+}
+
+func (req *ExchangePremiumRequest) SetDefaults() {
 	if req.Timeframe == "" {
 		req.Timeframe = constants.Timeframe1m
 	}
@@ -53,40 +61,35 @@ func BindExchangePremiumRequest(q url.Values) *ExchangePremiumRequest {
 	if req.Mode == "" {
 		req.Mode = constants.ExchangePremiumModeStandard
 	}
-	if l := q.Get("limit"); l != "" {
-		if n, err := strconv.Atoi(strings.TrimSpace(l)); err == nil {
-			req.Limit = n
-		}
-	}
 	if req.Limit == 0 {
 		req.Limit = constants.DefaultLimit
 	}
-	return req
 }
 
-// ValidateExchangePremiumRequest runs go-validator on the request and ensures exchange1 != exchange2.
-func ValidateExchangePremiumRequest(req *ExchangePremiumRequest) (int, string) {
-	if err := defaultValidate.Struct(req); err != nil {
-		if errs, ok := err.(validator.ValidationErrors); ok && len(errs) > 0 {
-			return http.StatusUnprocessableEntity, fieldErrorToMessage(errs[0])
-		}
-		return http.StatusUnprocessableEntity, err.Error()
+func (req *ExchangePremiumRequest) Validate() error {
+	status, msg := validateStruct(req)
+	if status != 0 {
+		return &pipeline.PipelineError{Status: status, Message: msg}
 	}
 	e1 := strings.TrimSpace(strings.ToLower(req.Exchange1))
 	e2 := strings.TrimSpace(strings.ToLower(req.Exchange2))
 	if e1 == e2 {
-		return http.StatusUnprocessableEntity, "exchange1 and exchange2 must be different"
+		return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: "exchange1 and exchange2 must be different"}
 	}
-	return 0, ""
+	return nil
 }
 
-// TransformExchangePremiumRequest converts validated request to ExchangePremiumParams (transformation only).
-func TransformExchangePremiumRequest(req *ExchangePremiumRequest) (service.ExchangePremiumParams, int, string) {
-	return toExchangePremiumParams(req.Coin, req.Exchange1, req.Exchange2, req.Limit, req.Timeframe, req.Sort, req.AdvanceFilter, req.Mode, req.StartTime, req.EndTime)
+func (req *ExchangePremiumRequest) Transform() error {
+	catalogType := req.CatalogType
+	params, status, msg := toExchangePremiumParams(catalogType, req.Coin, req.Exchange1, req.Exchange2, req.Limit, req.Timeframe, req.Sort, req.AdvanceFilter, req.Mode, req.StartTime, req.EndTime)
+	if status != 0 {
+		return &pipeline.PipelineError{Status: status, Message: msg}
+	}
+	req.Params = params
+	return nil
 }
 
-// toExchangePremiumParams resolves two single exchanges (catalog), ensures they differ, then time range.
-func toExchangePremiumParams(coin, ex1Str, ex2Str string, limit int, timeframe, sort, advanceFilter, mode, startTimeStr, endTimeStr string) (service.ExchangePremiumParams, int, string) {
+func toExchangePremiumParams(catalogType, coin, ex1Str, ex2Str string, limit int, timeframe, sort, advanceFilter, mode, startTimeStr, endTimeStr string) (service.ExchangePremiumParams, int, string) {
 	var out service.ExchangePremiumParams
 	out.Coin = coin
 	out.Limit = limit
@@ -94,7 +97,7 @@ func toExchangePremiumParams(coin, ex1Str, ex2Str string, limit int, timeframe, 
 	out.Sort = sort
 	out.AdvanceFilter = advanceFilter
 	out.Mode = mode
-	catalogCoins := catalog.GetCatalog(constants.CatalogTypeExchangePremium)
+	catalogCoins := catalog.GetCatalog(catalogType)
 
 	resolveOne := func(label, exchangeStr string) (canonical, requested string, status int, msg string) {
 		parts := parseExchangesWithRequested(exchangeStr)

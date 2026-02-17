@@ -21,6 +21,27 @@ definitions:
       openDate:
         type: integer
     type: object
+  bitbucket_org_hyblock_go-api_pkg_response.AnchoredOIDeltaResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.AnchoredOIDeltaRowResp'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.AnchoredOIDeltaRowResp:
+    properties:
+      cumulativeOIDelta:
+        type: number
+      openDate:
+        type: integer
+    type: object
   bitbucket_org_hyblock_go-api_pkg_response.BotTrackerResponse:
     properties:
       data:
@@ -185,6 +206,54 @@ definitions:
       total:
         type: number
     type: object
+  bitbucket_org_hyblock_go-api_pkg_response.OpenInterestDeltaResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.OpenInterestDeltaRowResp'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.OpenInterestDeltaRowResp:
+    properties:
+      openDate:
+        type: integer
+      openInterestDelta:
+        type: number
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.OpenInterestResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.OpenInterestRowResp'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  bitbucket_org_hyblock_go-api_pkg_response.OpenInterestRowResp:
+    properties:
+      close:
+        type: number
+      high:
+        type: number
+      low:
+        type: number
+      open:
+        type: number
+      openDate:
+        type: integer
+    type: object
   bitbucket_org_hyblock_go-api_pkg_response.ParticipationRatioResponse:
     properties:
       data:
@@ -342,6 +411,16 @@ definitions:
       volumeRatio:
         type: number
     type: object
+  internal_api_handler.CatalogResponse:
+    properties:
+      data:
+        additionalProperties:
+          items:
+            type: string
+          type: array
+        description: display exchange name -> list of coins
+        type: object
+    type: object
 externalDocs:
   description: OpenAPI
   url: https://swagger.io/resources/open-api/
@@ -352,7 +431,7 @@ info:
     name: API Support
     url: https://www.hyblock.com
   description: API for Hyblock data services (funding rate, orderbook, orderflow,
-    longs/shorts, open interest, sentiment, and more).
+    longs/shorts, open interest, and more).
   license:
     name: Apache 2.0
     url: http://www.apache.org/licenses/LICENSE-2.0.html
@@ -364,34 +443,57 @@ paths:
     get:
       consumes:
       - application/json
-      description: 'Returns anchored cumulative volume delta. anchor: 1h, 4h, or 1d
-        (default 1d).'
+      description: Calculates the Cumulative Volume Delta (CVD), anchored daily, 4-hourly,
+        or hourly (UTC timezone), enabling users to easily track volume shifts relative
+        to previous periods for trend analysis.
       parameters:
-      - description: Coin symbol (e.g. BTC)
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
         in: query
         name: coin
         required: true
         type: string
-      - description: Exchange (e.g. binance)
+      - description: Valid exchange; single or comma-separated. Omit for all supported.
+          Use /catalog for list.
         in: query
         name: exchange
-        required: true
         type: string
-      - default: "100"
-        description: Limit
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
+        in: query
+        name: timeframe
+        type: string
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
         in: query
         name: limit
         type: string
-      - description: Aggregation type
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
         in: query
-        name: aggregationType
+        name: startTime
         type: string
-      - description: Timestamp
+      - description: 'End time (unix timestamp). Default: current time.'
         in: query
-        name: timestamp
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: all
+        description: 'Market types: all, perp_stable, perp_coin'
+        in: query
+        name: marketTypes
+        type: string
+      - default: all
+        description: 'Bucket size(s): 1-7 or all, comma-separated. 1=0To100, 2=100To1k,
+          3=1kTo10k, 4=10kTo100k, 5=100kTo1M, 6=1MTo10M, 7=10MPlus'
+        in: query
+        name: bucket
         type: string
       - default: 1d
-        description: 1h, 4h, or 1d
+        description: 'Anchor period (UTC): 1h = 1 hour, 4h = 4 hours, 1d = 1 day'
         in: query
         name: anchor
         type: string
@@ -406,42 +508,142 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
-      summary: Get anchored CVD
+      summary: Anchored CVD
       tags:
       - orderflow
-  /v2/botTracker:
+  /v2/anchoredOIDelta:
     get:
       consumes:
       - application/json
-      description: Returns bot vs user trade metrics (total, buy, sell, delta) for
-        the given coin and exchange(s).
+      description: Measures Open Interest Delta (OIDelta) anchored daily, 4-hourly,
+        or hourly (UTC timezone), offering comparative insights into open interest
+        changes against prior periods.
       parameters:
-      - description: Coin symbol (e.g. BTC)
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
         in: query
         name: coin
         required: true
         type: string
-      - description: Exchange (e.g. binance)
+      - description: Valid exchange; single or comma-separated. Omit for all supported.
+          Use /catalog for list.
         in: query
         name: exchange
-        required: true
         type: string
-      - default: "100"
-        description: Limit
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
+        in: query
+        name: timeframe
+        type: string
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
         in: query
         name: limit
         type: string
-      - description: Aggregation type
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
         in: query
-        name: aggregationType
+        name: startTime
         type: string
-      - description: Timestamp
+      - description: 'End time (unix timestamp). Default: current time.'
         in: query
-        name: timestamp
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: all
+        description: 'Market types: all, perp_stable, perp_coin'
+        in: query
+        name: marketTypes
+        type: string
+      - default: 1d
+        description: 'Anchor period (UTC): 1h = 1 hour, 4h = 4 hours, 1d = 1 day'
+        in: query
+        name: anchor
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.AnchoredOIDeltaResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+      summary: Anchored OI Delta
+      tags:
+      - open-interest
+  /v2/botTracker:
+    get:
+      consumes:
+      - application/json
+      description: Detects and quantifies bot-like trading activity by identifying
+        repeated order sizes within short time windows. Helps distinguish algorithmic
+        or automated flow from organic retail flow.
+      parameters:
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: Valid exchange; single or comma-separated. Omit for all supported.
+          Use /catalog for list.
+        in: query
+        name: exchange
+        type: string
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
+        in: query
+        name: timeframe
+        type: string
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
+        in: query
+        name: limit
+        type: string
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
+        in: query
+        name: startTime
+        type: string
+      - description: 'End time (unix timestamp). Default: current time.'
+        in: query
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: all
+        description: 'Market types: all, perp_stable, perp_coin'
+        in: query
+        name: marketTypes
+        type: string
+      - default: none
+        description: none = raw values; normalize = scale series to 0–100 range
+        in: query
+        name: advanceFilter
         type: string
       produces:
       - application/json
@@ -454,41 +656,73 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
-      summary: Get bot tracker
+      summary: Bot Tracker
       tags:
       - orderflow
   /v2/buyVolume:
     get:
       consumes:
       - application/json
-      description: Returns buy volume (orderflow) for the given coin and exchange(s).
+      description: Aggregates the volume from market buy orders, summing the size
+        of every market order on the buy side to reflect buying pressure.
       parameters:
-      - description: Coin symbol (e.g. BTC)
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
         in: query
         name: coin
         required: true
         type: string
-      - description: Exchange (e.g. binance)
+      - description: Valid exchange; single or comma-separated. Omit for all supported.
+          Use /catalog for list.
         in: query
         name: exchange
-        required: true
         type: string
-      - default: "100"
-        description: Limit
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
+        in: query
+        name: timeframe
+        type: string
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
         in: query
         name: limit
         type: string
-      - description: Aggregation type
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
         in: query
-        name: aggregationType
+        name: startTime
         type: string
-      - description: Timestamp
+      - description: 'End time (unix timestamp). Default: current time.'
         in: query
-        name: timestamp
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: all
+        description: 'Market types: all, perp_stable, perp_coin'
+        in: query
+        name: marketTypes
+        type: string
+      - default: none
+        description: none = raw values; normalize = scale series to 0–100 range
+        in: query
+        name: advanceFilter
+        type: string
+      - default: all
+        description: 'Bucket size(s): 1-7 or all, comma-separated. 1=0To100, 2=100To1k,
+          3=1kTo10k, 4=10kTo100k, 5=100kTo1M, 6=1MTo10M, 7=10MPlus'
+        in: query
+        name: bucket
         type: string
       produces:
       - application/json
@@ -501,49 +735,98 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
-      summary: Get buy volume
+      summary: Buy volume
       tags:
       - orderflow
+  /v2/catalog:
+    get:
+      consumes:
+      - application/json
+      description: List of supported symbols, endpoint names, and exchanges. Use endpointName
+        to get catalog for a specific API (e.g. fundingRate, openInterest).
+      parameters:
+      - description: Endpoint/request type (e.g. fundingRate, openInterest). Omit
+          or use all for default.
+        in: query
+        name: endpointName
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_api_handler.CatalogResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+      summary: Catalog
+      tags:
+      - catalog
   /v2/exchangePremium:
     get:
       consumes:
       - application/json
-      description: Returns price difference (premium) between two exchanges for the
-        given coin. Uses exchange1, exchange2, timeframe, and mode.
+      description: Measures the price difference of an asset between two exchanges
+        using closing prices, expressed as either a raw price difference or percentage
+        premium. A positive value indicates the asset is trading higher on the reference
+        exchange.
       parameters:
-      - description: Coin symbol (e.g. BTC)
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
         in: query
         name: coin
         required: true
         type: string
-      - description: First exchange (e.g. binance)
+      - description: First exchange (e.g. binance). Single exchange only.
         in: query
         name: exchange1
         required: true
         type: string
-      - description: Second exchange (e.g. bybit)
+      - description: Second exchange (e.g. bybit). Single exchange only.
         in: query
         name: exchange2
         required: true
         type: string
-      - default: "100"
-        description: Limit
-        in: query
-        name: limit
-        type: string
-      - description: Timestamp
-        in: query
-        name: timestamp
-        type: string
-      - description: Timeframe (e.g. 1h, 4h, 1d)
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
         in: query
         name: timeframe
         type: string
-      - description: Mode
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
+        in: query
+        name: limit
+        type: string
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
+        in: query
+        name: startTime
+        type: string
+      - description: 'End time (unix timestamp). Default: current time.'
+        in: query
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: none
+        description: none = raw values; normalize = scale series to 0–100 range
+        in: query
+        name: advanceFilter
+        type: string
+      - default: standard
+        description: standard = raw price difference; percentage = premium as percentage
         in: query
         name: mode
         type: string
@@ -558,41 +841,72 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
-      summary: Get exchange premium
+      summary: Exchange Premium
       tags:
       - orderflow
   /v2/fundingRate:
     get:
       consumes:
       - application/json
-      description: Returns funding rate data for the given coin and exchange(s).
+      description: Periodic payments between long and short traders to make perpetual
+        futures price stay in sync with index (spot) price.
       parameters:
-      - description: Coin symbol (e.g. BTC)
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
         in: query
         name: coin
         required: true
         type: string
-      - description: Exchange (e.g. binance)
+      - description: Valid exchange; single or comma-separated. Omit for all supported.
+          Use /catalog for list.
         in: query
         name: exchange
-        required: true
         type: string
-      - default: "100"
-        description: Limit
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
+        in: query
+        name: timeframe
+        type: string
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
         in: query
         name: limit
         type: string
-      - description: Aggregation type
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
+        in: query
+        name: startTime
+        type: string
+      - description: 'End time (unix timestamp). Default: current time.'
+        in: query
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: sum
+        description: 'Aggregation: sum or average'
         in: query
         name: aggregationType
         type: string
-      - description: Timestamp
+      - default: all
+        description: 'Market types: all, perp_stable, perp_coin'
         in: query
-        name: timestamp
+        name: marketTypes
+        type: string
+      - default: none
+        description: none = raw values; normalize = scale series to 0–100 range
+        in: query
+        name: advanceFilter
         type: string
       produces:
       - application/json
@@ -605,42 +919,63 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
-      summary: Get funding rate
+      summary: Funding Rate
       tags:
       - funding-rate
   /v2/klines:
     get:
       consumes:
       - application/json
-      description: Returns candlestick OHLC data from the trade collection for the
-        given coin, exchange, and timeframe.
+      description: Candlestick price chart data. Open is the first price during the
+        time period (candle), high is the highest price, low is the lowest price,
+        and close is the last price.
       parameters:
-      - description: Coin symbol (e.g. BTC)
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
         in: query
         name: coin
         required: true
         type: string
-      - description: Exchange (e.g. binance)
+      - description: Single exchange (e.g. binance). Use /catalog for list.
         in: query
         name: exchange
         required: true
         type: string
-      - default: "100"
-        description: Limit
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
+        in: query
+        name: timeframe
+        type: string
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
         in: query
         name: limit
         type: string
-      - description: Timestamp
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
         in: query
-        name: timestamp
+        name: startTime
         type: string
-      - description: Timeframe (e.g. 1h, 4h, 1d)
+      - description: 'End time (unix timestamp). Default: current time.'
         in: query
-        name: timeframe
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: none
+        description: none = raw values; normalize = scale series to 0–100 range
+        in: query
+        name: advanceFilter
         type: string
       produces:
       - application/json
@@ -653,43 +988,75 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
-      summary: Get klines (OHLC)
+      summary: Kline
       tags:
       - orderflow
   /v2/marketOrderCount:
     get:
       consumes:
       - application/json
-      description: Returns market order count (buy, sell, total, delta) per period.
-        Same query params apply to marketOrderAverageSize, limitOrderCount, limitOrderAverageSize,
-        buySellTradeCountRatio, limitOrderCountRatio, marketOrderCountRatio.
+      description: Number of market orders (taker orders) per period, broken down
+        by buy and sell. Useful for gauging aggressive order flow. The same parameters
+        apply to marketOrderAverageSize, limitOrderCount, limitOrderAverageSize, buySellTradeCountRatio,
+        limitOrderCountRatio, and marketOrderCountRatio.
       parameters:
-      - description: Coin symbol (e.g. BTC)
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
         in: query
         name: coin
         required: true
         type: string
-      - description: Exchange (e.g. binance)
+      - description: Valid exchange; single or comma-separated. Omit for all supported.
+          Use /catalog for list.
         in: query
         name: exchange
-        required: true
         type: string
-      - default: "100"
-        description: Limit
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
+        in: query
+        name: timeframe
+        type: string
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
         in: query
         name: limit
         type: string
-      - description: Aggregation type
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
         in: query
-        name: aggregationType
+        name: startTime
         type: string
-      - description: Timestamp
+      - description: 'End time (unix timestamp). Default: current time.'
         in: query
-        name: timestamp
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: all
+        description: 'Market types: all, perp_stable, perp_coin'
+        in: query
+        name: marketTypes
+        type: string
+      - default: none
+        description: none = raw values; normalize = scale series to 0–100 range
+        in: query
+        name: advanceFilter
+        type: string
+      - default: all
+        description: 'Bucket size(s): 1-7 or all, comma-separated. 1=0To100, 2=100To1k,
+          3=1kTo10k, 4=10kTo100k, 5=100kTo1M, 6=1MTo10M, 7=10MPlus'
+        in: query
+        name: bucket
         type: string
       produces:
       - application/json
@@ -702,41 +1069,219 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
-      summary: Get market order count
+      summary: Market Order Count
       tags:
       - orderflow
-  /v2/participationRatio:
+  /v2/openInterest:
     get:
       consumes:
       - application/json
-      description: Returns participation ratio for the given coin and exchange(s).
+      description: Open Interest (OI) is the contracts (or positions) open (or outstanding)
+        in the market. Returns OHLC series. Use advanceFilter `normalize` to scale
+        the series to a 0–100 range; default `none` uses raw market values.
       parameters:
-      - description: Coin symbol (e.g. BTC)
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
         in: query
         name: coin
         required: true
         type: string
-      - description: Exchange (e.g. binance)
+      - description: Valid exchange; single or comma-separated. Omit for all supported.
+          Use /catalog for list.
         in: query
         name: exchange
-        required: true
         type: string
-      - default: "100"
-        description: Limit
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
+        in: query
+        name: timeframe
+        type: string
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
         in: query
         name: limit
         type: string
-      - description: Aggregation type
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
         in: query
-        name: aggregationType
+        name: startTime
         type: string
-      - description: Timestamp
+      - description: 'End time (unix timestamp). Default: current time.'
         in: query
-        name: timestamp
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: all
+        description: 'Market types: all, perp_stable, perp_coin'
+        in: query
+        name: marketTypes
+        type: string
+      - default: none
+        description: none = raw values; normalize = scale series to 0–100 range per
+          selection
+        in: query
+        name: advanceFilter
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.OpenInterestResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+      summary: Open Interest
+      tags:
+      - open-interest
+  /v2/openInterestDelta:
+    get:
+      consumes:
+      - application/json
+      description: 'Change in open interest over a specific time period. advanceFilter:
+        `none` for raw delta; `anchor_1h` / `anchor_4h` / `anchor_1d` to compute anchored
+        indicators with 1-hour, 4-hour, or 1-day anchor window (UTC).'
+      parameters:
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: Valid exchange; single or comma-separated. Omit for all supported.
+          Use /catalog for list.
+        in: query
+        name: exchange
+        type: string
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
+        in: query
+        name: timeframe
+        type: string
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
+        in: query
+        name: limit
+        type: string
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
+        in: query
+        name: startTime
+        type: string
+      - description: 'End time (unix timestamp). Default: current time.'
+        in: query
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: all
+        description: 'Market types: all, perp_stable, perp_coin'
+        in: query
+        name: marketTypes
+        type: string
+      - default: none
+        description: none = raw; anchor_1h / anchor_4h / anchor_1d = anchored indicator
+          with that window (UTC)
+        in: query
+        name: advanceFilter
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.OpenInterestDeltaResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+      summary: Open Interest Delta
+      tags:
+      - open-interest
+  /v2/participationRatio:
+    get:
+      consumes:
+      - application/json
+      description: Measures the share of trading volume that comes from open interest
+        changes, calculated as OI Delta / Volume. High values indicate that a large
+        portion of volume is from position opening or closing; low values suggest
+        more two-way or transfer-like flow.
+      parameters:
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: Valid exchange; single or comma-separated. Omit for all supported.
+          Use /catalog for list.
+        in: query
+        name: exchange
+        type: string
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
+        in: query
+        name: timeframe
+        type: string
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
+        in: query
+        name: limit
+        type: string
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
+        in: query
+        name: startTime
+        type: string
+      - description: 'End time (unix timestamp). Default: current time.'
+        in: query
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: all
+        description: 'Market types: all, perp_stable, perp_coin'
+        in: query
+        name: marketTypes
+        type: string
+      - default: none
+        description: none = raw values; normalize = scale series to 0–100 range
+        in: query
+        name: advanceFilter
         type: string
       produces:
       - application/json
@@ -749,42 +1294,63 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
-      summary: Get participation ratio
+      summary: Participation Ratio
       tags:
       - orderflow
   /v2/pdLevels:
     get:
       consumes:
       - application/json
-      description: Returns previous level OHLC (open, high, low, eq). Same query params
-        apply to /v2/pwLevels and /v2/pmLevels.
+      description: 'Tracks key technical levels from the previous day (UTC): high,
+        low, open, and equilibrium (average of high and low). Same query params apply
+        to /v2/pwLevels (previous week) and /v2/pmLevels (previous month).'
       parameters:
-      - description: Coin symbol (e.g. BTC)
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
         in: query
         name: coin
         required: true
         type: string
-      - description: Exchange (e.g. binance)
+      - description: Single exchange (e.g. binance). Use /catalog for list.
         in: query
         name: exchange
         required: true
         type: string
-      - default: "100"
-        description: Limit
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
+        in: query
+        name: timeframe
+        type: string
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
         in: query
         name: limit
         type: string
-      - description: Timestamp
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
         in: query
-        name: timestamp
+        name: startTime
         type: string
-      - description: Timeframe (e.g. 1h, 4h, 1d)
+      - description: 'End time (unix timestamp). Default: current time.'
         in: query
-        name: timeframe
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: none
+        description: none = raw values; normalize = scale series to 0–100 range
+        in: query
+        name: advanceFilter
         type: string
       produces:
       - application/json
@@ -797,41 +1363,73 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
-      summary: Get previous levels (pdLevels)
+      summary: Previous Day Level
       tags:
       - orderflow
   /v2/sellVolume:
     get:
       consumes:
       - application/json
-      description: Returns sell volume (orderflow) for the given coin and exchange(s).
+      description: Aggregates the volume from market sell orders, summing the size
+        of every market order on the sell side to reflect selling pressure.
       parameters:
-      - description: Coin symbol (e.g. BTC)
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
         in: query
         name: coin
         required: true
         type: string
-      - description: Exchange (e.g. binance)
+      - description: Valid exchange; single or comma-separated. Omit for all supported.
+          Use /catalog for list.
         in: query
         name: exchange
-        required: true
         type: string
-      - default: "100"
-        description: Limit
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
+        in: query
+        name: timeframe
+        type: string
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
         in: query
         name: limit
         type: string
-      - description: Aggregation type
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
         in: query
-        name: aggregationType
+        name: startTime
         type: string
-      - description: Timestamp
+      - description: 'End time (unix timestamp). Default: current time.'
         in: query
-        name: timestamp
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: all
+        description: 'Market types: all, perp_stable, perp_coin'
+        in: query
+        name: marketTypes
+        type: string
+      - default: none
+        description: none = raw values; normalize = scale series to 0–100 range
+        in: query
+        name: advanceFilter
+        type: string
+      - default: all
+        description: 'Bucket size(s): 1-7 or all, comma-separated. 1=0To100, 2=100To1k,
+          3=1kTo10k, 4=10kTo100k, 5=100kTo1M, 6=1MTo10M, 7=10MPlus'
+        in: query
+        name: bucket
         type: string
       produces:
       - application/json
@@ -844,42 +1442,73 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
-      summary: Get sell volume
+      summary: Sell volume
       tags:
       - orderflow
   /v2/slippage:
     get:
       consumes:
       - application/json
-      description: Returns slippage metrics (high, max, total) for the given coin
-        and exchange(s).
+      description: Measures the difference between the expected execution price and
+        the actual execution price of trades. High slippage can indicate low liquidity,
+        delays, or large order impact.
       parameters:
-      - description: Coin symbol (e.g. BTC)
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
         in: query
         name: coin
         required: true
         type: string
-      - description: Exchange (e.g. binance)
+      - description: Valid exchange; single or comma-separated. Omit for all supported.
+          Use /catalog for list.
         in: query
         name: exchange
-        required: true
         type: string
-      - default: "100"
-        description: Limit
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
+        in: query
+        name: timeframe
+        type: string
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
         in: query
         name: limit
         type: string
-      - description: Aggregation type
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
         in: query
-        name: aggregationType
+        name: startTime
         type: string
-      - description: Timestamp
+      - description: 'End time (unix timestamp). Default: current time.'
         in: query
-        name: timestamp
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: all
+        description: 'Market types: all, perp_stable, perp_coin'
+        in: query
+        name: marketTypes
+        type: string
+      - default: none
+        description: none = raw values; normalize = scale series to 0–100 range
+        in: query
+        name: advanceFilter
+        type: string
+      - default: all
+        description: 'Filter by side: all, buy, sell'
+        in: query
+        name: tradeType
         type: string
       produces:
       - application/json
@@ -892,41 +1521,69 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
-      summary: Get slippage
+      summary: Slippage
       tags:
       - orderflow
   /v2/transferOfContracts:
     get:
       consumes:
       - application/json
-      description: Returns transfer of contracts for the given coin and exchange(s).
+      description: Measures the transfer of contracts between traders by calculating
+        the absolute difference between volume and open interest change (|volume −
+        OI change|). This metric captures contract transfers that do not change net
+        open interest, such as position rollovers or transfers between participants.
       parameters:
-      - description: Coin symbol (e.g. BTC)
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
         in: query
         name: coin
         required: true
         type: string
-      - description: Exchange (e.g. binance)
+      - description: Valid exchange; single or comma-separated. Omit for all supported.
+          Use /catalog for list.
         in: query
         name: exchange
-        required: true
         type: string
-      - default: "100"
-        description: Limit
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
+        in: query
+        name: timeframe
+        type: string
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
         in: query
         name: limit
         type: string
-      - description: Aggregation type
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
         in: query
-        name: aggregationType
+        name: startTime
         type: string
-      - description: Timestamp
+      - description: 'End time (unix timestamp). Default: current time.'
         in: query
-        name: timestamp
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: all
+        description: 'Market types: all, perp_stable, perp_coin'
+        in: query
+        name: marketTypes
+        type: string
+      - default: none
+        description: none = raw values; normalize = scale series to 0–100 range
+        in: query
+        name: advanceFilter
         type: string
       produces:
       - application/json
@@ -939,47 +1596,74 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
-      summary: Get transfer of contracts
+      summary: Transfer Of Contracts
       tags:
       - orderflow
   /v2/volumeDelta:
     get:
       consumes:
       - application/json
-      description: 'Returns volume delta (buy - sell) for the given coin and exchange(s).
-        advanceFilter: none, anchor_1h, anchor_4h, or anchor_1d.'
+      description: Calculates the difference between buy and sell volume, revealing
+        which side (buy or sell) holds dominance in the market.
       parameters:
-      - description: Coin symbol (e.g. BTC)
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
         in: query
         name: coin
         required: true
         type: string
-      - description: Exchange (e.g. binance)
+      - description: Valid exchange; single or comma-separated. Omit for all supported.
+          Use /catalog for list.
         in: query
         name: exchange
-        required: true
         type: string
-      - default: "100"
-        description: Limit
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
+        in: query
+        name: timeframe
+        type: string
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
         in: query
         name: limit
         type: string
-      - description: Aggregation type
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
         in: query
-        name: aggregationType
+        name: startTime
         type: string
-      - description: Timestamp
+      - description: 'End time (unix timestamp). Default: current time.'
         in: query
-        name: timestamp
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: all
+        description: 'Market types: all, perp_stable, perp_coin'
+        in: query
+        name: marketTypes
         type: string
       - default: none
-        description: none, anchor_1h, anchor_4h, anchor_1d
+        description: none = raw; anchor_1h / anchor_4h / anchor_1d = anchored indicator
+          with that window (UTC)
         in: query
         name: advanceFilter
+        type: string
+      - default: all
+        description: 'Bucket size(s): 1-7 or all, comma-separated. 1=0To100, 2=100To1k,
+          3=1kTo10k, 4=10kTo100k, 5=100kTo1M, 6=1MTo10M, 7=10MPlus'
+        in: query
+        name: bucket
         type: string
       produces:
       - application/json
@@ -992,41 +1676,76 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
-      summary: Get volume delta
+      summary: Volume delta
       tags:
       - orderflow
   /v2/volumeRatio:
     get:
       consumes:
       - application/json
-      description: Returns volume ratio (orderflow) for the given coin and exchange(s).
+      description: An oscillator ranging from -1 to 1 that measures the imbalance
+        between market buy volume and market sell volume, calculated as (buy − sell)
+        / (buy + sell). Positive values indicate aggressive buy volume dominance,
+        negative values indicate aggressive sell volume dominance, and values near
+        zero suggest balanced two-way execution.
       parameters:
-      - description: Coin symbol (e.g. BTC)
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
         in: query
         name: coin
         required: true
         type: string
-      - description: Exchange (e.g. binance)
+      - description: Valid exchange; single or comma-separated. Omit for all supported.
+          Use /catalog for list.
         in: query
         name: exchange
-        required: true
         type: string
-      - default: "100"
-        description: Limit
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
+        in: query
+        name: timeframe
+        type: string
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
         in: query
         name: limit
         type: string
-      - description: Aggregation type
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
         in: query
-        name: aggregationType
+        name: startTime
         type: string
-      - description: Timestamp
+      - description: 'End time (unix timestamp). Default: current time.'
         in: query
-        name: timestamp
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: all
+        description: 'Market types: all, perp_stable, perp_coin'
+        in: query
+        name: marketTypes
+        type: string
+      - default: none
+        description: none = raw values; normalize = scale series to 0–100 range
+        in: query
+        name: advanceFilter
+        type: string
+      - default: all
+        description: 'Bucket size(s): 1-7 or all, comma-separated. 1=0To100, 2=100To1k,
+          3=1kTo10k, 4=10kTo100k, 5=100kTo1M, 6=1MTo10M, 7=10MPlus'
+        in: query
+        name: bucket
         type: string
       produces:
       - application/json
@@ -1039,11 +1758,15 @@ paths:
           description: Bad Request
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
             $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
-      summary: Get volume ratio
+      summary: Volume ratio
       tags:
       - orderflow
 security:

@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 
+	"bitbucket.org/hyblock/go-api/internal/api/pipeline"
 	"bitbucket.org/hyblock/go-api/internal/api/service"
 	"bitbucket.org/hyblock/go-api/internal/validator"
 	"bitbucket.org/hyblock/go-api/pkg/constants"
@@ -21,23 +22,24 @@ func NewVolumeDeltaHandler(svc *service.CVDService) *VolumeDeltaHandler {
 
 // ServeHTTP implements http.Handler.
 //
-// @Summary      Get volume delta
-// @Description  Volume delta (buy - sell). Same query params as buy volume; advanceFilter: none, anchor_1h, anchor_4h, or anchor_1d.
+// @Summary      Volume delta
+// @Description  Calculates the difference between buy and sell volume, revealing which side (buy or sell) holds dominance in the market.
 // @Tags         orderflow
 // @Accept       json
 // @Produce      json
-// @Param        coin          query  string  true   "Coin symbol (e.g. BTC)"
-// @Param        exchange      query  string  true   "Exchange (e.g. binance)"
-// @Param        timeframe     query  string  false  "Timeframe (1m, 5m, 15m, 1h, 4h, 1d)"  default(1m)
-// @Param        limit         query  string  false  "Limit (5, 10, 20, 50, 100, 500, 1000)"  default(50)
-// @Param        startTime     query  string  false  "Start time (unix timestamp)"
-// @Param        endTime       query  string  false  "End time (unix timestamp)"
-// @Param        sort          query  string  false  "Sort order (asc, desc)"  default(asc)
-// @Param        marketTypes   query  string  false  "Market types (all, perp_stable, perp_coin)"  default(all)
-// @Param        advanceFilter query  string  false  "none, anchor_1h, anchor_4h, anchor_1d"  default(none)
-// @Param        bucket        query  string  false  "Bucket size range(s): 1-7 or all, comma-separated"  default(all)
+// @Param        coin          query  string  true   "Valid coin. Use /catalog to view supported coins and exchanges."
+// @Param        exchange      query  string  false  "Valid exchange; single or comma-separated. Omit for all supported. Use /catalog for list."
+// @Param        timeframe     query  string  false  "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d"  default(1m)
+// @Param        limit         query  string  false  "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000"  default(50)
+// @Param        startTime     query  string  false  "Start time (unix timestamp). Default: derived from endTime and limit."
+// @Param        endTime       query  string  false  "End time (unix timestamp). Default: current time."
+// @Param        sort          query  string  false  "asc = ascending (oldest first), desc = descending (newest first)"  default(asc)
+// @Param        marketTypes   query  string  false  "Market types: all, perp_stable, perp_coin"  default(all)
+// @Param        advanceFilter query  string  false  "none = raw; anchor_1h / anchor_4h / anchor_1d = anchored indicator with that window (UTC)"  default(none)
+// @Param        bucket        query  string  false  "Bucket size(s): 1-7 or all, comma-separated. 1=0To100, 2=100To1k, 3=1kTo10k, 4=10kTo100k, 5=100kTo1M, 6=1MTo10M, 7=10MPlus"  default(all)
 // @Success      200  {object}  response.VolumeDeltaResponse
 // @Failure      400  {object}  response.ErrorResponse
+// @Failure      422  {object}  response.ErrorResponse
 // @Failure      500  {object}  response.ErrorResponse
 // @Router       /v2/volumeDelta [get]
 func (h *VolumeDeltaHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -45,17 +47,13 @@ func (h *VolumeDeltaHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindVolumeDeltaRequest(q)
-	if status, msg := validator.ValidateVolumeDeltaRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.VolumeDeltaRequest)
+	if !ok || req == nil {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	res, status, msg := validator.TransformVolumeDeltaRequest(req, constants.CatalogTypeVolumeDelta)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	res := req.Result
 	data, err := h.service.GetVolumeDelta(r.Context(), res.Params, res.AdvanceFilter, res.OriginalOpenTime)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())

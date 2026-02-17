@@ -4,14 +4,13 @@ import (
 	"fmt"
 	"net/http"
 
+	"bitbucket.org/hyblock/go-api/internal/api/pipeline"
 	"bitbucket.org/hyblock/go-api/internal/api/service"
 	"bitbucket.org/hyblock/go-api/internal/data"
 	"bitbucket.org/hyblock/go-api/internal/validator"
-	"bitbucket.org/hyblock/go-api/pkg/constants"
 	"bitbucket.org/hyblock/go-api/pkg/response"
 )
 
-// OrderbookHandler is the shared handler for per-coin orderbook endpoints (bidAsk, bidAskRatio, bidAskDelta, etc.).
 type OrderbookHandler struct {
 	service *service.OrderbookService
 	mode    string
@@ -21,64 +20,18 @@ func NewOrderbookHandler(svc *service.OrderbookService, mode string) *OrderbookH
 	return &OrderbookHandler{service: svc, mode: mode}
 }
 
-// catalogTypeForOrderbookMode returns the catalog type for an orderbook mode (Python: endpoint name -> collection/catalog).
-func catalogTypeForOrderbookMode(mode string) string {
-	switch mode {
-	case "globalBidAsk":
-		return constants.CatalogTypeGlobalBidAsk
-	case "globalBidAskRatio":
-		return constants.CatalogTypeGlobalBidAskRatio
-	case "globalBidAskDelta":
-		return constants.CatalogTypeGlobalBidAskDelta
-	case "globalBidAskRatioIncreaseDecrease":
-		return constants.CatalogTypeGlobalBidAskRatioIncreaseDecrease
-	case "globalCombinedBook":
-		return constants.CatalogTypeGlobalCombinedBook
-	case "globalBidsIncreaseDecrease":
-		return constants.CatalogTypeGlobalBidsIncreaseDecrease
-	case "globalAsksIncreaseDecrease":
-		return constants.CatalogTypeGlobalAsksIncreaseDecrease
-	case "bidAsk":
-		return constants.CatalogTypeBidAsk
-	case "bidAskRatio":
-		return constants.CatalogTypeBidAskRatio
-	case "bidAskDelta":
-		return constants.CatalogTypeBidAskDelta
-	case "bidAskRatioDiff":
-		return constants.CatalogTypeBidAskRatioDiff
-	case "bidsAskSpread":
-		return constants.CatalogTypeBidsAskSpread
-	case "combinedBook":
-		return constants.CatalogTypeCombinedBook
-	case "bidsIncreaseDecrease":
-		return constants.CatalogTypeBidsIncreaseDecrease
-	case "asksIncreaseDecrease":
-		return constants.CatalogTypeAsksIncreaseDecrease
-	case "bestBidAsk":
-		return constants.CatalogTypeBestBidAsk
-	case "marketImbalanceIndex":
-		return constants.CatalogTypeMarketImbalanceIndex
-	default:
-		return ""
-	}
-}
-
 func (h *OrderbookHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindOrderbookRequest(q)
-	if status, msg := validator.ValidateOrderbookRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	obReq, ok := raw.(*validator.OrderbookRequest)
+	if !ok || obReq == nil || len(obReq.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformOrderbookRequest(req, catalogTypeForOrderbookMode(h.mode))
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := obReq.Params
 	// For bidAskRatioDiff, bidsIncreaseDecrease, asksIncreaseDecrease we need one extra candle (startTime - interval, limit+1).
 	if h.mode == "bidAskRatioDiff" || h.mode == "bidsIncreaseDecrease" || h.mode == "asksIncreaseDecrease" {
 		params.StartTime -= params.Interval
@@ -226,7 +179,6 @@ func writeOrderbookResponse(w http.ResponseWriter, mode string, exchanges []stri
 	}
 }
 
-// BestBidAskHandler handles GET /v2/bestBidAsk (single exchange).
 type BestBidAskHandler struct {
 	service *service.OrderbookService
 }
@@ -240,17 +192,13 @@ func (h *BestBidAskHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindOrderbookRequest(q)
-	if status, msg := validator.ValidateOrderbookRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	obReq, ok := raw.(*validator.OrderbookRequest)
+	if !ok || obReq == nil || len(obReq.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformOrderbookRequestSingleExchange(req, catalogTypeForOrderbookMode("bestBidAsk"))
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := obReq.Params
 	dataRows, err := h.service.Get(r.Context(), params)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
@@ -268,7 +216,6 @@ func (h *BestBidAskHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// GlobalOrderbookHandler is the shared handler for global orderbook endpoints.
 type GlobalOrderbookHandler struct {
 	service *service.GlobalOrderbookService
 	mode    string
@@ -283,17 +230,13 @@ func (h *GlobalOrderbookHandler) ServeHTTP(w http.ResponseWriter, r *http.Reques
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindGlobalOrderbookRequest(q)
-	if status, msg := validator.ValidateOrderbookRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	obReq, ok := raw.(*validator.OrderbookRequest)
+	if !ok || obReq == nil || len(obReq.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformOrderbookRequest(req, catalogTypeForOrderbookMode(h.mode))
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := obReq.Params
 	if h.mode == "globalBidAskRatioIncreaseDecrease" {
 		params.StartTime -= params.Interval
 		params.Limit++
@@ -405,7 +348,6 @@ func writeGlobalOrderbookResponse(w http.ResponseWriter, mode string, exchanges 
 	}
 }
 
-// MarketImbalanceIndexHandler combines orderbook bid-ask ratio with orderflow (simplified: returns bid-ask ratio as index).
 type MarketImbalanceIndexHandler struct {
 	orderbookSvc *service.OrderbookService
 }
@@ -419,17 +361,13 @@ func (h *MarketImbalanceIndexHandler) ServeHTTP(w http.ResponseWriter, r *http.R
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindOrderbookRequest(q)
-	if status, msg := validator.ValidateOrderbookRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	obReq, ok := raw.(*validator.OrderbookRequest)
+	if !ok || obReq == nil || len(obReq.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformOrderbookRequest(req, catalogTypeForOrderbookMode("marketImbalanceIndex"))
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := obReq.Params
 	dataRows, err := h.orderbookSvc.Get(r.Context(), params)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())

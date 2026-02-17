@@ -2,7 +2,9 @@ package routes
 
 import (
 	"bitbucket.org/hyblock/go-api/internal/api/handler"
+	"bitbucket.org/hyblock/go-api/internal/api/pipeline"
 	"bitbucket.org/hyblock/go-api/internal/api/service"
+	"bitbucket.org/hyblock/go-api/internal/validator"
 	"bitbucket.org/hyblock/go-api/pkg/constants"
 	"github.com/go-chi/chi/v5"
 )
@@ -40,25 +42,67 @@ func MountOrderflow(r chi.Router, d *Deps) {
 	pwLevelsH := handler.NewPreviousLevelHandler(previousLevelSvc, constants.PreviousLevelTypeWeek)
 	pmLevelsH := handler.NewPreviousLevelHandler(previousLevelSvc, constants.PreviousLevelTypeMonth)
 
-	r.Get("/buyVolume", buyVolumeH.ServeHTTP)
-	r.Get("/sellVolume", sellVolumeH.ServeHTTP)
-	r.Get("/volumeDelta", volumeDeltaH.ServeHTTP)
-	r.Get("/volumeRatio", volumeRatioH.ServeHTTP)
-	r.Get("/anchoredCVD", anchoredCVDH.ServeHTTP)
-	r.Get("/klines", klinesH.ServeHTTP)
-	r.Get("/exchangePremium", exchangePremiumH.ServeHTTP)
-	r.Get("/botTracker", botTrackerH.ServeHTTP)
-	r.Get("/slippage", slippageH.ServeHTTP)
-	r.Get("/transferOfContracts", transferOfContractsH.ServeHTTP)
-	r.Get("/participationRatio", participationRatioH.ServeHTTP)
-	r.Get("/marketOrderCount", marketOrderCountH.ServeHTTP)
-	r.Get("/marketOrderAverageSize", marketOrderAverageSizeH.ServeHTTP)
-	r.Get("/limitOrderCount", limitOrderCountH.ServeHTTP)
-	r.Get("/limitOrderAverageSize", limitOrderAverageSizeH.ServeHTTP)
-	r.Get("/buySellTradeCountRatio", buySellTradeCountRatioH.ServeHTTP)
-	r.Get("/limitOrderCountRatio", limitOrderCountRatioH.ServeHTTP)
-	r.Get("/marketOrderCountRatio", marketOrderCountRatioH.ServeHTTP)
-	r.Get("/pdLevels", pdLevelsH.ServeHTTP)
-	r.Get("/pwLevels", pwLevelsH.ServeHTTP)
-	r.Get("/pmLevels", pmLevelsH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.OrderflowVolumeRequest{CatalogType: constants.CatalogTypeBuyVolume}
+	})).Get("/buyVolume", buyVolumeH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.OrderflowVolumeRequest{CatalogType: constants.CatalogTypeSellVolume}
+	})).Get("/sellVolume", sellVolumeH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.VolumeDeltaRequest{OrderflowVolumeRequest: validator.OrderflowVolumeRequest{CatalogType: constants.CatalogTypeVolumeDelta}}
+	})).Get("/volumeDelta", volumeDeltaH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.OrderflowVolumeRequest{CatalogType: constants.CatalogTypeVolumeRatio}
+	})).Get("/volumeRatio", volumeRatioH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.AnchoredCVDRequest{CatalogType: constants.CatalogTypeAnchoredCVD}
+	})).Get("/anchoredCVD", anchoredCVDH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.KlinesRequest{}
+	})).Get("/klines", klinesH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.ExchangePremiumRequest{CatalogType: constants.CatalogTypeExchangePremium}
+	})).Get("/exchangePremium", exchangePremiumH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.OrderflowNoBucketRequest{CatalogType: constants.CatalogTypeBotTracker}
+	})).Get("/botTracker", botTrackerH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.SlippageRequest{OrderflowNoBucketRequest: validator.OrderflowNoBucketRequest{CatalogType: constants.CatalogTypeSlippage}}
+	})).Get("/slippage", slippageH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.OrderflowNoBucketRequest{CatalogType: constants.CatalogTypeTOC}
+	})).Get("/transferOfContracts", transferOfContractsH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.OrderflowNoBucketRequest{CatalogType: constants.CatalogTypeParticipationRatio}
+	})).Get("/participationRatio", participationRatioH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.OrderflowVolumeRequest{CatalogType: constants.CatalogTypeMarketOrderCount}
+	})).Get("/marketOrderCount", marketOrderCountH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.OrderflowVolumeRequest{CatalogType: constants.CatalogTypeMarketOrderAverageSize}
+	})).Get("/marketOrderAverageSize", marketOrderAverageSizeH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.OrderflowVolumeRequest{CatalogType: constants.CatalogTypeLimitOrderCount}
+	})).Get("/limitOrderCount", limitOrderCountH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.OrderflowVolumeRequest{CatalogType: constants.CatalogTypeLimitOrderAverageSize}
+	})).Get("/limitOrderAverageSize", limitOrderAverageSizeH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.OrderflowVolumeRequest{CatalogType: constants.CatalogTypeBuySellTradeCountRatio}
+	})).Get("/buySellTradeCountRatio", buySellTradeCountRatioH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.OrderflowVolumeRequest{CatalogType: constants.CatalogTypeLimitOrderCountRatio}
+	})).Get("/limitOrderCountRatio", limitOrderCountRatioH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.OrderflowVolumeRequest{CatalogType: constants.CatalogTypeMarketOrderCountRatio}
+	})).Get("/marketOrderCountRatio", marketOrderCountRatioH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.PreviousLevelRequest{CatalogType: constants.CatalogTypePreviousDayLevels}
+	})).Get("/pdLevels", pdLevelsH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.PreviousLevelRequest{CatalogType: constants.CatalogTypePreviousWeekLevels}
+	})).Get("/pwLevels", pwLevelsH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.PreviousLevelRequest{CatalogType: constants.CatalogTypePreviousMonthLevels}
+	})).Get("/pmLevels", pmLevelsH.ServeHTTP)
 }

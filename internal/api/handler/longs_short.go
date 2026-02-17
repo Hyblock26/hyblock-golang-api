@@ -1,9 +1,9 @@
 package handler
 
 import (
-	"fmt"
 	"net/http"
 
+	"bitbucket.org/hyblock/go-api/internal/api/pipeline"
 	"bitbucket.org/hyblock/go-api/internal/api/service"
 	"bitbucket.org/hyblock/go-api/internal/data"
 	"bitbucket.org/hyblock/go-api/internal/validator"
@@ -25,18 +25,13 @@ func (h *TopTraderAccountsHandler) ServeHTTP(w http.ResponseWriter, r *http.Requ
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindTopTraderRequest(q)
-	if status, msg := validator.ValidateTopTraderRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.TopTraderRequest)
+	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformTopTraderRequest(req)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
-	fmt.Println("params", params)
+	params := req.Params
 	dataRows, err := h.service.Get(r.Context(), params, constants.CollectionTopTradersAcc)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
@@ -59,17 +54,13 @@ func (h *TopTraderPositionsHandler) ServeHTTP(w http.ResponseWriter, r *http.Req
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindTopTraderRequest(q)
-	if status, msg := validator.ValidateTopTraderRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.TopTraderRequest)
+	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformTopTraderRequest(req)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := req.Params
 	dataRows, err := h.service.Get(r.Context(), params, constants.CollectionTopTradersPos)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
@@ -120,17 +111,13 @@ func (h *AnchoredTopTraderAccountsHandler) ServeHTTP(w http.ResponseWriter, r *h
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindTopTraderRequest(q)
-	if status, msg := validator.ValidateTopTraderRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.TopTraderRequest)
+	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformTopTraderRequest(req)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := req.Params
 	dataRows, err := h.service.Get(r.Context(), params, constants.CollectionTopTradersAcc)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
@@ -162,17 +149,13 @@ func (h *AnchoredTopTraderPositionsHandler) ServeHTTP(w http.ResponseWriter, r *
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindTopTraderRequest(q)
-	if status, msg := validator.ValidateTopTraderRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.TopTraderRequest)
+	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformTopTraderRequest(req)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := req.Params
 	dataRows, err := h.service.Get(r.Context(), params, constants.CollectionTopTradersPos)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
@@ -204,17 +187,13 @@ func (h *GlobalAccountsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindGlobalAccountRequest(q)
-	if status, msg := validator.ValidateGlobalAccountRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.GlobalAccountRequest)
+	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformGlobalAccountRequest(req)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := req.Params
 	dataRows, err := h.service.Get(r.Context(), params)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
@@ -247,17 +226,13 @@ func (h *AnchoredGlobalAccountsHandler) ServeHTTP(w http.ResponseWriter, r *http
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindAnchoredGlobalAccountRequest(q)
-	if status, msg := validator.ValidateAnchoredGlobalAccountRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.AnchoredGlobalAccountRequest)
+	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformAnchoredGlobalAccountRequest(req)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := req.Params
 	dataRows, err := h.service.Get(r.Context(), params)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
@@ -289,17 +264,13 @@ func (h *NetLongShortHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindNetLongShortRequest(q)
-	if status, msg := validator.ValidateNetLongShortRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.NetLongShortRequest)
+	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformNetLongShortRequest(req)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := req.Params
 	dataRows, err := h.service.Get(r.Context(), params)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
@@ -331,17 +302,13 @@ func (h *NetLongShortDeltaHandler) ServeHTTP(w http.ResponseWriter, r *http.Requ
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindNetLongShortRequest(q)
-	if status, msg := validator.ValidateNetLongShortRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.NetLongShortRequest)
+	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformNetLongShortRequest(req)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := req.Params
 	dataRows, err := h.service.Get(r.Context(), params)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
@@ -373,17 +340,13 @@ func (h *AnchoredCLSDHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindAnchoredNetLongShortRequest(q)
-	if status, msg := validator.ValidateAnchoredNetLongShortRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.AnchoredNetLongShortRequest)
+	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformAnchoredNetLongShortRequest(req)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := req.Params
 	dataRows, err := h.service.Get(r.Context(), params)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
@@ -415,17 +378,13 @@ func (h *AnchoredCLSHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindAnchoredNetLongShortRequest(q)
-	if status, msg := validator.ValidateAnchoredNetLongShortRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.AnchoredNetLongShortRequest)
+	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformAnchoredNetLongShortRequest(req)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := req.Params
 	dataRows, err := h.service.Get(r.Context(), params)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
@@ -457,17 +416,13 @@ func (h *WhaleRetailDeltaHandler) ServeHTTP(w http.ResponseWriter, r *http.Reque
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindWhaleRetailRequest(q)
-	if status, msg := validator.ValidateWhaleRetailRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.WhaleRetailRequest)
+	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformWhaleRetailRequest(req)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := req.Params
 	dataRows, err := h.service.Get(r.Context(), params)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
@@ -499,17 +454,13 @@ func (h *AnchoredWhaleRetailDeltaHandler) ServeHTTP(w http.ResponseWriter, r *ht
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindAnchoredWhaleRetailRequest(q)
-	if status, msg := validator.ValidateAnchoredWhaleRetailRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.AnchoredWhaleRetailRequest)
+	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformAnchoredWhaleRetailRequest(req)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := req.Params
 	dataRows, err := h.service.Get(r.Context(), params)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
@@ -541,17 +492,13 @@ func (h *TrueRetailLongShortHandler) ServeHTTP(w http.ResponseWriter, r *http.Re
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindTrueRetailRequest(q)
-	if status, msg := validator.ValidateTrueRetailRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.TrueRetailRequest)
+	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformTrueRetailRequest(req)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := req.Params
 	dataRows, err := h.service.Get(r.Context(), params)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
@@ -572,11 +519,10 @@ func (h *TrueRetailLongShortHandler) ServeHTTP(w http.ResponseWriter, r *http.Re
 // WhalePositionDominanceHandler handles GET /v2/whalePositionDominance (topTraderPositions longPct - topTraderAccounts longPct).
 type WhalePositionDominanceHandler struct {
 	topTraderSvc *service.TopTraderService
-	catalogType  string
 }
 
-func NewWhalePositionDominanceHandler(svc *service.TopTraderService, catalogType string) *WhalePositionDominanceHandler {
-	return &WhalePositionDominanceHandler{topTraderSvc: svc, catalogType: catalogType}
+func NewWhalePositionDominanceHandler(svc *service.TopTraderService) *WhalePositionDominanceHandler {
+	return &WhalePositionDominanceHandler{topTraderSvc: svc}
 }
 
 func (h *WhalePositionDominanceHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -584,17 +530,13 @@ func (h *WhalePositionDominanceHandler) ServeHTTP(w http.ResponseWriter, r *http
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindTopTraderNoneNormalizeRequest(q)
-	if status, msg := validator.ValidateTopTraderNoneNormalizeRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.TopTraderNoneNormalizeRequest)
+	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformTopTraderNoneNormalizeRequestWithCatalog(req, h.catalogType)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := req.Params
 	posRows, err := h.topTraderSvc.Get(r.Context(), params, constants.CollectionTopTradersPos)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
@@ -618,11 +560,10 @@ func (h *WhalePositionDominanceHandler) ServeHTTP(w http.ResponseWriter, r *http
 type TraderSentimentGapHandler struct {
 	topTraderSvc  *service.TopTraderService
 	trueRetailSvc *service.TrueRetailService
-	catalogType   string
 }
 
-func NewTraderSentimentGapHandler(topSvc *service.TopTraderService, trueSvc *service.TrueRetailService, catalogType string) *TraderSentimentGapHandler {
-	return &TraderSentimentGapHandler{topTraderSvc: topSvc, trueRetailSvc: trueSvc, catalogType: catalogType}
+func NewTraderSentimentGapHandler(topSvc *service.TopTraderService, trueSvc *service.TrueRetailService) *TraderSentimentGapHandler {
+	return &TraderSentimentGapHandler{topTraderSvc: topSvc, trueRetailSvc: trueSvc}
 }
 
 func (h *TraderSentimentGapHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -630,17 +571,13 @@ func (h *TraderSentimentGapHandler) ServeHTTP(w http.ResponseWriter, r *http.Req
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindTopTraderNoneNormalizeRequest(q)
-	if status, msg := validator.ValidateTopTraderNoneNormalizeRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.TopTraderNoneNormalizeRequest)
+	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformTopTraderNoneNormalizeRequestWithCatalog(req, h.catalogType)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := req.Params
 	topRows, err := h.topTraderSvc.Get(r.Context(), params, constants.CollectionTopTradersAcc)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())

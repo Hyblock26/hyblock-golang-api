@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 
+	"bitbucket.org/hyblock/go-api/internal/api/pipeline"
 	"bitbucket.org/hyblock/go-api/internal/api/service"
 	"bitbucket.org/hyblock/go-api/internal/validator"
 	"bitbucket.org/hyblock/go-api/pkg/response"
@@ -20,23 +21,24 @@ func NewExchangePremiumHandler(svc *service.ExchangePremiumService) *ExchangePre
 
 // ServeHTTP implements http.Handler.
 //
-// @Summary      Get exchange premium
-// @Description  Price difference (premium) between two exchanges. Params: coin, exchange1, exchange2, timeframe, limit, startTime, endTime, sort, advanceFilter, mode (standard|percentage).
+// @Summary      Exchange Premium
+// @Description  Measures the price difference of an asset between two exchanges using closing prices, expressed as either a raw price difference or percentage premium. A positive value indicates the asset is trading higher on the reference exchange.
 // @Tags         orderflow
 // @Accept       json
 // @Produce      json
-// @Param        coin          query  string  true   "Coin symbol (e.g. BTC)"
-// @Param        exchange1     query  string  true   "First exchange (e.g. binance)"
-// @Param        exchange2     query  string  true   "Second exchange (e.g. bybit)"
-// @Param        timeframe     query  string  false  "Timeframe (1m, 5m, 15m, 1h, 4h, 1d)"  default(1m)
-// @Param        limit         query  string  false  "Limit (5, 10, 20, 50, 100, 500, 1000)"  default(50)
-// @Param        startTime     query  string  false  "Start time (unix timestamp)"
-// @Param        endTime       query  string  false  "End time (unix timestamp)"
-// @Param        sort          query  string  false  "Sort order (asc, desc)"  default(asc)
-// @Param        advanceFilter query  string  false  "Advanced filter (none, normalize)"  default(none)
-// @Param        mode          query  string  false  "Premium mode: standard or percentage"  default(standard)
+// @Param        coin          query  string  true   "Valid coin. Use /catalog to view supported coins and exchanges."
+// @Param        exchange1     query  string  true   "First exchange (e.g. binance). Single exchange only."
+// @Param        exchange2     query  string  true   "Second exchange (e.g. bybit). Single exchange only."
+// @Param        timeframe     query  string  false  "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d"  default(1m)
+// @Param        limit         query  string  false  "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000"  default(50)
+// @Param        startTime     query  string  false  "Start time (unix timestamp). Default: derived from endTime and limit."
+// @Param        endTime       query  string  false  "End time (unix timestamp). Default: current time."
+// @Param        sort          query  string  false  "asc = ascending (oldest first), desc = descending (newest first)"  default(asc)
+// @Param        advanceFilter query  string  false  "none = raw values; normalize = scale series to 0–100 range"  default(none)
+// @Param        mode          query  string  false  "standard = raw price difference; percentage = premium as percentage"  default(standard)
 // @Success      200  {object}  response.ExchangePremiumResponse
 // @Failure      400  {object}  response.ErrorResponse
+// @Failure      422  {object}  response.ErrorResponse
 // @Failure      500  {object}  response.ErrorResponse
 // @Router       /v2/exchangePremium [get]
 func (h *ExchangePremiumHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -44,18 +46,13 @@ func (h *ExchangePremiumHandler) ServeHTTP(w http.ResponseWriter, r *http.Reques
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindExchangePremiumRequest(q)
-	if status, msg := validator.ValidateExchangePremiumRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.ExchangePremiumRequest)
+	if !ok || req == nil {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformExchangePremiumRequest(req)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
-	data, err := h.service.Get(r.Context(), params)
+	data, err := h.service.Get(r.Context(), req.Params)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
 		return
@@ -70,7 +67,7 @@ func (h *ExchangePremiumHandler) ServeHTTP(w http.ResponseWriter, r *http.Reques
 			Low:      row.Low,
 		}
 	}
-	exchanges := mapExchanges([]string{params.Exchange1, params.Exchange2})
+	exchanges := mapExchanges([]string{req.Params.Exchange1, req.Params.Exchange2})
 	response.WriteJSON(w, http.StatusOK, response.ExchangePremiumResponse{
 		Data: rows,
 		Metadata: struct {

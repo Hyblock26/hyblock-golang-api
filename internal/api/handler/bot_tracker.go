@@ -3,9 +3,9 @@ package handler
 import (
 	"net/http"
 
+	"bitbucket.org/hyblock/go-api/internal/api/pipeline"
 	"bitbucket.org/hyblock/go-api/internal/api/service"
 	"bitbucket.org/hyblock/go-api/internal/validator"
-	"bitbucket.org/hyblock/go-api/pkg/constants"
 	"bitbucket.org/hyblock/go-api/pkg/response"
 )
 
@@ -20,22 +20,23 @@ func NewBotTrackerHandler(svc *service.BotTrackerService) *BotTrackerHandler {
 
 // ServeHTTP implements http.Handler.
 //
-// @Summary      Get bot tracker
-// @Description  Bot vs user trade metrics (total, buy, sell, delta). Same params as buy volume except no bucket (timeframe, limit, startTime, endTime, sort, marketTypes, advanceFilter).
+// @Summary      Bot Tracker
+// @Description  Detects and quantifies bot-like trading activity by identifying repeated order sizes within short time windows. Helps distinguish algorithmic or automated flow from organic retail flow.
 // @Tags         orderflow
 // @Accept       json
 // @Produce      json
-// @Param        coin          query  string  true   "Coin symbol (e.g. BTC)"
-// @Param        exchange      query  string  true   "Exchange (e.g. binance)"
-// @Param        timeframe     query  string  false  "Timeframe (1m, 5m, 15m, 1h, 4h, 1d)"  default(1m)
-// @Param        limit         query  string  false  "Limit (5, 10, 20, 50, 100, 500, 1000)"  default(50)
-// @Param        startTime     query  string  false  "Start time (unix timestamp)"
-// @Param        endTime       query  string  false  "End time (unix timestamp)"
-// @Param        sort          query  string  false  "Sort order (asc, desc)"  default(asc)
-// @Param        marketTypes   query  string  false  "Market types (all, perp_stable, perp_coin)"  default(all)
-// @Param        advanceFilter query  string  false  "Advanced filter (none, normalize)"  default(none)
+// @Param        coin          query  string  true   "Valid coin. Use /catalog to view supported coins and exchanges."
+// @Param        exchange      query  string  false  "Valid exchange; single or comma-separated. Omit for all supported. Use /catalog for list."
+// @Param        timeframe     query  string  false  "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d"  default(1m)
+// @Param        limit         query  string  false  "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000"  default(50)
+// @Param        startTime     query  string  false  "Start time (unix timestamp). Default: derived from endTime and limit."
+// @Param        endTime       query  string  false  "End time (unix timestamp). Default: current time."
+// @Param        sort          query  string  false  "asc = ascending (oldest first), desc = descending (newest first)"  default(asc)
+// @Param        marketTypes   query  string  false  "Market types: all, perp_stable, perp_coin"  default(all)
+// @Param        advanceFilter query  string  false  "none = raw values; normalize = scale series to 0–100 range"  default(none)
 // @Success      200  {object}  response.BotTrackerResponse
 // @Failure      400  {object}  response.ErrorResponse
+// @Failure      422  {object}  response.ErrorResponse
 // @Failure      500  {object}  response.ErrorResponse
 // @Router       /v2/botTracker [get]
 func (h *BotTrackerHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -43,17 +44,13 @@ func (h *BotTrackerHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
 		return
 	}
-	q := r.URL.Query()
-	req := validator.BindOrderflowNoBucketRequest(q)
-	if status, msg := validator.ValidateOrderflowNoBucketRequest(req); status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.OrderflowNoBucketRequest)
+	if !ok || req == nil {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
-	params, status, msg := validator.TransformOrderflowNoBucketRequest(req, constants.CatalogTypeBotTracker)
-	if status != 0 {
-		response.WriteError(w, status, "INVALID_INPUT", msg)
-		return
-	}
+	params := req.Params
 	data, err := h.service.Get(r.Context(), params)
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())

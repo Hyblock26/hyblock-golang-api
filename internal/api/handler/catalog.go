@@ -25,12 +25,13 @@ type CatalogResponse struct {
 // ServeHTTP implements http.Handler.
 //
 // @Summary      Catalog
-// @Description  List of supported exchanges and coins. Use endpointName to get catalog for a specific API (e.g. fundingRate, openInterest). Omit or use "all" for default.
+// @Description  List of supported symbols, endpoint names, and exchanges. Use endpointName to get catalog for a specific API (e.g. fundingRate, openInterest).
 // @Tags         catalog
 // @Accept       json
 // @Produce      json
-// @Param        endpointName  query     string  false  "Endpoint/request type (e.g. fundingRate, openInterest)"
-// @Success      200          {object}  handler.CatalogResponse
+// @Param        endpointName  query     string  false  "Endpoint/request type (e.g. fundingRate, openInterest). Omit or use all for default."
+// @Success      200           {object}  handler.CatalogResponse
+// @Failure      422           {object}  response.ErrorResponse
 // @Router       /v2/catalog [get]
 func (h *CatalogHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	requestType := strings.TrimSpace(strings.ToLower(r.URL.Query().Get("endpointName")))

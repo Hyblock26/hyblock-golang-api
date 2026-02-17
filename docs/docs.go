@@ -26,7 +26,7 @@ const docTemplate = `{
     "paths": {
         "/v2/anchoredCVD": {
             "get": {
-                "description": "Returns anchored cumulative volume delta. anchor: 1h, 4h, or 1d (default 1d).",
+                "description": "Calculates the Cumulative Volume Delta (CVD), anchored daily, 4-hourly, or hourly (UTC timezone), enabling users to easily track volume shifts relative to previous periods for trend analysis.",
                 "consumes": [
                     "application/json"
                 ],
@@ -36,45 +36,72 @@ const docTemplate = `{
                 "tags": [
                     "orderflow"
                 ],
-                "summary": "Get anchored CVD",
+                "summary": "Anchored CVD",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Coin symbol (e.g. BTC)",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
                         "name": "coin",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Exchange (e.g. binance)",
+                        "description": "Valid exchange; single or comma-separated. Omit for all supported. Use /catalog for list.",
                         "name": "exchange",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
                         "type": "string",
-                        "default": "100",
-                        "description": "Limit",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
                         "name": "limit",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Aggregation type",
-                        "name": "aggregationType",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Timestamp",
-                        "name": "timestamp",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Market types: all, perp_stable, perp_coin",
+                        "name": "marketTypes",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Bucket size(s): 1-7 or all, comma-separated. 1=0To100, 2=100To1k, 3=1kTo10k, 4=10kTo100k, 5=100kTo1M, 6=1MTo10M, 7=10MPlus",
+                        "name": "bucket",
                         "in": "query"
                     },
                     {
                         "type": "string",
                         "default": "1d",
-                        "description": "1h, 4h, or 1d",
+                        "description": "Anchor period (UTC): 1h = 1 hour, 4h = 4 hours, 1d = 1 day",
                         "name": "anchor",
                         "in": "query"
                     }
@@ -92,6 +119,115 @@ const docTemplate = `{
                             "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
                         }
                     },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/anchoredOIDelta": {
+            "get": {
+                "description": "Measures Open Interest Delta (OIDelta) anchored daily, 4-hourly, or hourly (UTC timezone), offering comparative insights into open interest changes against prior periods.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "open-interest"
+                ],
+                "summary": "Anchored OI Delta",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Valid exchange; single or comma-separated. Omit for all supported. Use /catalog for list.",
+                        "name": "exchange",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Market types: all, perp_stable, perp_coin",
+                        "name": "marketTypes",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "1d",
+                        "description": "Anchor period (UTC): 1h = 1 hour, 4h = 4 hours, 1d = 1 day",
+                        "name": "anchor",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.AnchoredOIDeltaResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -103,7 +239,7 @@ const docTemplate = `{
         },
         "/v2/botTracker": {
             "get": {
-                "description": "Returns bot vs user trade metrics (total, buy, sell, delta) for the given coin and exchange(s).",
+                "description": "Detects and quantifies bot-like trading activity by identifying repeated order sizes within short time windows. Helps distinguish algorithmic or automated flow from organic retail flow.",
                 "consumes": [
                     "application/json"
                 ],
@@ -113,39 +249,66 @@ const docTemplate = `{
                 "tags": [
                     "orderflow"
                 ],
-                "summary": "Get bot tracker",
+                "summary": "Bot Tracker",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Coin symbol (e.g. BTC)",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
                         "name": "coin",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Exchange (e.g. binance)",
+                        "description": "Valid exchange; single or comma-separated. Omit for all supported. Use /catalog for list.",
                         "name": "exchange",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
                         "type": "string",
-                        "default": "100",
-                        "description": "Limit",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
                         "name": "limit",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Aggregation type",
-                        "name": "aggregationType",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Timestamp",
-                        "name": "timestamp",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Market types: all, perp_stable, perp_coin",
+                        "name": "marketTypes",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "none",
+                        "description": "none = raw values; normalize = scale series to 0–100 range",
+                        "name": "advanceFilter",
                         "in": "query"
                     }
                 ],
@@ -162,6 +325,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
                         }
                     },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -173,7 +342,7 @@ const docTemplate = `{
         },
         "/v2/buyVolume": {
             "get": {
-                "description": "Returns buy volume (orderflow) for the given coin and exchange(s).",
+                "description": "Aggregates the volume from market buy orders, summing the size of every market order on the buy side to reflect buying pressure.",
                 "consumes": [
                     "application/json"
                 ],
@@ -183,39 +352,73 @@ const docTemplate = `{
                 "tags": [
                     "orderflow"
                 ],
-                "summary": "Get buy volume",
+                "summary": "Buy volume",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Coin symbol (e.g. BTC)",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
                         "name": "coin",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Exchange (e.g. binance)",
+                        "description": "Valid exchange; single or comma-separated. Omit for all supported. Use /catalog for list.",
                         "name": "exchange",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
                         "type": "string",
-                        "default": "100",
-                        "description": "Limit",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
                         "name": "limit",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Aggregation type",
-                        "name": "aggregationType",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Timestamp",
-                        "name": "timestamp",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Market types: all, perp_stable, perp_coin",
+                        "name": "marketTypes",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "none",
+                        "description": "none = raw values; normalize = scale series to 0–100 range",
+                        "name": "advanceFilter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Bucket size(s): 1-7 or all, comma-separated. 1=0To100, 2=100To1k, 3=1kTo10k, 4=10kTo100k, 5=100kTo1M, 6=1MTo10M, 7=10MPlus",
+                        "name": "bucket",
                         "in": "query"
                     }
                 ],
@@ -232,6 +435,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
                         }
                     },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -241,9 +450,46 @@ const docTemplate = `{
                 }
             }
         },
+        "/v2/catalog": {
+            "get": {
+                "description": "List of supported symbols, endpoint names, and exchanges. Use endpointName to get catalog for a specific API (e.g. fundingRate, openInterest).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "catalog"
+                ],
+                "summary": "Catalog",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Endpoint/request type (e.g. fundingRate, openInterest). Omit or use all for default.",
+                        "name": "endpointName",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/internal_api_handler.CatalogResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/v2/exchangePremium": {
             "get": {
-                "description": "Returns price difference (premium) between two exchanges for the given coin. Uses exchange1, exchange2, timeframe, and mode.",
+                "description": "Measures the price difference of an asset between two exchanges using closing prices, expressed as either a raw price difference or percentage premium. A positive value indicates the asset is trading higher on the reference exchange.",
                 "consumes": [
                     "application/json"
                 ],
@@ -253,51 +499,73 @@ const docTemplate = `{
                 "tags": [
                     "orderflow"
                 ],
-                "summary": "Get exchange premium",
+                "summary": "Exchange Premium",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Coin symbol (e.g. BTC)",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
                         "name": "coin",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "First exchange (e.g. binance)",
+                        "description": "First exchange (e.g. binance). Single exchange only.",
                         "name": "exchange1",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Second exchange (e.g. bybit)",
+                        "description": "Second exchange (e.g. bybit). Single exchange only.",
                         "name": "exchange2",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "default": "100",
-                        "description": "Limit",
-                        "name": "limit",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Timestamp",
-                        "name": "timestamp",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Timeframe (e.g. 1h, 4h, 1d)",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
                         "name": "timeframe",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Mode",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "none",
+                        "description": "none = raw values; normalize = scale series to 0–100 range",
+                        "name": "advanceFilter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "standard",
+                        "description": "standard = raw price difference; percentage = premium as percentage",
                         "name": "mode",
                         "in": "query"
                     }
@@ -315,6 +583,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
                         }
                     },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -326,7 +600,7 @@ const docTemplate = `{
         },
         "/v2/fundingRate": {
             "get": {
-                "description": "Returns funding rate data for the given coin and exchange(s).",
+                "description": "Periodic payments between long and short traders to make perpetual futures price stay in sync with index (spot) price.",
                 "consumes": [
                     "application/json"
                 ],
@@ -336,39 +610,73 @@ const docTemplate = `{
                 "tags": [
                     "funding-rate"
                 ],
-                "summary": "Get funding rate",
+                "summary": "Funding Rate",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Coin symbol (e.g. BTC)",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
                         "name": "coin",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Exchange (e.g. binance)",
+                        "description": "Valid exchange; single or comma-separated. Omit for all supported. Use /catalog for list.",
                         "name": "exchange",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
                         "type": "string",
-                        "default": "100",
-                        "description": "Limit",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
                         "name": "limit",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Aggregation type",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "sum",
+                        "description": "Aggregation: sum or average",
                         "name": "aggregationType",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Timestamp",
-                        "name": "timestamp",
+                        "default": "all",
+                        "description": "Market types: all, perp_stable, perp_coin",
+                        "name": "marketTypes",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "none",
+                        "description": "none = raw values; normalize = scale series to 0–100 range",
+                        "name": "advanceFilter",
                         "in": "query"
                     }
                 ],
@@ -385,6 +693,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
                         }
                     },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -396,7 +710,7 @@ const docTemplate = `{
         },
         "/v2/klines": {
             "get": {
-                "description": "Returns candlestick OHLC data from the trade collection for the given coin, exchange, and timeframe.",
+                "description": "Candlestick price chart data. Open is the first price during the time period (candle), high is the highest price, low is the lowest price, and close is the last price.",
                 "consumes": [
                     "application/json"
                 ],
@@ -406,39 +720,60 @@ const docTemplate = `{
                 "tags": [
                     "orderflow"
                 ],
-                "summary": "Get klines (OHLC)",
+                "summary": "Kline",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Coin symbol (e.g. BTC)",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
                         "name": "coin",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Exchange (e.g. binance)",
+                        "description": "Single exchange (e.g. binance). Use /catalog for list.",
                         "name": "exchange",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "default": "100",
-                        "description": "Limit",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
                         "name": "limit",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Timestamp",
-                        "name": "timestamp",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Timeframe (e.g. 1h, 4h, 1d)",
-                        "name": "timeframe",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "none",
+                        "description": "none = raw values; normalize = scale series to 0–100 range",
+                        "name": "advanceFilter",
                         "in": "query"
                     }
                 ],
@@ -455,6 +790,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
                         }
                     },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -466,7 +807,7 @@ const docTemplate = `{
         },
         "/v2/marketOrderCount": {
             "get": {
-                "description": "Returns market order count (buy, sell, total, delta) per period. Same query params apply to marketOrderAverageSize, limitOrderCount, limitOrderAverageSize, buySellTradeCountRatio, limitOrderCountRatio, marketOrderCountRatio.",
+                "description": "Number of market orders (taker orders) per period, broken down by buy and sell. Useful for gauging aggressive order flow. The same parameters apply to marketOrderAverageSize, limitOrderCount, limitOrderAverageSize, buySellTradeCountRatio, limitOrderCountRatio, and marketOrderCountRatio.",
                 "consumes": [
                     "application/json"
                 ],
@@ -476,39 +817,73 @@ const docTemplate = `{
                 "tags": [
                     "orderflow"
                 ],
-                "summary": "Get market order count",
+                "summary": "Market Order Count",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Coin symbol (e.g. BTC)",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
                         "name": "coin",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Exchange (e.g. binance)",
+                        "description": "Valid exchange; single or comma-separated. Omit for all supported. Use /catalog for list.",
                         "name": "exchange",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
                         "type": "string",
-                        "default": "100",
-                        "description": "Limit",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
                         "name": "limit",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Aggregation type",
-                        "name": "aggregationType",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Timestamp",
-                        "name": "timestamp",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Market types: all, perp_stable, perp_coin",
+                        "name": "marketTypes",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "none",
+                        "description": "none = raw values; normalize = scale series to 0–100 range",
+                        "name": "advanceFilter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Bucket size(s): 1-7 or all, comma-separated. 1=0To100, 2=100To1k, 3=1kTo10k, 4=10kTo100k, 5=100kTo1M, 6=1MTo10M, 7=10MPlus",
+                        "name": "bucket",
                         "in": "query"
                     }
                 ],
@@ -525,6 +900,218 @@ const docTemplate = `{
                             "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
                         }
                     },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/openInterest": {
+            "get": {
+                "description": "Open Interest (OI) is the contracts (or positions) open (or outstanding) in the market. Returns OHLC series. Use advanceFilter ` + "`" + `normalize` + "`" + ` to scale the series to a 0–100 range; default ` + "`" + `none` + "`" + ` uses raw market values.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "open-interest"
+                ],
+                "summary": "Open Interest",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Valid exchange; single or comma-separated. Omit for all supported. Use /catalog for list.",
+                        "name": "exchange",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Market types: all, perp_stable, perp_coin",
+                        "name": "marketTypes",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "none",
+                        "description": "none = raw values; normalize = scale series to 0–100 range per selection",
+                        "name": "advanceFilter",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.OpenInterestResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/openInterestDelta": {
+            "get": {
+                "description": "Change in open interest over a specific time period. advanceFilter: ` + "`" + `none` + "`" + ` for raw delta; ` + "`" + `anchor_1h` + "`" + ` / ` + "`" + `anchor_4h` + "`" + ` / ` + "`" + `anchor_1d` + "`" + ` to compute anchored indicators with 1-hour, 4-hour, or 1-day anchor window (UTC).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "open-interest"
+                ],
+                "summary": "Open Interest Delta",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Valid exchange; single or comma-separated. Omit for all supported. Use /catalog for list.",
+                        "name": "exchange",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Market types: all, perp_stable, perp_coin",
+                        "name": "marketTypes",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "none",
+                        "description": "none = raw; anchor_1h / anchor_4h / anchor_1d = anchored indicator with that window (UTC)",
+                        "name": "advanceFilter",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.OpenInterestDeltaResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -536,7 +1123,7 @@ const docTemplate = `{
         },
         "/v2/participationRatio": {
             "get": {
-                "description": "Returns participation ratio for the given coin and exchange(s).",
+                "description": "Measures the share of trading volume that comes from open interest changes, calculated as OI Delta / Volume. High values indicate that a large portion of volume is from position opening or closing; low values suggest more two-way or transfer-like flow.",
                 "consumes": [
                     "application/json"
                 ],
@@ -546,39 +1133,66 @@ const docTemplate = `{
                 "tags": [
                     "orderflow"
                 ],
-                "summary": "Get participation ratio",
+                "summary": "Participation Ratio",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Coin symbol (e.g. BTC)",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
                         "name": "coin",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Exchange (e.g. binance)",
+                        "description": "Valid exchange; single or comma-separated. Omit for all supported. Use /catalog for list.",
                         "name": "exchange",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
                         "type": "string",
-                        "default": "100",
-                        "description": "Limit",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
                         "name": "limit",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Aggregation type",
-                        "name": "aggregationType",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Timestamp",
-                        "name": "timestamp",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Market types: all, perp_stable, perp_coin",
+                        "name": "marketTypes",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "none",
+                        "description": "none = raw values; normalize = scale series to 0–100 range",
+                        "name": "advanceFilter",
                         "in": "query"
                     }
                 ],
@@ -595,6 +1209,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
                         }
                     },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -606,7 +1226,7 @@ const docTemplate = `{
         },
         "/v2/pdLevels": {
             "get": {
-                "description": "Returns previous level OHLC (open, high, low, eq). Same query params apply to /v2/pwLevels and /v2/pmLevels.",
+                "description": "Tracks key technical levels from the previous day (UTC): high, low, open, and equilibrium (average of high and low). Same query params apply to /v2/pwLevels (previous week) and /v2/pmLevels (previous month).",
                 "consumes": [
                     "application/json"
                 ],
@@ -616,39 +1236,60 @@ const docTemplate = `{
                 "tags": [
                     "orderflow"
                 ],
-                "summary": "Get previous levels (pdLevels)",
+                "summary": "Previous Day Level",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Coin symbol (e.g. BTC)",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
                         "name": "coin",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Exchange (e.g. binance)",
+                        "description": "Single exchange (e.g. binance). Use /catalog for list.",
                         "name": "exchange",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "default": "100",
-                        "description": "Limit",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
                         "name": "limit",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Timestamp",
-                        "name": "timestamp",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Timeframe (e.g. 1h, 4h, 1d)",
-                        "name": "timeframe",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "none",
+                        "description": "none = raw values; normalize = scale series to 0–100 range",
+                        "name": "advanceFilter",
                         "in": "query"
                     }
                 ],
@@ -665,6 +1306,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
                         }
                     },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -676,7 +1323,7 @@ const docTemplate = `{
         },
         "/v2/sellVolume": {
             "get": {
-                "description": "Returns sell volume (orderflow) for the given coin and exchange(s).",
+                "description": "Aggregates the volume from market sell orders, summing the size of every market order on the sell side to reflect selling pressure.",
                 "consumes": [
                     "application/json"
                 ],
@@ -686,39 +1333,73 @@ const docTemplate = `{
                 "tags": [
                     "orderflow"
                 ],
-                "summary": "Get sell volume",
+                "summary": "Sell volume",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Coin symbol (e.g. BTC)",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
                         "name": "coin",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Exchange (e.g. binance)",
+                        "description": "Valid exchange; single or comma-separated. Omit for all supported. Use /catalog for list.",
                         "name": "exchange",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
                         "type": "string",
-                        "default": "100",
-                        "description": "Limit",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
                         "name": "limit",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Aggregation type",
-                        "name": "aggregationType",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Timestamp",
-                        "name": "timestamp",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Market types: all, perp_stable, perp_coin",
+                        "name": "marketTypes",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "none",
+                        "description": "none = raw values; normalize = scale series to 0–100 range",
+                        "name": "advanceFilter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Bucket size(s): 1-7 or all, comma-separated. 1=0To100, 2=100To1k, 3=1kTo10k, 4=10kTo100k, 5=100kTo1M, 6=1MTo10M, 7=10MPlus",
+                        "name": "bucket",
                         "in": "query"
                     }
                 ],
@@ -735,6 +1416,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
                         }
                     },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -746,7 +1433,7 @@ const docTemplate = `{
         },
         "/v2/slippage": {
             "get": {
-                "description": "Returns slippage metrics (high, max, total) for the given coin and exchange(s).",
+                "description": "Measures the difference between the expected execution price and the actual execution price of trades. High slippage can indicate low liquidity, delays, or large order impact.",
                 "consumes": [
                     "application/json"
                 ],
@@ -756,39 +1443,73 @@ const docTemplate = `{
                 "tags": [
                     "orderflow"
                 ],
-                "summary": "Get slippage",
+                "summary": "Slippage",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Coin symbol (e.g. BTC)",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
                         "name": "coin",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Exchange (e.g. binance)",
+                        "description": "Valid exchange; single or comma-separated. Omit for all supported. Use /catalog for list.",
                         "name": "exchange",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
                         "type": "string",
-                        "default": "100",
-                        "description": "Limit",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
                         "name": "limit",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Aggregation type",
-                        "name": "aggregationType",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Timestamp",
-                        "name": "timestamp",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Market types: all, perp_stable, perp_coin",
+                        "name": "marketTypes",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "none",
+                        "description": "none = raw values; normalize = scale series to 0–100 range",
+                        "name": "advanceFilter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Filter by side: all, buy, sell",
+                        "name": "tradeType",
                         "in": "query"
                     }
                 ],
@@ -805,6 +1526,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
                         }
                     },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -816,7 +1543,7 @@ const docTemplate = `{
         },
         "/v2/transferOfContracts": {
             "get": {
-                "description": "Returns transfer of contracts for the given coin and exchange(s).",
+                "description": "Measures the transfer of contracts between traders by calculating the absolute difference between volume and open interest change (|volume − OI change|). This metric captures contract transfers that do not change net open interest, such as position rollovers or transfers between participants.",
                 "consumes": [
                     "application/json"
                 ],
@@ -826,39 +1553,66 @@ const docTemplate = `{
                 "tags": [
                     "orderflow"
                 ],
-                "summary": "Get transfer of contracts",
+                "summary": "Transfer Of Contracts",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Coin symbol (e.g. BTC)",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
                         "name": "coin",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Exchange (e.g. binance)",
+                        "description": "Valid exchange; single or comma-separated. Omit for all supported. Use /catalog for list.",
                         "name": "exchange",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
                         "type": "string",
-                        "default": "100",
-                        "description": "Limit",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
                         "name": "limit",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Aggregation type",
-                        "name": "aggregationType",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Timestamp",
-                        "name": "timestamp",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Market types: all, perp_stable, perp_coin",
+                        "name": "marketTypes",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "none",
+                        "description": "none = raw values; normalize = scale series to 0–100 range",
+                        "name": "advanceFilter",
                         "in": "query"
                     }
                 ],
@@ -875,6 +1629,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
                         }
                     },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -886,7 +1646,7 @@ const docTemplate = `{
         },
         "/v2/volumeDelta": {
             "get": {
-                "description": "Returns volume delta (buy - sell) for the given coin and exchange(s). advanceFilter: none, anchor_1h, anchor_4h, or anchor_1d.",
+                "description": "Calculates the difference between buy and sell volume, revealing which side (buy or sell) holds dominance in the market.",
                 "consumes": [
                     "application/json"
                 ],
@@ -896,46 +1656,73 @@ const docTemplate = `{
                 "tags": [
                     "orderflow"
                 ],
-                "summary": "Get volume delta",
+                "summary": "Volume delta",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Coin symbol (e.g. BTC)",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
                         "name": "coin",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Exchange (e.g. binance)",
+                        "description": "Valid exchange; single or comma-separated. Omit for all supported. Use /catalog for list.",
                         "name": "exchange",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
                         "type": "string",
-                        "default": "100",
-                        "description": "Limit",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
                         "name": "limit",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Aggregation type",
-                        "name": "aggregationType",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Timestamp",
-                        "name": "timestamp",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Market types: all, perp_stable, perp_coin",
+                        "name": "marketTypes",
                         "in": "query"
                     },
                     {
                         "type": "string",
                         "default": "none",
-                        "description": "none, anchor_1h, anchor_4h, anchor_1d",
+                        "description": "none = raw; anchor_1h / anchor_4h / anchor_1d = anchored indicator with that window (UTC)",
                         "name": "advanceFilter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Bucket size(s): 1-7 or all, comma-separated. 1=0To100, 2=100To1k, 3=1kTo10k, 4=10kTo100k, 5=100kTo1M, 6=1MTo10M, 7=10MPlus",
+                        "name": "bucket",
                         "in": "query"
                     }
                 ],
@@ -952,6 +1739,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
                         }
                     },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -963,7 +1756,7 @@ const docTemplate = `{
         },
         "/v2/volumeRatio": {
             "get": {
-                "description": "Returns volume ratio (orderflow) for the given coin and exchange(s).",
+                "description": "An oscillator ranging from -1 to 1 that measures the imbalance between market buy volume and market sell volume, calculated as (buy − sell) / (buy + sell). Positive values indicate aggressive buy volume dominance, negative values indicate aggressive sell volume dominance, and values near zero suggest balanced two-way execution.",
                 "consumes": [
                     "application/json"
                 ],
@@ -973,39 +1766,73 @@ const docTemplate = `{
                 "tags": [
                     "orderflow"
                 ],
-                "summary": "Get volume ratio",
+                "summary": "Volume ratio",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Coin symbol (e.g. BTC)",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
                         "name": "coin",
                         "in": "query",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Exchange (e.g. binance)",
+                        "description": "Valid exchange; single or comma-separated. Omit for all supported. Use /catalog for list.",
                         "name": "exchange",
-                        "in": "query",
-                        "required": true
+                        "in": "query"
                     },
                     {
                         "type": "string",
-                        "default": "100",
-                        "description": "Limit",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
                         "name": "limit",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Aggregation type",
-                        "name": "aggregationType",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
                         "in": "query"
                     },
                     {
                         "type": "string",
-                        "description": "Timestamp",
-                        "name": "timestamp",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Market types: all, perp_stable, perp_coin",
+                        "name": "marketTypes",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "none",
+                        "description": "none = raw values; normalize = scale series to 0–100 range",
+                        "name": "advanceFilter",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "all",
+                        "description": "Bucket size(s): 1-7 or all, comma-separated. 1=0To100, 2=100To1k, 3=1kTo10k, 4=10kTo100k, 5=100kTo1M, 6=1MTo10M, 7=10MPlus",
+                        "name": "bucket",
                         "in": "query"
                     }
                 ],
@@ -1018,6 +1845,12 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
                         "schema": {
                             "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
                         }
@@ -1059,6 +1892,39 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "cumulativeDelta": {
+                    "type": "number"
+                },
+                "openDate": {
+                    "type": "integer"
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.AnchoredOIDeltaResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.AnchoredOIDeltaRowResp"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.AnchoredOIDeltaRowResp": {
+            "type": "object",
+            "properties": {
+                "cumulativeOIDelta": {
                     "type": "number"
                 },
                 "openDate": {
@@ -1322,6 +2188,81 @@ const docTemplate = `{
                 }
             }
         },
+        "bitbucket_org_hyblock_go-api_pkg_response.OpenInterestDeltaResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.OpenInterestDeltaRowResp"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.OpenInterestDeltaRowResp": {
+            "type": "object",
+            "properties": {
+                "openDate": {
+                    "type": "integer"
+                },
+                "openInterestDelta": {
+                    "type": "number"
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.OpenInterestResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.OpenInterestRowResp"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "bitbucket_org_hyblock_go-api_pkg_response.OpenInterestRowResp": {
+            "type": "object",
+            "properties": {
+                "close": {
+                    "type": "number"
+                },
+                "high": {
+                    "type": "number"
+                },
+                "low": {
+                    "type": "number"
+                },
+                "open": {
+                    "type": "number"
+                },
+                "openDate": {
+                    "type": "integer"
+                }
+            }
+        },
         "bitbucket_org_hyblock_go-api_pkg_response.ParticipationRatioResponse": {
             "type": "object",
             "properties": {
@@ -1565,6 +2506,21 @@ const docTemplate = `{
                 },
                 "volumeRatio": {
                     "type": "number"
+                }
+            }
+        },
+        "internal_api_handler.CatalogResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "description": "display exchange name -\u003e list of coins",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
                 }
             }
         }
