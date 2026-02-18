@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"sync"
 
 	"bitbucket.org/hyblock/go-api/internal/data"
 	"bitbucket.org/hyblock/go-api/internal/store/mongo"
@@ -23,46 +22,28 @@ func NewFundingRateService(mongo *mongo.Client, redis *redisstore.Client) *Fundi
 
 // Get returns funding rate data for one or many exchanges (simple args or multi-exchange aggregation).
 func (s *FundingRateService) Get(ctx context.Context, params IndicatorQueryParams) ([]data.FundingRow, error) {
-	// Per-exchange: Redis then DB for gaps, merge, normalize
-	mergedPerExchange := make([][]data.FundingRow, len(params.Exchanges))
-	var wg sync.WaitGroup
-	errCh := make(chan error, len(params.Exchanges))
-	for i, exchange := range params.Exchanges {
-		wg.Add(1)
-		go func(idx int, exch string) {
-			defer wg.Done()
-			symbol := constants.GetSymbol(exch, params.Coin)
-			redisData, err := s.redis.GetFundingRateData(ctx, exch, symbol, params.Timeframe, params.StartTime, params.EndTime)
-			if err != nil {
-				errCh <- err
-				return
-			}
-			dbStart := data.FindFirstMissingDate(redisData, params.StartTime, params.EndTime, params.Interval)
-			var dbData []data.FundingRow
-			if dbStart != nil {
-				dbRaw, err := s.mongo.GetFundingRateData(ctx, exch, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime)
-				if err != nil {
-					errCh <- err
-					return
-				}
-				dbData = dbRowsToFundingRows(dbRaw)
-			}
-			merged := data.MergeDBRedisData(redisData, dbData)
-			mergedPerExchange[idx] = merged
-		}(i, exchange)
-	}
-	wg.Wait()
-	close(errCh)
-	for err := range errCh {
+	mergedPerExchange, err := FetchPerExchange(ctx, params.Exchanges, params.Coin, func(ctx context.Context, _ int, exchange, symbol string) ([]data.FundingRow, error) {
+		redisData, err := s.redis.GetFundingRateData(ctx, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
 		if err != nil {
 			return nil, err
 		}
+		dbStart := data.FindFirstMissingDate(redisData, params.StartTime, params.EndTime, params.Interval)
+		var dbData []data.FundingRow
+		if dbStart != nil {
+			dbRaw, err := s.mongo.GetFundingRateData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime)
+			if err != nil {
+				return nil, err
+			}
+			dbData = dbRowsToFundingRows(dbRaw)
+		}
+		return data.MergeDBRedisData(redisData, dbData), nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
-	// Aggregate across exchanges (same as Python aggregate_non_nested_data)
 	agg := data.AggregateNonNested(mergedPerExchange, params.StartTime, params.EndTime, params.Interval)
 
-	// Apply average if requested (same as Python)
 	if params.AggregationType == constants.AggregationAverage && len(params.Exchanges) > 0 {
 		n := float64(len(params.Exchanges))
 		for i := range agg {
@@ -71,19 +52,8 @@ func (s *FundingRateService) Get(ctx context.Context, params IndicatorQueryParam
 		}
 	}
 
-	// Trim to limit and apply sort (same as Python sanitize_json_response)
-	if len(agg) > params.Limit {
-		if params.Sort == constants.SortDesc {
-			agg = agg[len(agg)-params.Limit:]
-			data.ReverseSlice(agg)
-		} else {
-			agg = agg[:params.Limit]
-		}
-	} else if params.Sort == constants.SortDesc {
-		data.ReverseSlice(agg)
-	}
+	agg = ApplyLimitAndSort(agg, params.Sort, params.Limit)
 
-	// Apply advanceFilter "normalize" (0-100 scale per series)
 	if params.AdvanceFilter == constants.AdvanceFilterNormalize && len(agg) > 0 {
 		agg = normalizeFundingRows(agg)
 	}

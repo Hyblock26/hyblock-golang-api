@@ -22,17 +22,13 @@ type BidAskDBRow struct {
 	TotalSpread  float64   `bson:"totalSpread,omitempty"`
 }
 
-// runBidAskPipeline runs $match + $facet (data: $group + $sort, last_item) and decodes into []BidAskDBRow.
+// runBidAskPipeline runs $match + $facet (data: $group + $sort) and decodes into []BidAskDBRow.
 func (c *Client) runBidAskPipeline(ctx context.Context, collection string, match bson.M, groupStage bson.M) ([]BidAskDBRow, error) {
 	dataPipeline := mongo.Pipeline{
 		{{Key: "$group", Value: groupStage}},
 		{{Key: "$sort", Value: bson.M{"_id": 1}}},
 	}
-	lastItemPipeline := mongo.Pipeline{
-		{{Key: "$sort", Value: bson.M{"ts": -1}}},
-		{{Key: "$limit", Value: 1}},
-	}
-	facet := bson.M{"data": dataPipeline, "last_item": lastItemPipeline}
+	facet := bson.M{"data": dataPipeline}
 	coll := c.DB(constants.DBAnalytics).Collection(collection)
 	cur, err := coll.Aggregate(ctx, mongo.Pipeline{
 		{{Key: "$match", Value: match}},
@@ -59,13 +55,14 @@ func (c *Client) runBidAskPipeline(ctx context.Context, collection string, match
 // Storage: quoteLevel = 7-element array [bid, ask, bestBidPrice, bestAskPrice, max, count, totalSpread]; depth = [depth1, depth2, depth5, depth10, depth20, fullbook] (each [bid, ask]).
 func (c *Client) orderbookPipeline(ctx context.Context, exchange, symbol, timeframe string, dbStartDate, startTime, endTime int64, depthKeys []string) ([]BidAskDBRow, error) {
 	interval := int64(constants.Intervals[timeframe])
-	if interval == 0 {
+	if interval <= 0 {
 		interval = 60
 	}
+	endExclusive := endTime + interval
 	match := bson.M{
 		"metaData.exchange": exchange,
 		"metaData.symbol":   symbol,
-		"ts":                TsRangeFromUnix(dbStartDate, startTime, endTime, interval, 60),
+		"ts":                bson.M{"$gte": time.Unix(dbStartDate, 0).UTC(), "$lt": time.Unix(endExclusive, 0).UTC()},
 	}
 	bin, ok := constants.BinSize[timeframe]
 	if !ok {
@@ -102,11 +99,12 @@ func (c *Client) orderbookPipeline(ctx context.Context, exchange, symbol, timefr
 // Storage: depth = [default, depth1, depth2_5, depth5, depth10] (5 elements, each [bid, ask]); no quoteLevel field. API "depth2" -> index 2.
 func (c *Client) globalOrderbookPipeline(ctx context.Context, exchange, symbol, timeframe string, dbStartDate, startTime, endTime int64, depthKeys []string) ([]BidAskDBRow, error) {
 	interval := int64(constants.Intervals[timeframe])
-	if interval == 0 {
+	if interval <= 0 {
 		interval = 60
 	}
+	endExclusive := endTime + interval
 	match := bson.M{
-		"ts": TsRangeFromUnix(dbStartDate, startTime, endTime, interval, 60),
+		"ts": bson.M{"$gte": time.Unix(dbStartDate, 0).UTC(), "$lt": time.Unix(endExclusive, 0).UTC()},
 	}
 	bin, ok := constants.BinSize[timeframe]
 	if !ok {

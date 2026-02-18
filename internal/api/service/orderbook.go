@@ -2,12 +2,10 @@ package service
 
 import (
 	"context"
-	"sync"
 
 	"bitbucket.org/hyblock/go-api/internal/data"
 	"bitbucket.org/hyblock/go-api/internal/store/mongo"
 	redisstore "bitbucket.org/hyblock/go-api/internal/store/redis"
-	"bitbucket.org/hyblock/go-api/pkg/constants"
 )
 
 // OrderbookParams holds validated query params for orderbook endpoints (per-coin and global).
@@ -37,44 +35,27 @@ func NewOrderbookService(m *mongo.Client, r *redisstore.Client) *OrderbookServic
 
 // Get returns merged and aggregated bid/ask rows for orderbook (per-coin).
 func (s *OrderbookService) Get(ctx context.Context, params OrderbookParams) ([]data.BidAskRow, error) {
-	merged := make([][]data.BidAskRow, len(params.Exchanges))
-	var wg sync.WaitGroup
-	errCh := make(chan error, len(params.Exchanges))
-	for i, exchange := range params.Exchanges {
-		wg.Add(1)
-		go func(idx int, exch string) {
-			defer wg.Done()
-			symbol := constants.GetSymbol(exch, params.Coin)
-			redisData, err := getOrderbookRedisRows(ctx, s.redis, exch, symbol, params.Timeframe, params.StartTime, params.EndTime, params.Depth)
-			if err != nil {
-				errCh <- err
-				return
-			}
-			dbStart := data.FindFirstMissingDateBidAsk(redisData, params.StartTime, params.EndTime, params.Interval)
-			var dbData []data.BidAskRow
-			if dbStart != nil {
-				dbRaw, err := s.mongo.GetOrderbookData(ctx, exch, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime, params.Depth)
-				if err != nil {
-					errCh <- err
-					return
-				}
-				dbData = orderbookDBToRows(dbRaw)
-			}
-			merged[idx] = data.MergeBidAsk(redisData, dbData)
-		}(i, exchange)
-	}
-	wg.Wait()
-	close(errCh)
-	for err := range errCh {
+	merged, err := FetchPerExchange(ctx, params.Exchanges, params.Coin, func(ctx context.Context, _ int, exchange, symbol string) ([]data.BidAskRow, error) {
+		redisData, err := getOrderbookRedisRows(ctx, s.redis, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime, params.Depth)
 		if err != nil {
 			return nil, err
 		}
+		dbStart := data.FindFirstMissingDateBidAsk(redisData, params.StartTime, params.EndTime, params.Interval)
+		var dbData []data.BidAskRow
+		if dbStart != nil {
+			dbRaw, err := s.mongo.GetOrderbookData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime, params.Depth)
+			if err != nil {
+				return nil, err
+			}
+			dbData = orderbookDBToRows(dbRaw)
+		}
+		return data.MergeBidAsk(redisData, dbData), nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	agg := data.AggregateBidAsk(merged, params.StartTime, params.EndTime, params.Interval)
-	if len(agg) > params.Limit {
-		agg = agg[len(agg)-params.Limit:]
-	}
-	return agg, nil
+	return ApplyLimitAndSort(agg, params.Sort, params.Limit), nil
 }
 
 func getOrderbookRedisRows(ctx context.Context, r *redisstore.Client, exchange, symbol, timeframe string, startTime, endTime int64, depth []string) ([]data.BidAskRow, error) {
@@ -129,43 +110,26 @@ func NewGlobalOrderbookService(m *mongo.Client, r *redisstore.Client) *GlobalOrd
 
 // Get returns merged and aggregated bid/ask rows for global orderbook.
 func (s *GlobalOrderbookService) Get(ctx context.Context, params OrderbookParams) ([]data.BidAskRow, error) {
-	merged := make([][]data.BidAskRow, len(params.Exchanges))
-	var wg sync.WaitGroup
-	errCh := make(chan error, len(params.Exchanges))
-	for i, exchange := range params.Exchanges {
-		wg.Add(1)
-		go func(idx int, exch string) {
-			defer wg.Done()
-			symbol := constants.GetSymbol(exch, params.Coin)
-			redisData, err := getGlobalOrderbookRedisRows(ctx, s.redis, exch, symbol, params.Timeframe, params.StartTime, params.EndTime, params.Depth)
-			if err != nil {
-				errCh <- err
-				return
-			}
-			dbStart := data.FindFirstMissingDateBidAsk(redisData, params.StartTime, params.EndTime, params.Interval)
-			var dbData []data.BidAskRow
-			if dbStart != nil {
-				// Global orderbook collection stores docs with metaData.symbol = "all_coins" (same as Python).
-				dbRaw, err := s.mongo.GetGlobalOrderbookData(ctx, exch, "all_coins", params.Timeframe, *dbStart, params.StartTime, params.EndTime, params.Depth)
-				if err != nil {
-					errCh <- err
-					return
-				}
-				dbData = orderbookDBToRows(dbRaw)
-			}
-			merged[idx] = data.MergeBidAsk(redisData, dbData)
-		}(i, exchange)
-	}
-	wg.Wait()
-	close(errCh)
-	for err := range errCh {
+	merged, err := FetchPerExchange(ctx, params.Exchanges, params.Coin, func(ctx context.Context, _ int, exchange, symbol string) ([]data.BidAskRow, error) {
+		redisData, err := getGlobalOrderbookRedisRows(ctx, s.redis, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime, params.Depth)
 		if err != nil {
 			return nil, err
 		}
+		dbStart := data.FindFirstMissingDateBidAsk(redisData, params.StartTime, params.EndTime, params.Interval)
+		var dbData []data.BidAskRow
+		if dbStart != nil {
+			// Global orderbook collection stores docs with metaData.symbol = "all_coins" (same as Python).
+			dbRaw, err := s.mongo.GetGlobalOrderbookData(ctx, exchange, "all_coins", params.Timeframe, *dbStart, params.StartTime, params.EndTime, params.Depth)
+			if err != nil {
+				return nil, err
+			}
+			dbData = orderbookDBToRows(dbRaw)
+		}
+		return data.MergeBidAsk(redisData, dbData), nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	agg := data.AggregateBidAsk(merged, params.StartTime, params.EndTime, params.Interval)
-	if len(agg) > params.Limit {
-		agg = agg[len(agg)-params.Limit:]
-	}
-	return agg, nil
+	return ApplyLimitAndSort(agg, params.Sort, params.Limit), nil
 }

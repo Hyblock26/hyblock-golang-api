@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 
+	"bitbucket.org/hyblock/go-api/internal/catalog"
 	"bitbucket.org/hyblock/go-api/internal/data"
 	"bitbucket.org/hyblock/go-api/internal/store/mongo"
 	redisstore "bitbucket.org/hyblock/go-api/internal/store/redis"
@@ -35,7 +36,7 @@ func NewKlinesService(mongo *mongo.Client, redis *redisstore.Client) *KlinesServ
 
 // Get returns klines (OHLC) for the single exchange.
 func (s *KlinesService) Get(ctx context.Context, params KlinesParams) ([]data.TradeRow, error) {
-	symbol := constants.GetSymbol(params.Exchange, params.Coin)
+	symbol := catalog.GetSymbol(params.Exchange, params.Coin)
 	redisData, err := s.redis.GetTradeData(ctx, params.Exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
 	if err != nil {
 		return nil, err
@@ -50,12 +51,7 @@ func (s *KlinesService) Get(ctx context.Context, params KlinesParams) ([]data.Tr
 		dbData = tradeDBToRows(dbRaw)
 	}
 	merged := data.MergeTrade(redisData, dbData)
-	if len(merged) > params.Limit {
-		merged = merged[len(merged)-params.Limit:]
-	}
-	if params.Sort == constants.SortDesc {
-		data.ReverseSlice(merged)
-	}
+	merged = ApplyLimitAndSort(merged, params.Sort, params.Limit)
 	if params.AdvanceFilter == constants.AdvanceFilterNormalize && len(merged) > 0 {
 		merged = normalizeKlines(merged)
 	}

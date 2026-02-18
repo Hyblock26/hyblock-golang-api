@@ -19,15 +19,17 @@ type CVDDBRow struct {
 
 // GetCVDData runs aggregation for global_cvd. projectField: "buy" or "sell" returns only that field; "" = both.
 // buckets: e.g. ["all"] or ["0To100","100To1k"]; sums from those document keys (Python outer_keys).
+// DB uses ts $lt endExclusive (current bucket start) so only completed buckets are included.
 func (c *Client) GetCVDData(ctx context.Context, exchange, symbol, timeframe string, dbStartDate, startTime, endTime int64, projectField constants.CVDField, buckets []string) ([]CVDDBRow, error) {
 	interval := int64(constants.Intervals[timeframe])
-	if interval == 0 {
+	if interval <= 0 {
 		interval = 60
 	}
+	endExclusive := endTime + interval
 	match := bson.M{
 		"metaData.exchange": exchange,
 		"metaData.symbol":   symbol,
-		"ts":                TsRangeFromUnix(dbStartDate, startTime, endTime, interval, 60),
+		"ts":                bson.M{"$gte": time.Unix(dbStartDate, 0).UTC(), "$lt": time.Unix(endExclusive, 0).UTC()},
 	}
 	bin, ok := constants.BinSize[timeframe]
 	if !ok {
@@ -60,14 +62,8 @@ func (c *Client) GetCVDData(ctx context.Context, exchange, symbol, timeframe str
 		{{Key: "$group", Value: groupStage}},
 		{{Key: "$sort", Value: bson.M{"_id": 1}}},
 	}
-
-	lastItemPipeline := mongo.Pipeline{
-		{{Key: "$sort", Value: bson.M{"ts": -1}}},
-		{{Key: "$limit", Value: 1}},
-	}
 	facet := bson.M{
-		"data":      dataPipeline,
-		"last_item": lastItemPipeline,
+		"data": dataPipeline,
 	}
 	coll := c.DB(constants.DBAnalytics).Collection(constants.CollectionCVD)
 	cur, err := coll.Aggregate(ctx, mongo.Pipeline{

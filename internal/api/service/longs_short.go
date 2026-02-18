@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 
+	"bitbucket.org/hyblock/go-api/internal/catalog"
 	"bitbucket.org/hyblock/go-api/internal/data"
 	"bitbucket.org/hyblock/go-api/internal/store/mongo"
 	redisstore "bitbucket.org/hyblock/go-api/internal/store/redis"
@@ -25,7 +26,7 @@ func (s *TopTraderService) Get(ctx context.Context, params IndicatorQueryParams,
 		return nil, nil
 	}
 	exchange := params.Exchanges[0]
-	symbol := constants.GetSymbol(exchange, params.Coin)
+	symbol := catalog.GetSymbol(exchange, params.Coin)
 	indicator := constants.IndicatorTopTraderAcc
 	if collection == constants.CollectionTopTradersPos {
 		indicator = constants.IndicatorTopTraderPos
@@ -99,7 +100,7 @@ func (s *GlobalAccountsService) Get(ctx context.Context, params IndicatorQueryPa
 		return nil, nil
 	}
 	exchange := params.Exchanges[0]
-	symbol := constants.GetSymbol(exchange, params.Coin)
+	symbol := catalog.GetSymbol(exchange, params.Coin)
 	redisData, err := getGlobalAccountsRedisRows(ctx, s.redis, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
 	if err != nil {
 		return nil, err
@@ -157,9 +158,7 @@ func NewNetLongShortService(m *mongo.Client, r *redisstore.Client) *NetLongShort
 
 // Get returns merged and aggregated net long/short rows.
 func (s *NetLongShortService) Get(ctx context.Context, params IndicatorQueryParams) ([]data.NetLongShortRow, error) {
-	merged := make([][]data.NetLongShortRow, len(params.Exchanges))
-	for i, exchange := range params.Exchanges {
-		symbol := constants.GetSymbol(exchange, params.Coin)
+	merged, err := FetchPerExchange(ctx, params.Exchanges, params.Coin, func(ctx context.Context, _ int, exchange, symbol string) ([]data.NetLongShortRow, error) {
 		redisRows, err := s.redis.GetNetLongShortData(ctx, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
 		if err != nil {
 			return nil, err
@@ -174,7 +173,10 @@ func (s *NetLongShortService) Get(ctx context.Context, params IndicatorQueryPara
 			}
 			dbData = netLongShortDBToRows(dbRaw)
 		}
-		merged[i] = data.MergeNetLongShort(redisData, dbData)
+		return data.MergeNetLongShort(redisData, dbData), nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	agg := data.AggregateNetLongShort(merged, params.StartTime, params.EndTime, params.Interval)
 	if len(agg) > params.Limit {
@@ -215,7 +217,7 @@ func (s *TrueRetailService) Get(ctx context.Context, params IndicatorQueryParams
 		return nil, nil
 	}
 	exchange := params.Exchanges[0]
-	symbol := constants.GetSymbol(exchange, params.Coin)
+	symbol := catalog.GetSymbol(exchange, params.Coin)
 	redisRows, err := s.redis.GetTrueRetailData(ctx, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
 	if err != nil {
 		return nil, err
@@ -232,10 +234,7 @@ func (s *TrueRetailService) Get(ctx context.Context, params IndicatorQueryParams
 		dbData = trueRetailDBToRows(dbRaw)
 	}
 	merged := data.MergeTrueRetail(redisData, dbData)
-	if len(merged) > params.Limit {
-		merged = merged[len(merged)-params.Limit:]
-	}
-	return merged, nil
+	return ApplyLimitAndSort(merged, params.Sort, params.Limit), nil
 }
 
 func trueRetailRedisToRows(rows []redisstore.TrueRetailDataRow) []data.TrueRetailRow {
@@ -270,7 +269,7 @@ func (s *WhaleRetailService) Get(ctx context.Context, params IndicatorQueryParam
 		return nil, nil
 	}
 	exchange := params.Exchanges[0]
-	symbol := constants.GetSymbol(exchange, params.Coin)
+	symbol := catalog.GetSymbol(exchange, params.Coin)
 	redisRows, err := s.redis.GetWhaleRetailData(ctx, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
 	if err != nil {
 		return nil, err

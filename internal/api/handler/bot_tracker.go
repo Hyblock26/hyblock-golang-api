@@ -32,7 +32,7 @@ func NewBotTrackerHandler(svc *service.BotTrackerService) *BotTrackerHandler {
 // @Param        startTime     query  string  false  "Start time (unix timestamp). Default: derived from endTime and limit."
 // @Param        endTime       query  string  false  "End time (unix timestamp). Default: current time."
 // @Param        sort          query  string  false  "asc = ascending (oldest first), desc = descending (newest first)"  default(asc)
-// @Param        marketTypes   query  string  false  "Market types: all, perp_stable, perp_coin"  default(all)
+// @Param        marketTypes   query  string  false  "Market types: all, spot, perpetuals"  default(all)
 // @Param        advanceFilter query  string  false  "none = raw values; normalize = scale series to 0–100 range"  default(none)
 // @Success      200  {object}  response.BotTrackerResponse
 // @Failure      400  {object}  response.ErrorResponse

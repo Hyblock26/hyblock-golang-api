@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"bitbucket.org/hyblock/go-api/internal/catalog"
 	"bitbucket.org/hyblock/go-api/pkg/constants"
@@ -85,26 +86,30 @@ func ParseDepth(depth string) []string {
 }
 
 // parseTimeRange parses startStr/endStr as unix timestamps and rounds down to interval. Returns (start, end, 0, "") or (nil, nil, status, msg) on error.
+// Uses time.Time internally for validation (start must not be after now).
 func parseTimeRange(startStr, endStr string, interval, currentTs int64) (*int64, *int64, int, string) {
+	now := time.Unix(currentTs, 0).UTC()
 	var start, end *int64
 	if startStr != "" {
 		ts, err := strconv.ParseInt(strings.TrimSpace(startStr), 10, 64)
 		if err != nil {
 			return nil, nil, http.StatusUnprocessableEntity, "startTime must be a valid unix timestamp. Received: " + startStr
 		}
-		t := roundDownTimestamp(ts, interval)
-		start = &t
-		if *start > currentTs {
+		t := RoundDownTime(time.Unix(ts, 0).UTC(), interval)
+		if !t.Before(now) && t.Unix() != now.Unix() {
 			return nil, nil, http.StatusUnprocessableEntity, "startTime should not be a future date. Received: " + startStr
 		}
+		u := t.Unix()
+		start = &u
 	}
 	if endStr != "" {
 		ts, err := strconv.ParseInt(strings.TrimSpace(endStr), 10, 64)
 		if err != nil {
 			return nil, nil, http.StatusUnprocessableEntity, "endTime must be a valid unix timestamp. Received: " + endStr
 		}
-		t := roundDownTimestamp(ts, interval)
-		end = &t
+		t := RoundDownTime(time.Unix(ts, 0).UTC(), interval)
+		u := t.Unix()
+		end = &u
 	}
 	if start != nil && end != nil && *end < *start {
 		return nil, nil, http.StatusUnprocessableEntity, "endTime should be greater than or equal to startTime. Received: startTime=" + startStr + ", endTime=" + endStr
@@ -112,28 +117,44 @@ func parseTimeRange(startStr, endStr string, interval, currentTs int64) (*int64,
 	return start, end, 0, ""
 }
 
-// resolveTimeRange computes startTime and endTime from optional start/end pointers, limit, interval, and currentTs.
 func resolveTimeRange(start, end *int64, limit int, interval, currentTs int64) (startTime, endTime int64) {
+	now := time.Unix(currentTs, 0).UTC()
+	lastCompleted := LastCompletedEndTime(now, interval)
+	intervalDur := IntervalDuration(interval)
 	lim := int64(limit)
+
+	var startT, endT time.Time
 	switch {
 	case start == nil && end == nil:
-		endTime = currentTs
-		startTime = endTime - (lim-1)*interval - interval
+		endT = lastCompleted
+		startT = endT.Add(-intervalDur * time.Duration(lim))
 	case start != nil && end == nil:
-		startTime = roundDownTimestamp(*start, interval)
-		endTime = startTime + (lim-1)*interval
+		startT = RoundDownTime(time.Unix(*start, 0).UTC(), interval)
+		endT = startT.Add(intervalDur * time.Duration(lim-1))
 	case start == nil && end != nil:
-		endTime = roundDownTimestamp(*end, interval)
-		startTime = endTime - (lim-1)*interval
+		endT = RoundDownTime(time.Unix(*end, 0).UTC(), interval)
+		startT = endT.Add(-intervalDur * time.Duration(lim-1))
 	default:
-		startTime = roundDownTimestamp(*start, interval)
-		maxEnd := startTime + (lim-1)*interval
-		e := roundDownTimestamp(*end, interval)
-		if e > maxEnd {
-			endTime = maxEnd
+		startT = RoundDownTime(time.Unix(*start, 0).UTC(), interval)
+		maxEndT := startT.Add(intervalDur * time.Duration(lim-1))
+		eT := RoundDownTime(time.Unix(*end, 0).UTC(), interval)
+		if eT.After(maxEndT) {
+			endT = maxEndT
 		} else {
-			endTime = e
+			endT = eT
 		}
 	}
-	return startTime, endTime
+	// Cap to last completed bucket (never include current in-progress candle)
+	if endT.After(lastCompleted) {
+		endT = lastCompleted
+		// Only recompute start when user did not provide startTime: then we want "last limit candles".
+		// When user provided startTime, keep it so we return up to limit candles from their start (may be fewer if cap applied).
+		if start == nil {
+			startT = endT.Add(-intervalDur * time.Duration(lim-1))
+		}
+	}
+	if endT.Before(startT) {
+		startT = endT.Add(-intervalDur * time.Duration(lim-1))
+	}
+	return startT.Unix(), endT.Unix()
 }

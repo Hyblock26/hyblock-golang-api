@@ -32,7 +32,7 @@ func NewOpenInterestHandler(svc *service.OpenInterestService) *OpenInterestHandl
 // @Param        startTime     query     string  false  "Start time (unix timestamp). Default: derived from endTime and limit."
 // @Param        endTime       query     string  false  "End time (unix timestamp). Default: current time."
 // @Param        sort          query     string  false  "asc = ascending (oldest first), desc = descending (newest first)"  default(asc)
-// @Param        marketTypes   query     string  false  "Market types: all, perp_stable, perp_coin"  default(all)
+// @Param        marketTypes   query     string  false  "Market types: all, perp_stable, perp_coin (perp only)"  default(all)
 // @Param        advanceFilter query     string  false  "none = raw values; normalize = scale series to 0–100 range per selection"  default(none)
 // @Success      200  {object}  response.OpenInterestResponse
 // @Failure      400  {object}  response.ErrorResponse
@@ -90,7 +90,7 @@ func NewOpenInterestDeltaHandler(svc *service.OpenInterestService) *OpenInterest
 // @Param        startTime     query     string  false  "Start time (unix timestamp). Default: derived from endTime and limit."
 // @Param        endTime       query     string  false  "End time (unix timestamp). Default: current time."
 // @Param        sort          query     string  false  "asc = ascending (oldest first), desc = descending (newest first)"  default(asc)
-// @Param        marketTypes   query     string  false  "Market types: all, perp_stable, perp_coin"  default(all)
+// @Param        marketTypes   query     string  false  "Market types: all, perp_stable, perp_coin (perp only)"  default(all)
 // @Param        advanceFilter query     string  false  "none = raw; anchor_1h / anchor_4h / anchor_1d = anchored indicator with that window (UTC)"  default(none)
 // @Success      200  {object}  response.OpenInterestDeltaResponse
 // @Failure      400  {object}  response.ErrorResponse
@@ -148,7 +148,7 @@ func NewAnchoredOIDeltaHandler(svc *service.OpenInterestService) *AnchoredOIDelt
 // @Param        startTime   query     string  false  "Start time (unix timestamp). Default: derived from endTime and limit."
 // @Param        endTime     query     string  false  "End time (unix timestamp). Default: current time."
 // @Param        sort        query     string  false  "asc = ascending (oldest first), desc = descending (newest first)"  default(asc)
-// @Param        marketTypes query     string  false  "Market types: all, perp_stable, perp_coin"  default(all)
+// @Param        marketTypes query     string  false  "Market types: all, perp_stable, perp_coin (perp only)"  default(all)
 // @Param        anchor      query     string  false  "Anchor period (UTC): 1h = 1 hour, 4h = 4 hours, 1d = 1 day"  default(1d)
 // @Success      200  {object}  response.AnchoredOIDeltaResponse
 // @Failure      400  {object}  response.ErrorResponse

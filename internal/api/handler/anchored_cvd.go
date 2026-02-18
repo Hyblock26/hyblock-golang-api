@@ -33,7 +33,7 @@ func NewAnchoredCVDHandler(svc *service.CVDService) *AnchoredCVDHandler {
 // @Param        startTime   query  string  false  "Start time (unix timestamp). Default: derived from endTime and limit."
 // @Param        endTime     query  string  false  "End time (unix timestamp). Default: current time."
 // @Param        sort        query  string  false  "asc = ascending (oldest first), desc = descending (newest first)"  default(asc)
-// @Param        marketTypes query  string  false  "Market types: all, perp_stable, perp_coin"  default(all)
+// @Param        marketTypes query  string  false  "Market types: all, spot, perpetuals"  default(all)
 // @Param        bucket      query  string  false  "Bucket size(s): 1-7 or all, comma-separated. 1=0To100, 2=100To1k, 3=1kTo10k, 4=10kTo100k, 5=100kTo1M, 6=1MTo10M, 7=10MPlus"  default(all)
 // @Param        anchor      query  string  false  "Anchor period (UTC): 1h = 1 hour, 4h = 4 hours, 1d = 1 day"  default(1d)
 // @Success      200  {object}  response.AnchoredCVDResponse

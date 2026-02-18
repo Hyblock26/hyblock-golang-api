@@ -271,7 +271,6 @@ func SetDefaultLoader(l *Loader) {
 }
 
 // GetCatalog returns catalog for requestType from the default loader (DB only). Nil/empty when not loaded or missing type.
-// Used by validators without passing Deps (e.g. ValidateIndicatorQuery).
 func GetCatalog(requestType string) map[string]map[string]bool {
 	defaultLoaderMu.RLock()
 	l := defaultLoader
@@ -291,4 +290,15 @@ func GetCoinSymbolMap() map[string]map[string]string {
 		return l.GetCoinSymbolMap()
 	}
 	return nil
+}
+
+// GetSymbol returns the trading symbol for (exchange, coin). Uses DB-loaded map from default loader when set; otherwise falls back to constants.GetSymbol (hardcoded map). Prefer this over constants.GetSymbol so DB catalog is the source of truth at runtime.
+func GetSymbol(exchange, coin string) string {
+	defaultLoaderMu.RLock()
+	l := defaultLoader
+	defaultLoaderMu.RUnlock()
+	if l != nil {
+		return l.GetSymbol(exchange, coin)
+	}
+	return coin
 }

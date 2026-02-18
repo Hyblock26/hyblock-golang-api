@@ -34,8 +34,8 @@
 
 ### 1. **Coin + Exchange + MarketTypes** (symbol/venue selection)
 
-- **Fields**: `Coin` (required), `Exchange` (optional comma-separated), `MarketTypes` (all | perp_stable | perp_coin).
-- **Validation**: `coin` required,min=1; `exchange` no tag; `marketTypes` omitempty,oneof=all perp_stable perp_coin.
+- **Fields**: `Coin` (required), `Exchange` (optional comma-separated), `MarketTypes` (endpoint-wise: see below).
+- **Validation**: `coin` required,min=1; `exchange` no tag; `marketTypes` omitempty, oneof per endpoint: **all, spot, perpetuals** (orderbook, orderflow volume/CVD/bot/slippage/limit orders) or **all, perp_stable, perp_coin** (funding rate, open interest, net long short, transferOfContracts, participationRatio).
 - **Defaults**: MarketTypes → "all" when empty. Coin/Exchange trimmed and lowercased on bind.
 - **Transformation**: `parseExchangesWithRequested(exchange)`, catalog resolution via `catalog.GetCatalog(catalogType)` + `MarketTypeExchanges[marketTypes]`, coin support check per exchange; invalid exchange or coin@exchange → 422.
 - **Used by**: OrderbookRequest, OrderflowVolumeRequest, OrderflowNoBucketRequest, AnchoredCVDRequest, FundingRateRequest, OpenInterestRequest (via openInterestBase), NetLongShortRequest, (KlinesRequest/TrueRetail/TopTrader/WhaleRetail/GlobalAccount use single-exchange variant or no MarketTypes).

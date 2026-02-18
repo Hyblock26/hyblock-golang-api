@@ -15,7 +15,7 @@ import (
 type OrderflowVolumeRequest struct {
 	IndicatorBaseParams
 
-	MarketTypes   string `form:"marketTypes" validate:"omitempty,oneof=all perp_stable perp_coin"`
+	MarketTypes   string `form:"marketTypes" validate:"omitempty,oneof=all spot perpetuals"`
 	AdvanceFilter string `form:"advanceFilter" validate:"omitempty,oneof=none normalize"`
 	Bucket        string `form:"bucket"`
 
@@ -74,12 +74,20 @@ type VolumeDeltaRequest struct {
 func (req *VolumeDeltaRequest) Bind(r *http.Request) error {
 	q := r.URL.Query()
 	fillIndicatorBase(q, &req.IndicatorBaseParams)
+	req.MarketTypes = strings.TrimSpace(strings.ToLower(q.Get("marketTypes")))
+	req.Bucket = strings.TrimSpace(q.Get("bucket"))
 	req.AdvanceFilter = strings.TrimSpace(strings.ToLower(q.Get("advanceFilter")))
 	return nil
 }
 
 func (req *VolumeDeltaRequest) SetDefaults() {
 	setIndicatorBaseDefaults(&req.IndicatorBaseParams)
+	if req.MarketTypes == "" {
+		req.MarketTypes = constants.MarketTypeAll
+	}
+	if req.Bucket == "" {
+		req.Bucket = "all"
+	}
 	if req.AdvanceFilter == "" {
 		req.AdvanceFilter = constants.AdvanceFilterNone
 	}
@@ -123,7 +131,7 @@ func (req *VolumeDeltaRequest) Transform() error {
 type AnchoredCVDRequest struct {
 	IndicatorBaseParams
 
-	MarketTypes string `form:"marketTypes" validate:"omitempty,oneof=all perp_stable perp_coin"`
+	MarketTypes string `form:"marketTypes" validate:"omitempty,oneof=all spot perpetuals"`
 	Bucket      string `form:"bucket"`
 	Anchor      string `form:"anchor" validate:"omitempty,oneof=1h 4h 1d"`
 
@@ -144,6 +152,9 @@ func (req *AnchoredCVDRequest) SetDefaults() {
 	setIndicatorBaseDefaults(&req.IndicatorBaseParams)
 	if req.MarketTypes == "" {
 		req.MarketTypes = constants.MarketTypeAll
+	}
+	if req.Bucket == "" {
+		req.Bucket = "all"
 	}
 	if req.Anchor == "" {
 		req.Anchor = "1d"
@@ -184,7 +195,7 @@ func (req *AnchoredCVDRequest) Transform() error {
 type OrderflowNoBucketRequest struct {
 	IndicatorBaseParams
 
-	MarketTypes   string `form:"marketTypes" validate:"omitempty,oneof=all perp_stable perp_coin"`
+	MarketTypes   string `form:"marketTypes" validate:"omitempty,oneof=all spot perpetuals"`
 	AdvanceFilter string `form:"advanceFilter" validate:"omitempty,oneof=none normalize"`
 
 	CatalogType string
@@ -218,6 +229,54 @@ func (req *OrderflowNoBucketRequest) Validate() error {
 }
 
 func (req *OrderflowNoBucketRequest) Transform() error {
+	params, status, msg := toOrderflowParamsFromVolumeRequest(req.Coin, req.Exchange, req.MarketTypes, req.Limit, req.Timeframe, req.Sort, req.AdvanceFilter, "all", req.StartTime, req.EndTime, req.CatalogType)
+	if status != 0 {
+		return &pipeline.PipelineError{Status: status, Message: msg}
+	}
+	req.Params = params
+	return nil
+}
+
+// --------------------------------------------------------------------------------------------------
+// ----------------------------- Orderflow TOC / Participation Ratio Request ------------------------
+// Python: TOCPRRequest uses MarketTypesPerpStableRequestModel (all, perp_stable, perp_coin only).
+type OrderflowTOCPRRequest struct {
+	IndicatorBaseParams
+
+	MarketTypes   string `form:"marketTypes" validate:"omitempty,oneof=all perp_stable perp_coin"`
+	AdvanceFilter string `form:"advanceFilter" validate:"omitempty,oneof=none normalize"`
+
+	CatalogType string
+	Params      service.IndicatorQueryParams
+}
+
+func (req *OrderflowTOCPRRequest) Bind(r *http.Request) error {
+	q := r.URL.Query()
+	fillIndicatorBase(q, &req.IndicatorBaseParams)
+	req.MarketTypes = strings.TrimSpace(strings.ToLower(q.Get("marketTypes")))
+	req.AdvanceFilter = strings.TrimSpace(strings.ToLower(q.Get("advanceFilter")))
+	return nil
+}
+
+func (req *OrderflowTOCPRRequest) SetDefaults() {
+	setIndicatorBaseDefaults(&req.IndicatorBaseParams)
+	if req.MarketTypes == "" {
+		req.MarketTypes = constants.MarketTypeAll
+	}
+	if req.AdvanceFilter == "" {
+		req.AdvanceFilter = constants.AdvanceFilterNone
+	}
+}
+
+func (req *OrderflowTOCPRRequest) Validate() error {
+	status, msg := validateStruct(req)
+	if status != 0 {
+		return &pipeline.PipelineError{Status: status, Message: msg}
+	}
+	return nil
+}
+
+func (req *OrderflowTOCPRRequest) Transform() error {
 	params, status, msg := toOrderflowParamsFromVolumeRequest(req.Coin, req.Exchange, req.MarketTypes, req.Limit, req.Timeframe, req.Sort, req.AdvanceFilter, "all", req.StartTime, req.EndTime, req.CatalogType)
 	if status != 0 {
 		return &pipeline.PipelineError{Status: status, Message: msg}

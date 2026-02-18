@@ -70,10 +70,10 @@ func MountOrderflow(r chi.Router, d *Deps) {
 		return &validator.SlippageRequest{OrderflowNoBucketRequest: validator.OrderflowNoBucketRequest{CatalogType: constants.CatalogTypeSlippage}}
 	})).Get("/slippage", slippageH.ServeHTTP)
 	r.With(pipeline.RequestMiddleware(func() interface{} {
-		return &validator.OrderflowNoBucketRequest{CatalogType: constants.CatalogTypeTOC}
+		return &validator.OrderflowTOCPRRequest{CatalogType: constants.CatalogTypeTOC}
 	})).Get("/transferOfContracts", transferOfContractsH.ServeHTTP)
 	r.With(pipeline.RequestMiddleware(func() interface{} {
-		return &validator.OrderflowNoBucketRequest{CatalogType: constants.CatalogTypeParticipationRatio}
+		return &validator.OrderflowTOCPRRequest{CatalogType: constants.CatalogTypeParticipationRatio}
 	})).Get("/participationRatio", participationRatioH.ServeHTTP)
 	r.With(pipeline.RequestMiddleware(func() interface{} {
 		return &validator.OrderflowVolumeRequest{CatalogType: constants.CatalogTypeMarketOrderCount}

@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"sync"
 
 	"bitbucket.org/hyblock/go-api/internal/data"
 	"bitbucket.org/hyblock/go-api/internal/store/mongo"
@@ -10,14 +9,12 @@ import (
 	"bitbucket.org/hyblock/go-api/pkg/constants"
 )
 
-// Anchor period seconds for volumeDelta advanceFilter and anchoredCVD anchor.
-var anchorSeconds = map[string]int64{
-	"anchor_1h": 3600,
-	"anchor_4h": 14400,
-	"anchor_1d": 86400,
-	"1h":        3600,
-	"4h":        14400,
-	"1d":        86400,
+// anchorSecondsForAdvanceFilter maps volumeDelta advanceFilter and anchoredCVD anchor to seconds (uses constants.AnchorSeconds).
+func anchorSecondsForAdvanceFilter(key string) int64 {
+	if sec, ok := constants.AnchorSeconds[key]; ok && sec > 0 {
+		return sec
+	}
+	return 0
 }
 
 // CVDService serves all CVD/orderflow indicators that use global_cvd (buyVolume, sellVolume, volumeDelta, etc.).
@@ -34,54 +31,31 @@ func NewCVDService(mongo *mongo.Client, redis *redisstore.Client) *CVDService {
 
 // Get returns CVD rows. Pass field to fetch only that field from Mongo (smaller payload); Redis still returns full value.
 func (s *CVDService) Get(ctx context.Context, params IndicatorQueryParams, field constants.CVDField) ([]data.CVDRow, error) {
-	mergedPerExchange := make([][]data.CVDRow, len(params.Exchanges))
-	var wg sync.WaitGroup
-	errCh := make(chan error, len(params.Exchanges))
-	for i, exchange := range params.Exchanges {
-		wg.Add(1)
-		go func(idx int, exch string) {
-			defer wg.Done()
-			symbol := constants.GetSymbol(exch, params.Coin)
-			buckets := params.Buckets
-			if len(buckets) == 0 {
-				buckets = []string{"all"}
-			}
-			redisRows, err := s.redis.GetCVDData(ctx, exch, symbol, params.Timeframe, params.StartTime, params.EndTime, field, buckets)
-			if err != nil {
-				errCh <- err
-				return
-			}
-			dbStart := data.FindFirstMissingDateCVD(redisRows, params.StartTime, params.EndTime, params.Interval)
-			var dbData []data.CVDRow
-			if dbStart != nil {
-				dbRaw, err := s.mongo.GetCVDData(ctx, exch, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime, field, buckets)
-				if err != nil {
-					errCh <- err
-					return
-				}
-				dbData = dbRowsToCVDRows(dbRaw, field)
-			}
-			mergedPerExchange[idx] = data.MergeCVD(redisRows, dbData)
-		}(i, exchange)
+	buckets := params.Buckets
+	if len(buckets) == 0 {
+		buckets = []string{"all"}
 	}
-	wg.Wait()
-	close(errCh)
-	for err := range errCh {
+	mergedPerExchange, err := FetchPerExchange(ctx, params.Exchanges, params.Coin, func(ctx context.Context, _ int, exchange, symbol string) ([]data.CVDRow, error) {
+		redisRows, err := s.redis.GetCVDData(ctx, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime, field, buckets)
 		if err != nil {
 			return nil, err
 		}
+		dbStart := data.FindFirstMissingDateCVD(redisRows, params.StartTime, params.EndTime, params.Interval)
+		var dbData []data.CVDRow
+		if dbStart != nil {
+			dbRaw, err := s.mongo.GetCVDData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime, field, buckets)
+			if err != nil {
+				return nil, err
+			}
+			dbData = dbRowsToCVDRows(dbRaw, field)
+		}
+		return data.MergeCVD(redisRows, dbData), nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	agg := data.AggregateCVD(mergedPerExchange, params.StartTime, params.EndTime, params.Interval, field)
-	if len(agg) > params.Limit {
-		if params.Sort == constants.SortDesc {
-			agg = agg[len(agg)-params.Limit:]
-			data.ReverseSlice(agg)
-		} else {
-			agg = agg[:params.Limit]
-		}
-	} else if params.Sort == constants.SortDesc {
-		data.ReverseSlice(agg)
-	}
+	agg = ApplyLimitAndSort(agg, params.Sort, params.Limit)
 	if params.AdvanceFilter == constants.AdvanceFilterNormalize && len(agg) > 0 {
 		agg = normalizeCVDRows(agg, field)
 	}
@@ -178,7 +152,7 @@ func (s *CVDService) GetVolumeDelta(ctx context.Context, params IndicatorQueryPa
 	if advanceFilter == "" || advanceFilter == constants.AdvanceFilterNone {
 		out = data.ToVolumeDelta(rows)
 	} else {
-		sec := anchorSeconds[advanceFilter]
+		sec := anchorSecondsForAdvanceFilter(advanceFilter)
 		if sec == 0 {
 			sec = 3600
 		}
@@ -212,7 +186,7 @@ func (s *CVDService) GetAnchoredCVD(ctx context.Context, params IndicatorQueryPa
 	if err != nil {
 		return nil, err
 	}
-	sec := anchorSeconds[anchor]
+	sec := anchorSecondsForAdvanceFilter(anchor)
 	if sec == 0 {
 		sec = 86400
 	}

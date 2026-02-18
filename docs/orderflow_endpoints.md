@@ -47,7 +47,7 @@ All are **GET** and mounted under the same router (e.g. `/v2/...`).
 | startTime | `startTime` | optional, number | (none) | Unix timestamp (seconds). |
 | endTime | `endTime` | optional, number | (none) | Unix timestamp (seconds). |
 | sort | `sort` | oneof=asc desc | **asc** | Time order. |
-| marketTypes | `marketTypes` | oneof=all perp_stable perp_coin | **all** | Filters which exchanges are allowed. |
+| marketTypes | `marketTypes` | oneof=all spot perpetuals perp_stable perp_coin | **all** | Filters which exchanges are allowed. |
 | advanceFilter | `advanceFilter` | oneof=none normalize | **none** | Used only where applicable (e.g. volumeDelta overrides). |
 | bucket | `bucket` | (in Transform) | **all** | See [Bucket](#bucket). |
 
@@ -137,7 +137,7 @@ Applied when the query param is missing or empty:
     - If the value exists in **ReverseExchangeMapping** (display → canonical), it is replaced by the canonical name (e.g. `binance_perp_stable` → `binance`).
     - Special case: `okx_qtrly` → `okxqtrly`.
   - Deduplicated by canonical name; order preserved.
-- **When exchange is empty**: Transform builds the list from the **catalog** for the given **catalogType** and **coin**, filtered by **marketTypes** (all, perp_stable, or perp_coin). Only exchanges that support the coin and are allowed for that market type are returned.
+- **When exchange is empty**: Transform builds the list from the **catalog** for the given **catalogType** and **coin**, filtered by **marketTypes** (all, spot, perpetuals, perp_stable, or perp_coin). Only exchanges that support the coin and are allowed for that market type are returned.
 - **When exchange is non-empty**: Each requested value is normalized to canonical, checked against the catalog (exchange exists, coin supported) and **marketTypes**. Invalid exchange or unsupported coin@exchange returns 422.
 
 So **exchanges in service params are always canonical** (e.g. `binance`, `bybit`). Response metadata can map back to display names via **ExchangeMapping** if needed.

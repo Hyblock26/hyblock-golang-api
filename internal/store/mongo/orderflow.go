@@ -10,21 +10,18 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
-// orderflowPipeline runs $match + $facet (data: $group + $sort, last_item) for a collection; decodes data into result.
-// collectionIntervalSec: 0 = use 60 (default). Use constants.CollectionIntervalFiveMin (300) for top trader, global accounts, true retail, whale retail (Python: collection_interval_in_second).
+// orderflowPipeline runs $match + $facet (data: $group + $sort) for a collection; decodes data into result.
+// DB uses ts $lt endExclusive (endTime + interval = current bucket start) so only completed buckets are included.
 func (c *Client) orderflowPipeline(ctx context.Context, exchange, symbol, timeframe string, dbStartDate, startTime, endTime int64, collection string, groupStage bson.M, collectionIntervalSec int64, result interface{}) error {
 	interval := int64(constants.Intervals[timeframe])
-	if interval == 0 {
+	if interval <= 0 {
 		interval = 60
 	}
-	offsetSec := int64(60)
-	if collectionIntervalSec > 0 {
-		offsetSec = collectionIntervalSec
-	}
+	endExclusive := endTime + interval // current bucket start
 	match := bson.M{
 		"metaData.exchange": exchange,
 		"metaData.symbol":   symbol,
-		"ts":                TsRangeFromUnix(dbStartDate, startTime, endTime, interval, offsetSec),
+		"ts":                bson.M{"$gte": time.Unix(dbStartDate, 0).UTC(), "$lt": time.Unix(endExclusive, 0).UTC()},
 	}
 	bin, ok := constants.BinSize[timeframe]
 	if !ok {
@@ -37,11 +34,7 @@ func (c *Client) orderflowPipeline(ctx context.Context, exchange, symbol, timefr
 		{{Key: "$group", Value: groupStage}},
 		{{Key: "$sort", Value: bson.M{"_id": 1}}},
 	}
-	lastItemPipeline := mongo.Pipeline{
-		{{Key: "$sort", Value: bson.M{"ts": -1}}},
-		{{Key: "$limit", Value: 1}},
-	}
-	facet := bson.M{"data": dataPipeline, "last_item": lastItemPipeline}
+	facet := bson.M{"data": dataPipeline}
 	coll := c.DB(constants.DBAnalytics).Collection(collection)
 	cur, err := coll.Aggregate(ctx, mongo.Pipeline{
 		{{Key: "$match", Value: match}},
@@ -52,7 +45,6 @@ func (c *Client) orderflowPipeline(ctx context.Context, exchange, symbol, timefr
 		return err
 	}
 	defer cur.Close(ctx)
-	// result must be *[]struct{ Data []T `bson:"data"` } so facet doc decodes correctly (same as CVD).
 	if err := cur.All(ctx, result); err != nil {
 		return err
 	}
@@ -222,15 +214,15 @@ func previousLevelTypeValues(levelType string) []interface{} {
 }
 
 // GetPreviousLevelData runs aggregation for previous_levels (1d bin, $last from $d).
-// DB range matches Python: ts $gte dbStartDate, $lte endTime. For pdLevels Python sets args["startTime"] = startTime - 86400
-// and uses collection_interval_in_second=86400 so end_time = endTime (no extra offset). We pass offsetSec=86400 to match.
+// DB range: ts $gte dbStartDate, $lt endExclusive (current bucket start). For pdLevels Python sets args["startTime"] = startTime - 86400.
 func (c *Client) GetPreviousLevelData(ctx context.Context, exchange, symbol string, dbStartDate, startTime, endTime int64, levelType string) ([]PreviousLevelDBRow, error) {
 	typeValues := previousLevelTypeValues(levelType)
+	endExclusive := endTime + 86400 // 1d
 	match := bson.M{
 		"metaData.exchange": exchange,
 		"metaData.symbol":   symbol,
 		"metaData.type":     bson.M{"$in": typeValues},
-		"ts":                TsRangeFromUnix(dbStartDate, startTime, endTime, 86400, 86400), // offset 86400 so $lte = endTime (Python end_time)
+		"ts":                bson.M{"$gte": time.Unix(dbStartDate, 0).UTC(), "$lt": time.Unix(endExclusive, 0).UTC()},
 	}
 	bin := constants.BinSize["1d"]
 	groupStage := bson.M{
@@ -244,11 +236,7 @@ func (c *Client) GetPreviousLevelData(ctx context.Context, exchange, symbol stri
 		{{Key: "$group", Value: groupStage}},
 		{{Key: "$sort", Value: bson.M{"_id": 1}}},
 	}
-	lastItemPipeline := mongo.Pipeline{
-		{{Key: "$sort", Value: bson.M{"ts": -1}}},
-		{{Key: "$limit", Value: 1}},
-	}
-	facet := bson.M{"data": dataPipeline, "last_item": lastItemPipeline}
+	facet := bson.M{"data": dataPipeline}
 	coll := c.DB(constants.DBAnalytics).Collection(constants.CollectionPreviousLevels)
 	cur, err := coll.Aggregate(ctx, mongo.Pipeline{
 		{{Key: "$match", Value: match}},

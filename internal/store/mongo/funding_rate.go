@@ -17,24 +17,18 @@ type FundingRateDBRow struct {
 	DIndicativeFundingRate float64   `bson:"d_indicativeFundingRate,omitempty"`
 }
 
-// FacetResult is the result of $facet (data + last_item).
-type FacetResult struct {
-	Data     []FundingRateDBRow `bson:"data"`
-	LastItem []struct {
-		TS time.Time `bson:"ts"`
-	} `bson:"last_item"`
-}
-
 // GetFundingRateData runs the same pipeline as Python get_db_data (get_pipeline + get_condition).
+// DB uses ts $lt endExclusive (current bucket start) so only completed buckets are included.
 func (c *Client) GetFundingRateData(ctx context.Context, exchange, symbol, timeframe string, dbStartDate, startTime, endTime int64) ([]FundingRateDBRow, error) {
 	interval := int64(constants.Intervals[timeframe])
-	if interval == 0 {
+	if interval <= 0 {
 		interval = 60
 	}
+	endExclusive := endTime + interval
 	match := bson.M{
 		"metaData.exchange": exchange,
 		"metaData.symbol":   symbol,
-		"ts":                TsRangeFromUnix(dbStartDate, startTime, endTime, interval, 60),
+		"ts":                bson.M{"$gte": time.Unix(dbStartDate, 0).UTC(), "$lt": time.Unix(endExclusive, 0).UTC()},
 	}
 
 	bin, ok := constants.BinSize[timeframe]
@@ -58,16 +52,7 @@ func (c *Client) GetFundingRateData(ctx context.Context, exchange, symbol, timef
 		{{Key: "$group", Value: groupStage}},
 		{{Key: "$sort", Value: bson.M{"_id": 1}}},
 	}
-
-	lastItemPipeline := mongo.Pipeline{
-		{{Key: "$sort", Value: bson.M{"ts": -1}}},
-		{{Key: "$limit", Value: 1}},
-	}
-
-	facet := bson.M{
-		"data":      dataPipeline,
-		"last_item": lastItemPipeline,
-	}
+	facet := bson.M{"data": dataPipeline}
 
 	coll := c.DB(constants.DBAnalytics).Collection(constants.CollectionFundingRate)
 	cur, err := coll.Aggregate(ctx, mongo.Pipeline{
@@ -81,8 +66,7 @@ func (c *Client) GetFundingRateData(ctx context.Context, exchange, symbol, timef
 	defer cur.Close(ctx)
 
 	var result []struct {
-		Data     []FundingRateDBRow `bson:"data"`
-		LastItem []bson.M           `bson:"last_item"`
+		Data []FundingRateDBRow `bson:"data"`
 	}
 	if err := cur.All(ctx, &result); err != nil {
 		return nil, err

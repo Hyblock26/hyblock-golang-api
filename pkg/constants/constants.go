@@ -139,9 +139,10 @@ const (
 	Timeframe1d  = "1d"
 )
 
-// Market types for perp/stable (same as Python MaketTypePerpStable).
 const (
 	MarketTypeAll        = "all"
+	MarketTypeSpot       = "spot"
+	MarketTypePerpetuals = "perpetuals"
 	MarketTypePerpStable = "perp_stable"
 	MarketTypePerpCoin   = "perp_coin"
 )
@@ -237,18 +238,31 @@ var AllowedTimeframes = map[string]bool{
 // Allowed sort for validation.
 var AllowedSort = map[string]bool{SortAsc: true, SortDesc: true}
 
-// Allowed marketTypes for validation.
+// Endpoint-wise marketTypes (Python: MarketTypesRequestModel = all, spot, perpetuals; MarketTypesPerpStableRequestModel = all, perp_stable, perp_coin).
+// General (all, spot, perpetuals): orderbook, globalOrderbook, slippage, botTracker, buyVolume, sellVolume, volumeDelta, volumeRatio, anchoredCVD, limitMarketOrder, buySellTradeCountRatio, marketOrderCount, etc.
+// Perp-only (all, perp_stable, perp_coin): fundingRate, openInterest, openInterestDelta, anchoredOIDelta, netLongShort, anchoredNetLongShort, transferOfContracts, participationRatio.
 var AllowedMarketTypesPerpStable = map[string]bool{
 	MarketTypeAll: true, MarketTypePerpStable: true, MarketTypePerpCoin: true,
 }
 
-// MarketTypeExchanges maps market type (all, perp_stable, perp_coin) to allowed exchange IDs (canonical names). Same as Python MARKET_TYPE.
-// Used to default exchanges when exchange param is omitted and to validate that requested exchanges belong to the chosen market type.
+var AllowedMarketTypesGeneral = map[string]bool{
+	MarketTypeAll: true, MarketTypeSpot: true, MarketTypePerpetuals: true,
+}
+
+// MarketTypeExchanges maps market type to allowed exchange IDs (canonical names). Same as Python MARKET_TYPE.
+// Keys: all, spot, perpetuals, perp_stable, perp_coin (professional-api-v2 src/app/core/constants.py).
 var MarketTypeExchanges = map[string]map[string]bool{
 	MarketTypeAll: {
 		"arkham": true, "arkhamspot": true, "binance": true, "binancecoinmargin": true, "binancespot": true,
 		"bitfinex": true, "bitmex": true, "bybit": true, "coinbase": true, "deribit": true,
 		"gemini": true, "huobi": true, "okx": true, "okxqtrly": true, "phemex": true,
+	},
+	MarketTypeSpot: {
+		"arkhamspot": true, "binancespot": true, "coinbase": true, "gemini": true,
+	},
+	MarketTypePerpetuals: {
+		"arkham": true, "binance": true, "binancecoinmargin": true, "bitfinex": true, "bitmex": true,
+		"bybit": true, "deribit": true, "huobi": true, "okx": true, "phemex": true,
 	},
 	MarketTypePerpStable: {
 		"arkham": true, "binance": true, "bitfinex": true, "deribit": true, "phemex": true,
@@ -347,66 +361,4 @@ var ReverseExchangeMapping = map[string]string{
 	"okx_perp_coin":        "okx",
 	"okx_qtrly":            "okxqtrly",
 	"phemex_perp_stable":   "phemex",
-}
-
-// CoinSymbolMap maps canonical exchange -> (baseasset/coin -> symbol for DB/Redis).
-// Same as Python CatalogLoader.cache_coin_symbol_map from products_coin_list (baseasset -> entry.name).
-// Binance perp stable uses USDT pairs (btc -> btcusdt); other exchanges may use usd or usdt.
-var CoinSymbolMap = map[string]map[string]string{
-	"binance":           {"btc": "btcusdt", "eth": "ethusdt", "alt": "altusdt", "aave": "aaveusdt", "aevo": "aevousdt"},
-	"binancecoinmargin": {"btc": "btcusd", "eth": "ethusd"},
-	"binancespot":       {"btc": "btcusdt", "eth": "ethusdt"},
-	"bybit":             {"btc": "btcusdt", "eth": "ethusdt"},
-	"bitmex":            {"btc": "xbtusd", "eth": "ethusd"},
-	"okx":               {"btc": "btc-usdt-swap", "eth": "eth-usdt-swap"},
-	"okxqtrly":          {"btc": "btc-usd-swap", "eth": "eth-usd-swap"},
-	"deribit":           {"btc": "btc_perpetual", "eth": "eth_perpetual"},
-	"huobi":             {"btc": "btc-usdt", "eth": "eth-usdt"},
-	"bitfinex":          {"btc": "btcusdt", "eth": "ethusdt"},
-	"arkham":            {"btc": "btcusdt", "eth": "ethusdt"},
-	"arkhamspot":        {"btc": "btcusdt", "eth": "ethusdt"},
-	"phemex":            {"btc": "btcusdt", "eth": "ethusdt"},
-	"coinbase":          {"btc": "btc-usd", "eth": "eth-usd"},
-	"gemini":            {"btc": "btcusd", "eth": "ethusd"},
-}
-
-// GetSymbol returns the trading symbol for (exchange, coin). Same as Python data_helper.get_symbol:
-// uses CatalogLoader.get_coin_symbol_map() (exchange -> baseasset -> name); fallback to coin.
-// E.g. binance perp stable: btc -> btcusdt. Accepts display name (e.g. binance_perp_stable); normalizes via ReverseExchangeMapping for lookup.
-func GetSymbol(exchange, coin string) string {
-	coin = toLower(coin)
-	coins, ok := CoinSymbolMap[exchange]
-	if !ok {
-		return coin
-	}
-	if sym, ok := coins[coin]; ok {
-		return sym
-	}
-	// Fallback by convention: binance/binancespot/arkham/phemex/bitfinex = USDT; bybit = USDT; bitmex = USD (XBT); etc.
-	switch exchange {
-	case "binance", "binancespot", "bybit", "arkham", "arkhamspot", "phemex", "bitfinex":
-		return coin + "usdt"
-	case "binancecoinmargin", "bitmex", "okxqtrly", "coinbase", "gemini":
-		return coin + "usd"
-	case "huobi":
-		return coin + "-usdt"
-	case "okx", "deribit":
-		// already in map or unknown
-	}
-	return coin
-}
-
-func toLower(s string) string {
-	if s == "" {
-		return s
-	}
-	b := make([]byte, len(s))
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if c >= 'A' && c <= 'Z' {
-			c += 'a' - 'A'
-		}
-		b[i] = c
-	}
-	return string(b)
 }

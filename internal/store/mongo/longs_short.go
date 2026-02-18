@@ -10,17 +10,18 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
-// longsShortPipeline runs $match + $facet (data: $group + $sort, last_item) for 5-min collections (top trader, global accounts, true retail, whale retail).
-// Uses constants.CollectionIntervalFiveMin (300) for ts range offset (Python: collection_interval_in_second = 300).
+// longsShortPipeline runs $match + $facet (data: $group + $sort) for 5-min collections (top trader, global accounts, true retail, whale retail).
+// DB uses ts $lt endExclusive (current bucket start) so only completed buckets are included.
 func (c *Client) longsShortPipeline(ctx context.Context, exchange, symbol, timeframe string, dbStartDate, startTime, endTime int64, collection string, groupStage bson.M, result interface{}) error {
 	interval := int64(constants.Intervals[timeframe])
-	if interval == 0 {
+	if interval <= 0 {
 		interval = 60
 	}
+	endExclusive := endTime + interval
 	match := bson.M{
 		"metaData.exchange": exchange,
 		"metaData.symbol":   symbol,
-		"ts":                TsRangeFromUnix(dbStartDate, startTime, endTime, interval, constants.CollectionIntervalFiveMin),
+		"ts":                bson.M{"$gte": time.Unix(dbStartDate, 0).UTC(), "$lt": time.Unix(endExclusive, 0).UTC()},
 	}
 	bin, ok := constants.BinSize[timeframe]
 	if !ok {
@@ -33,11 +34,7 @@ func (c *Client) longsShortPipeline(ctx context.Context, exchange, symbol, timef
 		{{Key: "$group", Value: groupStage}},
 		{{Key: "$sort", Value: bson.M{"_id": 1}}},
 	}
-	lastItemPipeline := mongo.Pipeline{
-		{{Key: "$sort", Value: bson.M{"ts": -1}}},
-		{{Key: "$limit", Value: 1}},
-	}
-	facet := bson.M{"data": dataPipeline, "last_item": lastItemPipeline}
+	facet := bson.M{"data": dataPipeline}
 	coll := c.DB(constants.DBAnalytics).Collection(collection)
 
 	cur, err := coll.Aggregate(ctx, mongo.Pipeline{
@@ -116,18 +113,18 @@ type NetLongShortDBRow struct {
 	NetShorts float64   `bson:"netShorts,omitempty"`
 }
 
-// netLongShortPipeline runs $match + $facet (data: $group + $sort, last_item) for global_net_long_short.
-// Uses $sum in group stage (aggregate within bin). Collection interval 60s for ts range (1m storage).
+// netLongShortPipeline runs $match + $facet (data: $group + $sort) for global_net_long_short.
+// Uses $sum in group stage (aggregate within bin). DB uses ts $lt endExclusive (current bucket start).
 func (c *Client) netLongShortPipeline(ctx context.Context, exchange, symbol, timeframe string, dbStartDate, startTime, endTime int64, groupStage bson.M, result interface{}) error {
 	interval := int64(constants.Intervals[timeframe])
-	if interval == 0 {
+	if interval <= 0 {
 		interval = 60
 	}
-	offsetSec := int64(60)
+	endExclusive := endTime + interval
 	match := bson.M{
 		"metaData.exchange": exchange,
 		"metaData.symbol":   symbol,
-		"ts":                TsRangeFromUnix(dbStartDate, startTime, endTime, interval, offsetSec),
+		"ts":                bson.M{"$gte": time.Unix(dbStartDate, 0).UTC(), "$lt": time.Unix(endExclusive, 0).UTC()},
 	}
 	bin, ok := constants.BinSize[timeframe]
 	if !ok {
@@ -140,11 +137,7 @@ func (c *Client) netLongShortPipeline(ctx context.Context, exchange, symbol, tim
 		{{Key: "$group", Value: groupStage}},
 		{{Key: "$sort", Value: bson.M{"_id": 1}}},
 	}
-	lastItemPipeline := mongo.Pipeline{
-		{{Key: "$sort", Value: bson.M{"ts": -1}}},
-		{{Key: "$limit", Value: 1}},
-	}
-	facet := bson.M{"data": dataPipeline, "last_item": lastItemPipeline}
+	facet := bson.M{"data": dataPipeline}
 	coll := c.DB(constants.DBAnalytics).Collection(constants.CollectionGlobalNetLongShort)
 	cur, err := coll.Aggregate(ctx, mongo.Pipeline{
 		{{Key: "$match", Value: match}},

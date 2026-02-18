@@ -33,7 +33,7 @@ func NewVolumeRatioHandler(svc *service.CVDService) *VolumeRatioHandler {
 // @Param        startTime     query  string  false  "Start time (unix timestamp). Default: derived from endTime and limit."
 // @Param        endTime       query  string  false  "End time (unix timestamp). Default: current time."
 // @Param        sort          query  string  false  "asc = ascending (oldest first), desc = descending (newest first)"  default(asc)
-// @Param        marketTypes   query  string  false  "Market types: all, perp_stable, perp_coin"  default(all)
+// @Param        marketTypes   query  string  false  "Market types: all, spot, perpetuals"  default(all)
 // @Param        advanceFilter query  string  false  "none = raw values; normalize = scale series to 0–100 range"  default(none)
 // @Param        bucket        query  string  false  "Bucket size(s): 1-7 or all, comma-separated. 1=0To100, 2=100To1k, 3=1kTo10k, 4=10kTo100k, 5=100kTo1M, 6=1MTo10M, 7=10MPlus"  default(all)
 // @Success      200  {object}  response.VolumeRatioResponse

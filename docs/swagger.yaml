@@ -482,7 +482,7 @@ paths:
         name: sort
         type: string
       - default: all
-        description: 'Market types: all, perp_stable, perp_coin'
+        description: 'Market types: all, spot, perpetuals, perp_stable, perp_coin'
         in: query
         name: marketTypes
         type: string
@@ -562,7 +562,7 @@ paths:
         name: sort
         type: string
       - default: all
-        description: 'Market types: all, perp_stable, perp_coin'
+        description: 'Market types: all, spot, perpetuals, perp_stable, perp_coin'
         in: query
         name: marketTypes
         type: string
@@ -636,7 +636,7 @@ paths:
         name: sort
         type: string
       - default: all
-        description: 'Market types: all, perp_stable, perp_coin'
+        description: 'Market types: all, spot, perpetuals, perp_stable, perp_coin'
         in: query
         name: marketTypes
         type: string
@@ -709,7 +709,7 @@ paths:
         name: sort
         type: string
       - default: all
-        description: 'Market types: all, perp_stable, perp_coin'
+        description: 'Market types: all, spot, perpetuals, perp_stable, perp_coin'
         in: query
         name: marketTypes
         type: string
@@ -899,7 +899,7 @@ paths:
         name: aggregationType
         type: string
       - default: all
-        description: 'Market types: all, perp_stable, perp_coin'
+        description: 'Market types: all, spot, perpetuals, perp_stable, perp_coin'
         in: query
         name: marketTypes
         type: string
@@ -1043,7 +1043,7 @@ paths:
         name: sort
         type: string
       - default: all
-        description: 'Market types: all, perp_stable, perp_coin'
+        description: 'Market types: all, spot, perpetuals, perp_stable, perp_coin'
         in: query
         name: marketTypes
         type: string
@@ -1123,7 +1123,7 @@ paths:
         name: sort
         type: string
       - default: all
-        description: 'Market types: all, perp_stable, perp_coin'
+        description: 'Market types: all, spot, perpetuals, perp_stable, perp_coin'
         in: query
         name: marketTypes
         type: string
@@ -1198,7 +1198,7 @@ paths:
         name: sort
         type: string
       - default: all
-        description: 'Market types: all, perp_stable, perp_coin'
+        description: 'Market types: all, spot, perpetuals, perp_stable, perp_coin'
         in: query
         name: marketTypes
         type: string
@@ -1274,7 +1274,7 @@ paths:
         name: sort
         type: string
       - default: all
-        description: 'Market types: all, perp_stable, perp_coin'
+        description: 'Market types: all, spot, perpetuals, perp_stable, perp_coin'
         in: query
         name: marketTypes
         type: string
@@ -1416,7 +1416,7 @@ paths:
         name: sort
         type: string
       - default: all
-        description: 'Market types: all, perp_stable, perp_coin'
+        description: 'Market types: all, spot, perpetuals, perp_stable, perp_coin'
         in: query
         name: marketTypes
         type: string
@@ -1496,7 +1496,7 @@ paths:
         name: sort
         type: string
       - default: all
-        description: 'Market types: all, perp_stable, perp_coin'
+        description: 'Market types: all, spot, perpetuals, perp_stable, perp_coin'
         in: query
         name: marketTypes
         type: string
@@ -1576,7 +1576,7 @@ paths:
         name: sort
         type: string
       - default: all
-        description: 'Market types: all, perp_stable, perp_coin'
+        description: 'Market types: all, spot, perpetuals, perp_stable, perp_coin'
         in: query
         name: marketTypes
         type: string
@@ -1649,7 +1649,7 @@ paths:
         name: sort
         type: string
       - default: all
-        description: 'Market types: all, perp_stable, perp_coin'
+        description: 'Market types: all, spot, perpetuals, perp_stable, perp_coin'
         in: query
         name: marketTypes
         type: string
@@ -1732,7 +1732,7 @@ paths:
         name: sort
         type: string
       - default: all
-        description: 'Market types: all, perp_stable, perp_coin'
+        description: 'Market types: all, spot, perpetuals, perp_stable, perp_coin'
         in: query
         name: marketTypes
         type: string

@@ -15,7 +15,7 @@ type OrderbookRequest struct {
 	IndicatorBaseParams
 
 	Depth         string `form:"depth"` // optional: quote, full, or one or two of 1,2,5,10,20 (e.g. 0,5 or 1,5); validated in Validate
-	MarketTypes   string `form:"marketTypes" validate:"omitempty,oneof=all perp_stable perp_coin"`
+	MarketTypes   string `form:"marketTypes" validate:"omitempty,oneof=all spot perpetuals"`
 	AdvanceFilter string `form:"advanceFilter" validate:"omitempty,oneof=none normalize"`
 
 	CatalogType string

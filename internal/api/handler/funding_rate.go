@@ -34,7 +34,7 @@ func NewFundingRateHandler(svc *service.FundingRateService) *FundingRateHandler 
 // @Param        endTime          query     string  false  "End time (unix timestamp). Default: current time."
 // @Param        sort             query     string  false  "asc = ascending (oldest first), desc = descending (newest first)"  default(asc)
 // @Param        aggregationType  query     string  false  "Aggregation: sum or average"  default(sum)
-// @Param        marketTypes      query     string  false  "Market types: all, perp_stable, perp_coin"  default(all)
+// @Param        marketTypes      query     string  false  "Market types: all, perp_stable, perp_coin (perp only)"  default(all)
 // @Param        advanceFilter    query     string  false  "none = raw values; normalize = scale series to 0–100 range"  default(none)
 // @Success      200  {object}  response.FundingRateResponse
 // @Failure      400  {object}  response.ErrorResponse

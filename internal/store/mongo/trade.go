@@ -20,15 +20,17 @@ type TradeDBRow struct {
 }
 
 // GetTradeData runs aggregation for trade collection (klines OHLC).
+// DB uses ts $lt endExclusive (current bucket start) so only completed buckets are included.
 func (c *Client) GetTradeData(ctx context.Context, exchange, symbol, timeframe string, dbStartDate, startTime, endTime int64) ([]TradeDBRow, error) {
 	interval := int64(constants.Intervals[timeframe])
-	if interval == 0 {
+	if interval <= 0 {
 		interval = 60
 	}
+	endExclusive := endTime + interval
 	match := bson.M{
 		"metaData.exchange": exchange,
 		"metaData.symbol":   symbol,
-		"ts":                TsRangeFromUnix(dbStartDate, startTime, endTime, interval, 60),
+		"ts":                bson.M{"$gte": time.Unix(dbStartDate, 0).UTC(), "$lt": time.Unix(endExclusive, 0).UTC()},
 	}
 	bin, ok := constants.BinSize[timeframe]
 	if !ok {
@@ -52,14 +54,7 @@ func (c *Client) GetTradeData(ctx context.Context, exchange, symbol, timeframe s
 		{{Key: "$group", Value: groupStage}},
 		{{Key: "$sort", Value: bson.M{"_id": 1}}},
 	}
-	lastItemPipeline := mongo.Pipeline{
-		{{Key: "$sort", Value: bson.M{"ts": -1}}},
-		{{Key: "$limit", Value: 1}},
-	}
-	facet := bson.M{
-		"data":      dataPipeline,
-		"last_item": lastItemPipeline,
-	}
+	facet := bson.M{"data": dataPipeline}
 	coll := c.DB(constants.DBAnalytics).Collection(constants.CollectionTrade)
 	cur, err := coll.Aggregate(ctx, mongo.Pipeline{
 		{{Key: "$match", Value: match}},

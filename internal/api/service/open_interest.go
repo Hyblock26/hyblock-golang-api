@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"sync"
 
 	"bitbucket.org/hyblock/go-api/internal/data"
 	"bitbucket.org/hyblock/go-api/internal/store/mongo"
@@ -22,39 +21,25 @@ func NewOpenInterestService(m *mongo.Client, r *redisstore.Client) *OpenInterest
 
 // Get returns merged and aggregated OHLC open interest rows.
 func (s *OpenInterestService) Get(ctx context.Context, params IndicatorQueryParams) ([]data.OpenInterestRow, error) {
-	merged := make([][]data.OpenInterestRow, len(params.Exchanges))
-	var wg sync.WaitGroup
-	errCh := make(chan error, len(params.Exchanges))
-	for i, exchange := range params.Exchanges {
-		wg.Add(1)
-		go func(idx int, exch string) {
-			defer wg.Done()
-			symbol := constants.GetSymbol(exch, params.Coin)
-			redisRows, err := s.redis.GetOpenInterestData(ctx, exch, symbol, params.Timeframe, params.StartTime, params.EndTime)
-			if err != nil {
-				errCh <- err
-				return
-			}
-			redisData := oiRedisToRows(redisRows)
-			dbStart := data.FindFirstMissingDateOpenInterest(redisData, params.StartTime, params.EndTime, params.Interval)
-			var dbData []data.OpenInterestRow
-			if dbStart != nil {
-				dbRaw, err := s.mongo.GetOpenInterestData(ctx, exch, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime)
-				if err != nil {
-					errCh <- err
-					return
-				}
-				dbData = oiDBToRows(dbRaw)
-			}
-			merged[idx] = data.MergeOpenInterest(redisData, dbData)
-		}(i, exchange)
-	}
-	wg.Wait()
-	close(errCh)
-	for err := range errCh {
+	merged, err := FetchPerExchange(ctx, params.Exchanges, params.Coin, func(ctx context.Context, _ int, exchange, symbol string) ([]data.OpenInterestRow, error) {
+		redisRows, err := s.redis.GetOpenInterestData(ctx, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
 		if err != nil {
 			return nil, err
 		}
+		redisData := oiRedisToRows(redisRows)
+		dbStart := data.FindFirstMissingDateOpenInterest(redisData, params.StartTime, params.EndTime, params.Interval)
+		var dbData []data.OpenInterestRow
+		if dbStart != nil {
+			dbRaw, err := s.mongo.GetOpenInterestData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime)
+			if err != nil {
+				return nil, err
+			}
+			dbData = oiDBToRows(dbRaw)
+		}
+		return data.MergeOpenInterest(redisData, dbData), nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	agg := data.AggregateOpenInterest(merged, params.StartTime, params.EndTime, params.Interval)
 	if len(agg) > params.Limit {

@@ -32,7 +32,7 @@ func NewParticipationRatioHandler(svc *service.TOCService) *ParticipationRatioHa
 // @Param        startTime     query  string  false  "Start time (unix timestamp). Default: derived from endTime and limit."
 // @Param        endTime       query  string  false  "End time (unix timestamp). Default: current time."
 // @Param        sort          query  string  false  "asc = ascending (oldest first), desc = descending (newest first)"  default(asc)
-// @Param        marketTypes   query  string  false  "Market types: all, perp_stable, perp_coin"  default(all)
+// @Param        marketTypes   query  string  false  "Market types: all, perp_stable, perp_coin (perp only)"  default(all)
 // @Param        advanceFilter query  string  false  "none = raw values; normalize = scale series to 0–100 range"  default(none)
 // @Success      200  {object}  response.ParticipationRatioResponse
 // @Failure      400  {object}  response.ErrorResponse
@@ -45,7 +45,7 @@ func (h *ParticipationRatioHandler) ServeHTTP(w http.ResponseWriter, r *http.Req
 		return
 	}
 	raw := pipeline.Request(r.Context())
-	req, ok := raw.(*validator.OrderflowNoBucketRequest)
+	req, ok := raw.(*validator.OrderflowTOCPRRequest)
 	if !ok || req == nil {
 		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return

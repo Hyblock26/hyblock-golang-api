@@ -69,5 +69,36 @@ var nowUnix = func() int64 {
 
 // roundDownTimestamp rounds ts down to the previous multiple of interval.
 func roundDownTimestamp(ts, interval int64) int64 {
-	return ts - (ts % interval)
+	return (ts - (ts % interval))
+}
+
+// RoundDownTime rounds t down to the start of its bucket (intervalSec seconds).
+func RoundDownTime(t time.Time, intervalSec int64) time.Time {
+	if intervalSec <= 0 {
+		intervalSec = 60
+	}
+	sec := t.Unix()
+	return time.Unix(roundDownTimestamp(sec, intervalSec), 0).UTC()
+}
+
+// LastCompletedBucketEnd returns the start of the last completed bucket before "now".
+// currentTs is the start of the current (possibly incomplete) bucket; last completed is currentTs - interval.
+func LastCompletedBucketEnd(currentTs, interval int64) int64 {
+	if interval <= 0 {
+		interval = 60
+	}
+	return currentTs - interval
+}
+
+// LastCompletedEndTime returns the start of the last completed bucket as time.Time.
+func LastCompletedEndTime(now time.Time, intervalSec int64) time.Time {
+	return time.Unix(LastCompletedBucketEnd(now.Unix(), intervalSec), 0).UTC()
+}
+
+// IntervalDuration returns interval seconds as time.Duration.
+func IntervalDuration(intervalSec int64) time.Duration {
+	if intervalSec <= 0 {
+		intervalSec = 60
+	}
+	return time.Duration(intervalSec) * time.Second
 }
