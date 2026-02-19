@@ -3,6 +3,7 @@ package validator
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"bitbucket.org/hyblock/go-api/internal/api/pipeline"
 	"bitbucket.org/hyblock/go-api/internal/api/service"
@@ -114,13 +115,14 @@ func (req *VolumeDeltaRequest) Transform() error {
 	if advanceFilter == "" {
 		advanceFilter = AdvanceFilterNone
 	}
-	originalOpenTime := params.StartTime
+	originalOpenTime := params.StartTime.Unix()
 	if advanceFilter != AdvanceFilterNone {
-		sec := constants.AnchorSeconds[advanceFilter]
+		sec, _ := constants.AnchorSeconds(advanceFilter)
 		if sec == 0 {
 			sec = 3600
 		}
-		params.StartTime = params.StartTime - (params.StartTime % sec)
+		u := params.StartTime.Unix()
+		params.StartTime = time.Unix(u-(u%sec), 0).UTC()
 	}
 	req.Result = VolumeDeltaResult{Params: params, AdvanceFilter: advanceFilter, OriginalOpenTime: originalOpenTime}
 	return nil
@@ -179,12 +181,13 @@ func (req *AnchoredCVDRequest) Transform() error {
 		return &pipeline.PipelineError{Status: status, Message: msg}
 	}
 	anchor := req.Anchor
-	originalOpenTime := params.StartTime
-	sec := constants.AnchorSeconds[anchor]
+	originalOpenTime := params.StartTime.Unix()
+	sec, _ := constants.AnchorSeconds(anchor)
 	if sec == 0 {
 		sec = 86400
 	}
-	params.StartTime = params.StartTime - (params.StartTime % sec)
+	u := params.StartTime.Unix()
+	params.StartTime = time.Unix(u-(u%sec), 0).UTC()
 	req.Result = AnchoredCVDResult{Params: params, Anchor: anchor, OriginalOpenTime: originalOpenTime}
 	return nil
 }
@@ -380,14 +383,16 @@ func (req *PreviousLevelRequest) Transform() error {
 		AdvanceFilter: req.AdvanceFilter,
 	}
 	// Force 1d interval so start/end span full days and Mongo (1d $dateTrunc) returns data.
-	const interval1d = 86400
-	params.Interval = interval1d
-	currentTs := roundDownTimestamp(nowUnix(), interval1d)
+	interval1d := 24 * time.Hour
+	currentTs := time.Now().UTC().Truncate(interval1d)
 	startPtr, endPtr, status, msg := parseTimeRange(req.StartTime, req.EndTime, interval1d, currentTs)
 	if status != 0 {
 		return &pipeline.PipelineError{Status: status, Message: msg}
 	}
-	params.StartTime, params.EndTime = resolveTimeRange(startPtr, endPtr, params.Limit, interval1d, currentTs)
+	st, et := resolveTimeRange(startPtr, endPtr, params.Limit, interval1d, currentTs)
+	params.StartTime = st.Unix()
+	params.EndTime = et.Unix()
+	params.Interval = int64(interval1d.Seconds())
 	req.Params = params
 	return nil
 }
@@ -407,16 +412,13 @@ func toOrderflowParamsFromVolumeRequest(coin, exchange, marketTypes string, limi
 		return p, status, msg
 	}
 	p.Buckets = buckets
-	interval := int64(constants.Intervals[p.Timeframe])
-	if interval == 0 {
-		interval = 60
-	}
-	p.Interval = interval
-	currentTs := roundDownTimestamp(nowUnix(), interval)
-	startPtr, endPtr, status, msg := parseTimeRange(startTimeStr, endTimeStr, interval, currentTs)
+	intervalDur := constants.IntervalDuration(p.Timeframe)
+	currentTs := time.Now().UTC().Truncate(intervalDur)
+	startPtr, endPtr, status, msg := parseTimeRange(startTimeStr, endTimeStr, intervalDur, currentTs)
 	if status != 0 {
 		return p, status, msg
 	}
-	p.StartTime, p.EndTime = resolveTimeRange(startPtr, endPtr, p.Limit, interval, currentTs)
+	p.StartTime, p.EndTime = resolveTimeRange(startPtr, endPtr, p.Limit, intervalDur, currentTs)
+	p.Interval = intervalDur
 	return p, 0, ""
 }

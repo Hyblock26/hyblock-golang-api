@@ -9,9 +9,10 @@ import (
 	"bitbucket.org/hyblock/go-api/pkg/constants"
 )
 
+// endTime is exclusive; use max = endTime*1000-1 so ZRangeByScore returns ts < endTime.
 func fetchOrderflow(ctx context.Context, c *Client, indicator, exchange, symbol, timeframe string, startTime, endTime int64) ([]string, error) {
 	key := GetRedisKey(indicator, exchange, symbol, timeframe)
-	min, max := startTime*1000, endTime*1000
+	min, max := startTime*1000, endTime*1000-1
 	return c.ZRangeByScore(ctx, key, min, max)
 }
 
@@ -45,10 +46,8 @@ func (c *Client) GetBotTrackerData(ctx context.Context, exchange, symbol, timefr
 			continue
 		}
 		row := data.BotTrackerRow{OpenDate: parseOpenDate(m)}
-		row.TotalBotTrade = ToFloat64(m["totalBotTrade"])
-		row.Buy = ToFloat64(m["buy"])
-		row.Sell = ToFloat64(m["sell"])
-		row.Delta = ToFloat64(m["delta"])
+		t, b, s, d := ToFloat64(m["totalBotTrade"]), ToFloat64(m["buy"]), ToFloat64(m["sell"]), ToFloat64(m["delta"])
+		row.TotalBotTrade, row.Buy, row.Sell, row.Delta = &t, &b, &s, &d
 		out = append(out, row)
 	}
 	return out, nil
@@ -67,10 +66,8 @@ func (c *Client) GetTOCData(ctx context.Context, exchange, symbol, timeframe str
 			continue
 		}
 		row := data.TOCRow{OpenDate: parseOpenDate(m)}
-		row.TransferOfContracts = ToFloat64(m["transferOfContracts"])
-		row.ParticipationRatio = ToFloat64(m["participationRatio"])
-		row.OIDelta = ToFloat64(m["oiDelta"])
-		row.Volume = ToFloat64(m["volume"])
+		toc, pr, oi, vol := ToFloat64(m["transferOfContracts"]), ToFloat64(m["participationRatio"]), ToFloat64(m["oiDelta"]), ToFloat64(m["volume"])
+		row.TransferOfContracts, row.ParticipationRatio, row.OIDelta, row.Volume = &toc, &pr, &oi, &vol
 		out = append(out, row)
 	}
 	return out, nil
@@ -96,7 +93,7 @@ func formatLimitMarketOrderData(raw []string, buckets []string) ([]data.LimitMar
 		if json.Unmarshal([]byte(s), &m) != nil {
 			continue
 		}
-		row := data.LimitMarketOrderRow{OpenDate: parseOpenDate(m)}
+		var buySize, sellSize, buyM, sellM, buyL, sellL, buyLSize, sellLSize float64
 		for _, key := range buckets {
 			val, ok := m[key]
 			if !ok {
@@ -112,15 +109,21 @@ func formatLimitMarketOrderData(raw []string, buckets []string) ([]data.LimitMar
 				}
 			}
 			if len(d) >= 8 {
-				row.BuySizeUSD += ToFloat64(d[0])
-				row.SellSizeUSD += ToFloat64(d[1])
-				row.BuyMarketCount += ToFloat64(d[2])
-				row.SellMarketCount += ToFloat64(d[3])
-				row.BuyLimitCount += ToFloat64(d[4])
-				row.SellLimitCount += ToFloat64(d[5])
-				row.BuyLimitSizeUSD += ToFloat64(d[6])
-				row.SellLimitSizeUSD += ToFloat64(d[7])
+				buySize += ToFloat64(d[0])
+				sellSize += ToFloat64(d[1])
+				buyM += ToFloat64(d[2])
+				sellM += ToFloat64(d[3])
+				buyL += ToFloat64(d[4])
+				sellL += ToFloat64(d[5])
+				buyLSize += ToFloat64(d[6])
+				sellLSize += ToFloat64(d[7])
 			}
+		}
+		row := data.LimitMarketOrderRow{OpenDate: parseOpenDate(m),
+			BuySizeUSD: &buySize, SellSizeUSD: &sellSize,
+			BuyMarketCount: &buyM, SellMarketCount: &sellM,
+			BuyLimitCount: &buyL, SellLimitCount: &sellL,
+			BuyLimitSizeUSD: &buyLSize, SellLimitSizeUSD: &sellLSize,
 		}
 		out = append(out, row)
 	}
@@ -140,12 +143,8 @@ func (c *Client) GetSlippageData(ctx context.Context, exchange, symbol, timefram
 			continue
 		}
 		row := data.SlippageRow{OpenDate: parseOpenDate(m)}
-		row.High = ToFloat64(m["high"])
-		row.Total = ToFloat64(m["total"])
-		row.SellHigh = ToFloat64(m["sellhigh"])
-		row.SellTotal = ToFloat64(m["selltotal"])
-		row.BuyHigh = ToFloat64(m["buyhigh"])
-		row.BuyTotal = ToFloat64(m["buytotal"])
+		h, tot, sh, st, bh, bt := ToFloat64(m["high"]), ToFloat64(m["total"]), ToFloat64(m["sellhigh"]), ToFloat64(m["selltotal"]), ToFloat64(m["buyhigh"]), ToFloat64(m["buytotal"])
+		row.High, row.Total, row.SellHigh, row.SellTotal, row.BuyHigh, row.BuyTotal = &h, &tot, &sh, &st, &bh, &bt
 		out = append(out, row)
 	}
 	return out, nil

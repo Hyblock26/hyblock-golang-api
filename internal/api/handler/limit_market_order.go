@@ -118,35 +118,39 @@ func writeLimitMarketOrderResponse(w http.ResponseWriter, _ []string, exchanges 
 }
 
 func lmoMarketOrderCount(row data.LimitMarketOrderRow) response.LimitMarketOrderRow {
-	buy, sell := row.BuyMarketCount, row.SellMarketCount
+	buy := data.Float64Val(row.BuyMarketCount)
+	sell := data.Float64Val(row.SellMarketCount)
 	total := buy + sell
 	delta := buy - sell
-	return response.LimitMarketOrderRow{OpenDate: int(row.OpenDate), Buy: buy, Sell: sell, Total: total, Delta: delta}
+	return response.LimitMarketOrderRow{OpenDate: int(row.OpenDate), Buy: &buy, Sell: &sell, Total: &total, Delta: &delta}
 }
 
 func lmoMarketOrderAverageSize(row data.LimitMarketOrderRow) response.LimitMarketOrderRow {
-	buyAvg := safeDiv(row.BuySizeUSD, row.BuyMarketCount)
-	sellAvg := safeDiv(row.SellSizeUSD, row.SellMarketCount)
-	totalCount := row.BuyMarketCount + row.SellMarketCount
-	totalAvg := safeDiv(row.BuySizeUSD+row.SellSizeUSD, totalCount)
-	deltaAvg := safeDiv(row.BuySizeUSD-row.SellSizeUSD, totalCount)
-	return response.LimitMarketOrderRow{OpenDate: int(row.OpenDate), Buy: buyAvg, Sell: sellAvg, Total: totalAvg, Delta: deltaAvg}
+	bs, bm, ss, sm := data.Float64Val(row.BuySizeUSD), data.Float64Val(row.BuyMarketCount), data.Float64Val(row.SellSizeUSD), data.Float64Val(row.SellMarketCount)
+	buyAvg := safeDiv(bs, bm)
+	sellAvg := safeDiv(ss, sm)
+	totalCount := bm + sm
+	totalAvg := safeDiv(bs+ss, totalCount)
+	deltaAvg := safeDiv(bs-ss, totalCount)
+	return response.LimitMarketOrderRow{OpenDate: int(row.OpenDate), Buy: &buyAvg, Sell: &sellAvg, Total: &totalAvg, Delta: &deltaAvg}
 }
 
 func lmoLimitOrderCount(row data.LimitMarketOrderRow) response.LimitMarketOrderRow {
-	buy, sell := row.BuyLimitCount, row.SellLimitCount
+	buy := data.Float64Val(row.BuyLimitCount)
+	sell := data.Float64Val(row.SellLimitCount)
 	total := buy + sell
 	delta := buy - sell
-	return response.LimitMarketOrderRow{OpenDate: int(row.OpenDate), Buy: buy, Sell: sell, Total: total, Delta: delta}
+	return response.LimitMarketOrderRow{OpenDate: int(row.OpenDate), Buy: &buy, Sell: &sell, Total: &total, Delta: &delta}
 }
 
 func lmoLimitOrderAverageSize(row data.LimitMarketOrderRow) response.LimitMarketOrderRow {
-	buyAvg := safeDiv(row.BuyLimitSizeUSD, row.BuyLimitCount)
-	sellAvg := safeDiv(row.SellLimitSizeUSD, row.SellLimitCount)
-	totalCount := row.BuyLimitCount + row.SellLimitCount
-	totalAvg := safeDiv(row.BuyLimitSizeUSD+row.SellLimitSizeUSD, totalCount)
-	deltaAvg := safeDiv(row.BuyLimitSizeUSD-row.SellLimitSizeUSD, totalCount)
-	return response.LimitMarketOrderRow{OpenDate: int(row.OpenDate), Buy: buyAvg, Sell: sellAvg, Total: totalAvg, Delta: deltaAvg}
+	bls, bl, sls, sl := data.Float64Val(row.BuyLimitSizeUSD), data.Float64Val(row.BuyLimitCount), data.Float64Val(row.SellLimitSizeUSD), data.Float64Val(row.SellLimitCount)
+	buyAvg := safeDiv(bls, bl)
+	sellAvg := safeDiv(sls, sl)
+	totalCount := bl + sl
+	totalAvg := safeDiv(bls+sls, totalCount)
+	deltaAvg := safeDiv(bls-sls, totalCount)
+	return response.LimitMarketOrderRow{OpenDate: int(row.OpenDate), Buy: &buyAvg, Sell: &sellAvg, Total: &totalAvg, Delta: &deltaAvg}
 }
 
 func safeDiv(num, den float64) float64 {
@@ -157,8 +161,8 @@ func safeDiv(num, den float64) float64 {
 }
 
 func writeBuySellTradeCountRatioResponse(w http.ResponseWriter, _ []string, exchanges []string, dataRows []data.LimitMarketOrderRow) {
-	marketRatio := ratio(dataRows, func(r data.LimitMarketOrderRow) (float64, float64) { return r.BuyMarketCount, r.SellMarketCount })
-	limitRatio := ratio(dataRows, func(r data.LimitMarketOrderRow) (float64, float64) { return r.BuyLimitCount, r.SellLimitCount })
+	marketRatio := ratio(dataRows, func(r data.LimitMarketOrderRow) (float64, float64) { return data.Float64Val(r.BuyMarketCount), data.Float64Val(r.SellMarketCount) })
+	limitRatio := ratio(dataRows, func(r data.LimitMarketOrderRow) (float64, float64) { return data.Float64Val(r.BuyLimitCount), data.Float64Val(r.SellLimitCount) })
 	rows := make([]response.BuySellTradeCountRatioRow, len(dataRows))
 	for i := range dataRows {
 		rows[i] = response.BuySellTradeCountRatioRow{
@@ -175,7 +179,7 @@ func writeBuySellTradeCountRatioResponse(w http.ResponseWriter, _ []string, exch
 }
 
 func writeLimitOrderCountRatioResponse(w http.ResponseWriter, _ []string, exchanges []string, dataRows []data.LimitMarketOrderRow) {
-	ratios := ratio(dataRows, func(r data.LimitMarketOrderRow) (float64, float64) { return r.BuyLimitCount, r.SellLimitCount })
+	ratios := ratio(dataRows, func(r data.LimitMarketOrderRow) (float64, float64) { return data.Float64Val(r.BuyLimitCount), data.Float64Val(r.SellLimitCount) })
 	rows := make([]response.LimitOrderCountRatioRow, len(dataRows))
 	for i := range dataRows {
 		rows[i] = response.LimitOrderCountRatioRow{OpenDate: int(dataRows[i].OpenDate), LimitOrderCountRatio: ratios[i]}
@@ -189,7 +193,7 @@ func writeLimitOrderCountRatioResponse(w http.ResponseWriter, _ []string, exchan
 }
 
 func writeMarketOrderCountRatioResponse(w http.ResponseWriter, _ []string, exchanges []string, dataRows []data.LimitMarketOrderRow) {
-	ratios := ratio(dataRows, func(r data.LimitMarketOrderRow) (float64, float64) { return r.BuyMarketCount, r.SellMarketCount })
+	ratios := ratio(dataRows, func(r data.LimitMarketOrderRow) (float64, float64) { return data.Float64Val(r.BuyMarketCount), data.Float64Val(r.SellMarketCount) })
 	rows := make([]response.MarketOrderCountRatioRow, len(dataRows))
 	for i := range dataRows {
 		rows[i] = response.MarketOrderCountRatioRow{OpenDate: int(dataRows[i].OpenDate), MarketOrderCountRatio: ratios[i]}

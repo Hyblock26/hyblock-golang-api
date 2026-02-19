@@ -64,11 +64,11 @@ func twoPointerPremium(ex1, ex2 []data.TradeRow, mode string) []data.TradeRow {
 	for i < len(ex1) && j < len(ex2) {
 		t1, t2 := ex1[i].OpenDate, ex2[j].OpenDate
 		if t1 == t2 {
-			row := data.TradeRow{OpenDate: t1}
-			row.Open = premium(ex1[i].Open, ex2[j].Open, mode)
-			row.High = premium(ex1[i].High, ex2[j].High, mode)
-			row.Low = premium(ex1[i].Low, ex2[j].Low, mode)
-			row.Close = premium(ex1[i].Close, ex2[j].Close, mode)
+			o := premium(data.Float64Val(ex1[i].Open), data.Float64Val(ex2[j].Open), mode)
+			h := premium(data.Float64Val(ex1[i].High), data.Float64Val(ex2[j].High), mode)
+			l := premium(data.Float64Val(ex1[i].Low), data.Float64Val(ex2[j].Low), mode)
+			c := premium(data.Float64Val(ex1[i].Close), data.Float64Val(ex2[j].Close), mode)
+			row := data.TradeRow{OpenDate: t1, Open: &o, High: &h, Low: &l, Close: &c}
 			out = append(out, row)
 			i++
 			j++

@@ -1,12 +1,12 @@
 package data
 
-// OpenInterestRow is one row for open interest (OHLC).
+// OpenInterestRow is one row for open interest (OHLC). Nil pointer = missing.
 type OpenInterestRow struct {
 	OpenDate int64
-	Open     float64
-	High     float64
-	Low      float64
-	Close    float64
+	Open     *float64
+	High     *float64
+	Low      *float64
+	Close    *float64
 }
 
 // FindFirstMissingDateOpenInterest returns first timestamp in [startTime, endTime] not covered by rows.
@@ -19,11 +19,26 @@ func MergeOpenInterest(redisData, dbData []OpenInterestRow) []OpenInterestRow {
 	return MergeByOpenDate(redisData, dbData, func(r OpenInterestRow) int64 { return r.OpenDate })
 }
 
+// FillMissingOpenInterestCandles returns one row per candle in [startTime, endTime); missing candles get nil for numeric fields.
+func FillMissingOpenInterestCandles(merged []OpenInterestRow, startTime, endTime, interval int64) []OpenInterestRow {
+	var out []OpenInterestRow
+	idx := 0
+	for t := startTime; t < endTime; t += interval {
+		if idx < len(merged) && merged[idx].OpenDate == t {
+			out = append(out, merged[idx])
+			idx++
+			continue
+		}
+		out = append(out, OpenInterestRow{OpenDate: t, Open: nil, High: nil, Low: nil, Close: nil})
+	}
+	return out
+}
+
 // AggregateOpenInterest aggregates multiple exchange datasets by openDate.
 func AggregateOpenInterest(datasets [][]OpenInterestRow, startTime, endTime, interval int64) []OpenInterestRow {
 	pointers := make([]int, len(datasets))
 	var result []OpenInterestRow
-	for t := startTime; t <= endTime; t += interval {
+	for t := startTime; t < endTime; t += interval {
 		var open, high, low, close float64
 		matched := false
 		for i, data := range datasets {
@@ -33,16 +48,17 @@ func AggregateOpenInterest(datasets [][]OpenInterestRow, startTime, endTime, int
 			}
 			if p < len(data) && data[p].OpenDate == t {
 				matched = true
-				open += data[p].Open
-				high += data[p].High
-				low += data[p].Low
-				close += data[p].Close
+				open += Float64Val(data[p].Open)
+				high += Float64Val(data[p].High)
+				low += Float64Val(data[p].Low)
+				close += Float64Val(data[p].Close)
 				p++
 			}
 			pointers[i] = p
 		}
 		if matched {
-			result = append(result, OpenInterestRow{OpenDate: t, Open: open, High: high, Low: low, Close: close})
+			o, h, l, c := open, high, low, close
+			result = append(result, OpenInterestRow{OpenDate: t, Open: &o, High: &h, Low: &l, Close: &c})
 		}
 	}
 	return result
@@ -58,7 +74,7 @@ type OpenInterestDeltaRow struct {
 func ToOpenInterestDelta(rows []OpenInterestRow) []OpenInterestDeltaRow {
 	out := make([]OpenInterestDeltaRow, len(rows))
 	for i, r := range rows {
-		out[i] = OpenInterestDeltaRow{OpenDate: r.OpenDate, OpenInterestDelta: r.Close - r.Open}
+		out[i] = OpenInterestDeltaRow{OpenDate: r.OpenDate, OpenInterestDelta: Float64Val(r.Close) - Float64Val(r.Open)}
 	}
 	return out
 }
@@ -69,12 +85,13 @@ func AccumulateAnchorOIDelta(rows []OpenInterestRow, periodSeconds int64) []Open
 	var lastAnchor int64 = -1
 	var cumulative float64
 	for _, r := range rows {
+		closeVal, openVal := Float64Val(r.Close), Float64Val(r.Open)
 		anchorTime := r.OpenDate - (r.OpenDate % periodSeconds)
 		if lastAnchor < 0 || (r.OpenDate-lastAnchor) >= periodSeconds {
-			cumulative = r.Close - r.Open
+			cumulative = closeVal - openVal
 			lastAnchor = anchorTime
 		} else {
-			cumulative += r.Close - r.Open
+			cumulative += closeVal - openVal
 		}
 		out = append(out, OpenInterestDeltaRow{OpenDate: r.OpenDate, OpenInterestDelta: cumulative})
 	}

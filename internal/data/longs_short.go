@@ -1,11 +1,11 @@
 package data
 
-// TopTraderRow is one row for top trader (longPct, shortPct, lsRatio).
+// TopTraderRow is one row for top trader (longPct, shortPct, lsRatio). Nil pointer = missing.
 type TopTraderRow struct {
 	OpenDate int64
-	LongPct  float64
-	ShortPct float64
-	LsRatio  float64
+	LongPct  *float64
+	ShortPct *float64
+	LsRatio  *float64
 }
 
 // FindFirstMissingDateTopTrader returns first timestamp in [startTime, endTime] not covered by rows.
@@ -18,11 +18,26 @@ func MergeTopTrader(redisData, dbData []TopTraderRow) []TopTraderRow {
 	return MergeByOpenDate(redisData, dbData, func(r TopTraderRow) int64 { return r.OpenDate })
 }
 
-// NetLongShortRow is one row for net long short (netLongs, netShorts).
+// FillMissingTopTraderCandles returns one row per candle in [startTime, endTime); missing candles get nil for numeric fields.
+func FillMissingTopTraderCandles(merged []TopTraderRow, startTime, endTime, interval int64) []TopTraderRow {
+	var out []TopTraderRow
+	idx := 0
+	for t := startTime; t < endTime; t += interval {
+		if idx < len(merged) && merged[idx].OpenDate == t {
+			out = append(out, merged[idx])
+			idx++
+			continue
+		}
+		out = append(out, TopTraderRow{OpenDate: t, LongPct: nil, ShortPct: nil, LsRatio: nil})
+	}
+	return out
+}
+
+// NetLongShortRow is one row for net long short (netLongs, netShorts). Nil pointer = missing.
 type NetLongShortRow struct {
 	OpenDate  int64
-	NetLongs  float64
-	NetShorts float64
+	NetLongs  *float64
+	NetShorts *float64
 }
 
 // FindFirstMissingDateNetLongShort returns first timestamp in [startTime, endTime] not covered by rows.
@@ -35,11 +50,26 @@ func MergeNetLongShort(redisData, dbData []NetLongShortRow) []NetLongShortRow {
 	return MergeByOpenDate(redisData, dbData, func(r NetLongShortRow) int64 { return r.OpenDate })
 }
 
+// FillMissingNetLongShortCandles returns one row per candle in [startTime, endTime); missing candles get nil for numeric fields.
+func FillMissingNetLongShortCandles(merged []NetLongShortRow, startTime, endTime, interval int64) []NetLongShortRow {
+	var out []NetLongShortRow
+	idx := 0
+	for t := startTime; t < endTime; t += interval {
+		if idx < len(merged) && merged[idx].OpenDate == t {
+			out = append(out, merged[idx])
+			idx++
+			continue
+		}
+		out = append(out, NetLongShortRow{OpenDate: t, NetLongs: nil, NetShorts: nil})
+	}
+	return out
+}
+
 // AggregateNetLongShort sums netLongs, netShorts across exchanges per timestamp.
 func AggregateNetLongShort(datasets [][]NetLongShortRow, startTime, endTime, interval int64) []NetLongShortRow {
 	pointers := make([]int, len(datasets))
 	var result []NetLongShortRow
-	for t := startTime; t <= endTime; t += interval {
+	for t := startTime; t < endTime; t += interval {
 		var netLongs, netShorts float64
 		matched := false
 		for i, data := range datasets {
@@ -49,24 +79,25 @@ func AggregateNetLongShort(datasets [][]NetLongShortRow, startTime, endTime, int
 			}
 			if p < len(data) && data[p].OpenDate == t {
 				matched = true
-				netLongs += data[p].NetLongs
-				netShorts += data[p].NetShorts
+				netLongs += Float64Val(data[p].NetLongs)
+				netShorts += Float64Val(data[p].NetShorts)
 				p++
 			}
 			pointers[i] = p
 		}
 		if matched {
-			result = append(result, NetLongShortRow{OpenDate: t, NetLongs: netLongs, NetShorts: netShorts})
+			nl, ns := netLongs, netShorts
+			result = append(result, NetLongShortRow{OpenDate: t, NetLongs: &nl, NetShorts: &ns})
 		}
 	}
 	return result
 }
 
-// TrueRetailRow is one row for true retail (longPct, shortPct).
+// TrueRetailRow is one row for true retail (longPct, shortPct). Nil pointer = missing.
 type TrueRetailRow struct {
 	OpenDate int64
-	LongPct  float64
-	ShortPct float64
+	LongPct  *float64
+	ShortPct *float64
 }
 
 // FindFirstMissingDateTrueRetail returns first timestamp in [startTime, endTime] not covered by rows.
@@ -79,10 +110,25 @@ func MergeTrueRetail(redisData, dbData []TrueRetailRow) []TrueRetailRow {
 	return MergeByOpenDate(redisData, dbData, func(r TrueRetailRow) int64 { return r.OpenDate })
 }
 
-// WhaleRetailRow is one row for whale retail (whaleRetailDelta / rwValue).
+// FillMissingTrueRetailCandles returns one row per candle in [startTime, endTime); missing candles get nil for numeric fields.
+func FillMissingTrueRetailCandles(merged []TrueRetailRow, startTime, endTime, interval int64) []TrueRetailRow {
+	var out []TrueRetailRow
+	idx := 0
+	for t := startTime; t < endTime; t += interval {
+		if idx < len(merged) && merged[idx].OpenDate == t {
+			out = append(out, merged[idx])
+			idx++
+			continue
+		}
+		out = append(out, TrueRetailRow{OpenDate: t, LongPct: nil, ShortPct: nil})
+	}
+	return out
+}
+
+// WhaleRetailRow is one row for whale retail (whaleRetailDelta / rwValue). Nil pointer = missing.
 type WhaleRetailRow struct {
 	OpenDate int64
-	RWValue  float64
+	RWValue  *float64
 }
 
 // FindFirstMissingDateWhaleRetail returns first timestamp in [startTime, endTime] not covered by rows.
@@ -93,4 +139,19 @@ func FindFirstMissingDateWhaleRetail(rows []WhaleRetailRow, startTime, endTime, 
 // MergeWhaleRetail merges redis and db rows by OpenDate.
 func MergeWhaleRetail(redisData, dbData []WhaleRetailRow) []WhaleRetailRow {
 	return MergeByOpenDate(redisData, dbData, func(r WhaleRetailRow) int64 { return r.OpenDate })
+}
+
+// FillMissingWhaleRetailCandles returns one row per candle in [startTime, endTime); missing candles get nil for numeric fields.
+func FillMissingWhaleRetailCandles(merged []WhaleRetailRow, startTime, endTime, interval int64) []WhaleRetailRow {
+	var out []WhaleRetailRow
+	idx := 0
+	for t := startTime; t < endTime; t += interval {
+		if idx < len(merged) && merged[idx].OpenDate == t {
+			out = append(out, merged[idx])
+			idx++
+			continue
+		}
+		out = append(out, WhaleRetailRow{OpenDate: t, RWValue: nil})
+	}
+	return out
 }

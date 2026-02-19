@@ -50,7 +50,8 @@ func (s *KlinesService) Get(ctx context.Context, params KlinesParams) ([]data.Tr
 		}
 		dbData = tradeDBToRows(dbRaw)
 	}
-	merged := data.MergeTrade(redisData, dbData)
+	m := data.MergeTrade(redisData, dbData)
+	merged := data.FillMissingTradeCandles(m, params.StartTime, params.EndTime, params.Interval)
 	merged = ApplyLimitAndSort(merged, params.Sort, params.Limit)
 	if params.AdvanceFilter == constants.AdvanceFilterNormalize && len(merged) > 0 {
 		merged = normalizeKlines(merged)
@@ -63,63 +64,70 @@ func normalizeKlines(rows []data.TradeRow) []data.TradeRow {
 	if len(rows) == 0 {
 		return rows
 	}
-	minO, maxO := rows[0].Open, rows[0].Open
-	minH, maxH := rows[0].High, rows[0].High
-	minL, maxL := rows[0].Low, rows[0].Low
-	minC, maxC := rows[0].Close, rows[0].Close
+	minO := data.Float64Val(rows[0].Open)
+	maxO := minO
+	minH := data.Float64Val(rows[0].High)
+	maxH := minH
+	minL := data.Float64Val(rows[0].Low)
+	maxL := minL
+	minC := data.Float64Val(rows[0].Close)
+	maxC := minC
 	for _, r := range rows[1:] {
-		if r.Open < minO {
-			minO = r.Open
+		o, h, l, c := data.Float64Val(r.Open), data.Float64Val(r.High), data.Float64Val(r.Low), data.Float64Val(r.Close)
+		if o < minO {
+			minO = o
 		}
-		if r.Open > maxO {
-			maxO = r.Open
+		if o > maxO {
+			maxO = o
 		}
-		if r.High < minH {
-			minH = r.High
+		if h < minH {
+			minH = h
 		}
-		if r.High > maxH {
-			maxH = r.High
+		if h > maxH {
+			maxH = h
 		}
-		if r.Low < minL {
-			minL = r.Low
+		if l < minL {
+			minL = l
 		}
-		if r.Low > maxL {
-			maxL = r.Low
+		if l > maxL {
+			maxL = l
 		}
-		if r.Close < minC {
-			minC = r.Close
+		if c < minC {
+			minC = c
 		}
-		if r.Close > maxC {
-			maxC = r.Close
+		if c > maxC {
+			maxC = c
 		}
 	}
-	out := make([]data.TradeRow, len(rows))
 	spanO := maxO - minO
 	spanH := maxH - minH
 	spanL := maxL - minL
 	spanC := maxC - minC
+	out := make([]data.TradeRow, len(rows))
 	for i, r := range rows {
-		out[i] = data.TradeRow{OpenDate: r.OpenDate}
+		o, h, l, c := data.Float64Val(r.Open), data.Float64Val(r.High), data.Float64Val(r.Low), data.Float64Val(r.Close)
+		var vo, vh, vl, vc float64
 		if spanO != 0 {
-			out[i].Open = (r.Open - minO) / spanO * 100
+			vo = (o - minO) / spanO * 100
 		} else {
-			out[i].Open = r.Open
+			vo = o
 		}
 		if spanH != 0 {
-			out[i].High = (r.High - minH) / spanH * 100
+			vh = (h - minH) / spanH * 100
 		} else {
-			out[i].High = r.High
+			vh = h
 		}
 		if spanL != 0 {
-			out[i].Low = (r.Low - minL) / spanL * 100
+			vl = (l - minL) / spanL * 100
 		} else {
-			out[i].Low = r.Low
+			vl = l
 		}
 		if spanC != 0 {
-			out[i].Close = (r.Close - minC) / spanC * 100
+			vc = (c - minC) / spanC * 100
 		} else {
-			out[i].Close = r.Close
+			vc = c
 		}
+		out[i] = data.TradeRow{OpenDate: r.OpenDate, Open: &vo, High: &vh, Low: &vl, Close: &vc}
 	}
 	return out
 }
@@ -127,12 +135,13 @@ func normalizeKlines(rows []data.TradeRow) []data.TradeRow {
 func tradeDBToRows(rows []mongo.TradeDBRow) []data.TradeRow {
 	out := make([]data.TradeRow, len(rows))
 	for i, r := range rows {
+		o, h, l, c := r.Open, r.High, r.Low, r.Close
 		out[i] = data.TradeRow{
 			OpenDate: r.ID.Unix(),
-			Open:     r.Open,
-			High:     r.High,
-			Low:      r.Low,
-			Close:    r.Close,
+			Open:     &o,
+			High:     &h,
+			Low:      &l,
+			Close:    &c,
 		}
 	}
 	return out

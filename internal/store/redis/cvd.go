@@ -15,7 +15,7 @@ import (
 func (c *Client) GetCVDData(ctx context.Context, exchange, symbol, timeframe string, startTime, endTime int64, projectField constants.CVDField, buckets []string) ([]data.CVDRow, error) {
 	key := GetRedisKey(constants.IndicatorCVD, exchange, symbol, timeframe)
 	min := startTime * 1000
-	max := endTime * 1000
+	max := endTime*1000 - 1 // endTime exclusive
 	raw, err := c.ZRangeByScore(ctx, key, min, max)
 	if err != nil {
 		return nil, err
@@ -36,6 +36,7 @@ func formatCVDData(raw []string, projectField constants.CVDField, buckets []stri
 			continue
 		}
 		var row data.CVDRow
+		var buySum, sellSum float64
 		if id, ok := m["_id"]; ok {
 			switch v := id.(type) {
 			case string:
@@ -54,27 +55,29 @@ func formatCVDData(raw []string, projectField constants.CVDField, buckets []stri
 			case map[string]interface{}:
 				if needBuy {
 					if b, ok := v["buyVolume"]; ok {
-						row.BuyVolume += ToFloat64(b)
+						buySum += ToFloat64(b)
 					}
 				}
 				if needSell {
 					if b, ok := v["sellVolume"]; ok {
-						row.SellVolume += ToFloat64(b)
+						sellSum += ToFloat64(b)
 					}
 				}
 			case []interface{}:
 				if len(v) >= 2 {
 					if needBuy {
-						row.BuyVolume += ToFloat64(v[0])
+						buySum += ToFloat64(v[0])
 					}
 					if needSell {
-						row.SellVolume += ToFloat64(v[1])
+						sellSum += ToFloat64(v[1])
 					}
 				} else if len(v) >= 1 && needBuy {
-					row.BuyVolume += ToFloat64(v[0])
+					buySum += ToFloat64(v[0])
 				}
 			}
 		}
+		row.BuyVolume = &buySum
+		row.SellVolume = &sellSum
 		out = append(out, row)
 	}
 	return out, nil

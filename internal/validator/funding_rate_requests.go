@@ -5,6 +5,7 @@ package validator
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"bitbucket.org/hyblock/go-api/internal/api/pipeline"
 	"bitbucket.org/hyblock/go-api/internal/api/service"
@@ -70,16 +71,13 @@ func toFundingRateParams(coin, exchange, marketTypes string, limit int, timefram
 		return p, status, msg
 	}
 	p.Exchanges = exchanges
-	interval := int64(constants.Intervals[p.Timeframe])
-	if interval == 0 {
-		interval = 60
-	}
-	p.Interval = interval
-	currentTs := roundDownTimestamp(nowUnix(), interval)
-	startPtr, endPtr, status, msg := parseTimeRange(startTimeStr, endTimeStr, interval, currentTs)
+	intervalDur := constants.IntervalDuration(p.Timeframe)
+	currentTs := time.Now().UTC().Truncate(intervalDur)
+	startPtr, endPtr, status, msg := parseTimeRange(startTimeStr, endTimeStr, intervalDur, currentTs)
 	if status != 0 {
 		return p, status, msg
 	}
-	p.StartTime, p.EndTime = resolveTimeRange(startPtr, endPtr, p.Limit, interval, currentTs)
+	p.StartTime, p.EndTime = resolveTimeRange(startPtr, endPtr, p.Limit, intervalDur, currentTs)
+	p.Interval = intervalDur
 	return p, 0, ""
 }

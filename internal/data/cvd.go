@@ -2,11 +2,11 @@ package data
 
 import "bitbucket.org/hyblock/go-api/pkg/constants"
 
-// CVDRow is one row for CVD/orderflow (buyVolume, sellVolume; shared by all CVD indicators).
+// CVDRow is one row for CVD/orderflow (buyVolume, sellVolume; shared by all CVD indicators). Nil pointer = missing.
 type CVDRow struct {
 	OpenDate   int64
-	BuyVolume  float64
-	SellVolume float64
+	BuyVolume  *float64
+	SellVolume *float64
 }
 
 // FindFirstMissingDateCVD returns first timestamp not covered by data (same logic as FindFirstMissingDate).
@@ -19,6 +19,21 @@ func MergeCVD(redisData, dbData []CVDRow) []CVDRow {
 	return MergeByOpenDate(redisData, dbData, func(r CVDRow) int64 { return r.OpenDate })
 }
 
+// FillMissingCVDCandles returns one row per candle in [startTime, endTime); missing candles get nil for numeric fields.
+func FillMissingCVDCandles(merged []CVDRow, startTime, endTime, interval int64) []CVDRow {
+	var out []CVDRow
+	idx := 0
+	for t := startTime; t < endTime; t += interval {
+		if idx < len(merged) && merged[idx].OpenDate == t {
+			out = append(out, merged[idx])
+			idx++
+			continue
+		}
+		out = append(out, CVDRow{OpenDate: t, BuyVolume: nil, SellVolume: nil})
+	}
+	return out
+}
+
 // AggregateCVD sums the requested field(s) across exchanges per timestamp.
 // field: "buy" = sum BuyVolume only, "sell" = sum SellVolume only, "" = sum both.
 func AggregateCVD(datasets [][]CVDRow, startTime, endTime, interval int64, field constants.CVDField) []CVDRow {
@@ -26,7 +41,7 @@ func AggregateCVD(datasets [][]CVDRow, startTime, endTime, interval int64, field
 	var result []CVDRow
 	aggBuy := field != constants.CVDFieldSell
 	aggSell := field != constants.CVDFieldBuy
-	for t := startTime; t <= endTime; t += interval {
+	for t := startTime; t < endTime; t += interval {
 		var buySum, sellSum float64
 		matched := false
 		for i, data := range datasets {
@@ -37,17 +52,18 @@ func AggregateCVD(datasets [][]CVDRow, startTime, endTime, interval int64, field
 			if p < len(data) && data[p].OpenDate == t {
 				matched = true
 				if aggBuy {
-					buySum += data[p].BuyVolume
+					buySum += Float64Val(data[p].BuyVolume)
 				}
 				if aggSell {
-					sellSum += data[p].SellVolume
+					sellSum += Float64Val(data[p].SellVolume)
 				}
 				p++
 			}
 			pointers[i] = p
 		}
 		if matched {
-			result = append(result, CVDRow{OpenDate: t, BuyVolume: buySum, SellVolume: sellSum})
+			bu, su := buySum, sellSum
+			result = append(result, CVDRow{OpenDate: t, BuyVolume: &bu, SellVolume: &su})
 		}
 	}
 	return result
@@ -69,7 +85,7 @@ type VolumeRatioRow struct {
 func ToVolumeDelta(rows []CVDRow) []VolumeDeltaRow {
 	out := make([]VolumeDeltaRow, len(rows))
 	for i, r := range rows {
-		out[i] = VolumeDeltaRow{OpenDate: r.OpenDate, Delta: r.BuyVolume - r.SellVolume}
+		out[i] = VolumeDeltaRow{OpenDate: r.OpenDate, Delta: Float64Val(r.BuyVolume) - Float64Val(r.SellVolume)}
 	}
 	return out
 }
@@ -78,11 +94,12 @@ func ToVolumeDelta(rows []CVDRow) []VolumeDeltaRow {
 func ToVolumeRatio(rows []CVDRow) []VolumeRatioRow {
 	out := make([]VolumeRatioRow, len(rows))
 	for i, r := range rows {
-		total := r.BuyVolume + r.SellVolume
+		buy, sell := Float64Val(r.BuyVolume), Float64Val(r.SellVolume)
+		total := buy + sell
 		if total == 0 {
 			out[i] = VolumeRatioRow{OpenDate: r.OpenDate, VolumeRatio: 0}
 		} else {
-			out[i] = VolumeRatioRow{OpenDate: r.OpenDate, VolumeRatio: (r.BuyVolume - r.SellVolume) / total}
+			out[i] = VolumeRatioRow{OpenDate: r.OpenDate, VolumeRatio: (buy - sell) / total}
 		}
 	}
 	return out
@@ -98,12 +115,13 @@ func AccumulateAnchorCVD(rows []CVDRow, periodSeconds int64) []VolumeDeltaRow {
 	var lastAnchor int64 = -1
 	var cumulative float64
 	for _, r := range rows {
+		buy, sell := Float64Val(r.BuyVolume), Float64Val(r.SellVolume)
 		anchorTime := r.OpenDate - (r.OpenDate % periodSeconds)
 		if lastAnchor < 0 || (r.OpenDate-lastAnchor) >= periodSeconds {
-			cumulative = r.BuyVolume - r.SellVolume
+			cumulative = buy - sell
 			lastAnchor = anchorTime
 		} else {
-			cumulative += r.BuyVolume - r.SellVolume
+			cumulative += buy - sell
 		}
 		out = append(out, VolumeDeltaRow{OpenDate: r.OpenDate, Delta: cumulative})
 	}

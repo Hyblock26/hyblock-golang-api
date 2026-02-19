@@ -72,8 +72,7 @@ func (h *TopTraderPositionsHandler) ServeHTTP(w http.ResponseWriter, r *http.Req
 func writeTopTraderAccountsResponse(w http.ResponseWriter, exchanges []string, data []data.TopTraderRow) {
 	rows := make([]response.TopTraderRowLS, len(data))
 	for i, r := range data {
-		rows[i] = response.TopTraderRowLS{OpenDate: int(r.OpenDate), LongPct: r.LongPct, ShortPct: r.ShortPct}
-		rows[i].LsRatio = &data[i].LsRatio
+		rows[i] = response.TopTraderRowLS{OpenDate: int(r.OpenDate), LongPct: r.LongPct, ShortPct: r.ShortPct, LsRatio: r.LsRatio}
 	}
 	response.WriteJSON(w, http.StatusOK, response.TopTraderAccountsResponse{
 		Data: rows,
@@ -86,8 +85,7 @@ func writeTopTraderAccountsResponse(w http.ResponseWriter, exchanges []string, d
 func writeTopTraderPositionsResponse(w http.ResponseWriter, exchanges []string, data []data.TopTraderRow) {
 	rows := make([]response.TopTraderRowLS, len(data))
 	for i, r := range data {
-		rows[i] = response.TopTraderRowLS{OpenDate: int(r.OpenDate), LongPct: r.LongPct, ShortPct: r.ShortPct}
-		rows[i].LsRatio = &data[i].LsRatio
+		rows[i] = response.TopTraderRowLS{OpenDate: int(r.OpenDate), LongPct: r.LongPct, ShortPct: r.ShortPct, LsRatio: r.LsRatio}
 	}
 	response.WriteJSON(w, http.StatusOK, response.TopTraderPositionsResponse{
 		Data: rows,
@@ -127,7 +125,7 @@ func (h *AnchoredTopTraderAccountsHandler) ServeHTTP(w http.ResponseWriter, r *h
 	for i, r := range dataRows {
 		rows[i] = response.AnchoredTopTraderRowLS{OpenDate: int(r.OpenDate), CumulativeLongPct: r.LongPct, CumulativeShortPct: r.ShortPct}
 	}
-	response.WriteJSON(w, http.StatusOK, response.AnchoredTopTraderPositionsResponse{
+	response.WriteJSON(w, http.StatusOK, response.AnchoredTopTraderAccountsResponse{
 		Data: rows,
 		Metadata: struct {
 			Exchanges []string `json:"exchanges"`
@@ -165,7 +163,7 @@ func (h *AnchoredTopTraderPositionsHandler) ServeHTTP(w http.ResponseWriter, r *
 	for i, r := range dataRows {
 		rows[i] = response.AnchoredTopTraderRowLS{OpenDate: int(r.OpenDate), CumulativeLongPct: r.LongPct, CumulativeShortPct: r.ShortPct}
 	}
-	response.WriteJSON(w, http.StatusOK, response.AnchoredTopTraderAccountsResponse{
+	response.WriteJSON(w, http.StatusOK, response.AnchoredTopTraderPositionsResponse{
 		Data: rows,
 		Metadata: struct {
 			Exchanges []string `json:"exchanges"`
@@ -201,8 +199,7 @@ func (h *GlobalAccountsHandler) ServeHTTP(w http.ResponseWriter, r *http.Request
 	}
 	rows := make([]response.GlobalAccountsRowLS, len(dataRows))
 	for i, r := range dataRows {
-		rows[i] = response.GlobalAccountsRowLS{OpenDate: int(r.OpenDate), LongPct: r.LongPct, ShortPct: r.ShortPct}
-		rows[i].LsRatio = &dataRows[i].LsRatio
+		rows[i] = response.GlobalAccountsRowLS{OpenDate: int(r.OpenDate), LongPct: r.LongPct, ShortPct: r.ShortPct, LsRatio: r.LsRatio}
 	}
 	response.WriteJSON(w, http.StatusOK, response.GlobalAccountsResponseLS{
 		Data: rows,
@@ -316,7 +313,8 @@ func (h *NetLongShortDeltaHandler) ServeHTTP(w http.ResponseWriter, r *http.Requ
 	}
 	rows := make([]response.NetLongShortDeltaRowLS, len(dataRows))
 	for i, r := range dataRows {
-		rows[i] = response.NetLongShortDeltaRowLS{OpenDate: int(r.OpenDate), NetLongShortDelta: r.NetLongs - r.NetShorts}
+		delta := data.Float64Val(r.NetLongs) - data.Float64Val(r.NetShorts)
+		rows[i] = response.NetLongShortDeltaRowLS{OpenDate: int(r.OpenDate), NetLongShortDelta: delta}
 	}
 	response.WriteJSON(w, http.StatusOK, response.NetLongShortDeltaResponseLS{
 		Data: rows,
@@ -354,7 +352,8 @@ func (h *AnchoredCLSDHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 	}
 	rows := make([]response.AnchoredCLSDRowLS, len(dataRows))
 	for i, r := range dataRows {
-		rows[i] = response.AnchoredCLSDRowLS{OpenDate: int(r.OpenDate), CumulativeLongShortDelta: r.NetLongs - r.NetShorts}
+		delta := data.Float64Val(r.NetLongs) - data.Float64Val(r.NetShorts)
+		rows[i] = response.AnchoredCLSDRowLS{OpenDate: int(r.OpenDate), CumulativeLongShortDelta: delta}
 	}
 	response.WriteJSON(w, http.StatusOK, response.AnchoredCLSDResponseLS{
 		Data: rows,
@@ -547,7 +546,7 @@ func (h *WhalePositionDominanceHandler) ServeHTTP(w http.ResponseWriter, r *http
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
 		return
 	}
-	rows := mergeLongPctDiff(posRows, accRows, func(pos, acc data.TopTraderRow) float64 { return pos.LongPct - acc.LongPct })
+	rows := mergeLongPctDiff(posRows, accRows, func(pos, acc data.TopTraderRow) float64 { return data.Float64Val(pos.LongPct) - data.Float64Val(acc.LongPct) })
 	response.WriteJSON(w, http.StatusOK, response.WhalePositionDominanceResponseLS{
 		Data: rows,
 		Metadata: struct {
@@ -624,7 +623,7 @@ func mergeTopTraderTrueRetailDiff(top []data.TopTraderRow, trueRetail []data.Tru
 		if !ok {
 			continue
 		}
-		rows = append(rows, response.TraderSentimentGapRowLS{OpenDate: int(t.OpenDate), TraderSentimentGap: t.LongPct - tr.LongPct})
+		rows = append(rows, response.TraderSentimentGapRowLS{OpenDate: int(t.OpenDate), TraderSentimentGap: data.Float64Val(t.LongPct) - data.Float64Val(tr.LongPct)})
 	}
 	return rows
 }

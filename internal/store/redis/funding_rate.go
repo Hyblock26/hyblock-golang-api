@@ -13,7 +13,7 @@ import (
 func (c *Client) GetFundingRateData(ctx context.Context, exchange, symbol, timeframe string, startTime, endTime int64) ([]data.FundingRow, error) {
 	key := GetRedisKey(constants.IndicatorFundingRate, exchange, symbol, timeframe)
 	min := startTime * 1000
-	max := endTime * 1000
+	max := endTime*1000 - 1 // endTime exclusive
 	raw, err := c.ZRangeByScore(ctx, key, min, max)
 	if err != nil {
 		return nil, err
@@ -39,10 +39,12 @@ func formatFundingRateData(raw []string) ([]data.FundingRow, error) {
 			}
 		}
 		if v, ok := m["fundingRate"]; ok {
-			row.FundingRate = ToFloat64(v)
+			f := ToFloat64(v)
+			row.FundingRate = &f
 		}
 		if v, ok := m["indicativeFundingRate"]; ok {
-			row.IndicativeFundingRate = ToFloat64(v)
+			f := ToFloat64(v)
+			row.IndicativeFundingRate = &f
 		}
 		out = append(out, row)
 	}

@@ -31,22 +31,23 @@ func (s *TopTraderService) Get(ctx context.Context, params IndicatorQueryParams,
 	if collection == constants.CollectionTopTradersPos {
 		indicator = constants.IndicatorTopTraderPos
 	}
-	redisData, err := getTopTraderRedisRows(ctx, s.redis, indicator, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
+	redisData, err := getTopTraderRedisRows(ctx, s.redis, indicator, exchange, symbol, params.Timeframe, params.StartTime.Unix(), params.EndTime.Unix())
 	if err != nil {
 		return nil, err
 	}
 	// Data is stored at 5-min interval (Python: collection_interval_in_second = 300).
 	collectionInterval := constants.CollectionIntervalFiveMin
-	dbStart := data.FindFirstMissingDateTopTrader(redisData, params.StartTime, params.EndTime, collectionInterval)
-	var dbData []data.TopTraderRow
-	if dbStart != nil {
-		dbRaw, err := s.mongo.GetTopTraderData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime, collection)
+		dbStart := data.FindFirstMissingDateTopTrader(redisData, params.StartTime.Unix(), params.EndTime.Unix(), collectionInterval)
+		var dbData []data.TopTraderRow
+		if dbStart != nil {
+			dbRaw, err := s.mongo.GetTopTraderData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix(), collection)
 		if err != nil {
 			return nil, err
 		}
 		dbData = topTraderDBToRows(dbRaw)
 	}
-	merged := data.MergeTopTrader(redisData, dbData)
+	m := data.MergeTopTrader(redisData, dbData)
+	merged := data.FillMissingTopTraderCandles(m, params.StartTime.Unix(), params.EndTime.Unix(), collectionInterval)
 	if len(merged) > params.Limit {
 		merged = merged[len(merged)-params.Limit:]
 	}
@@ -67,7 +68,8 @@ func topTraderRedisToRows(rows []redisstore.TopTraderDataRow) []data.TopTraderRo
 		if r.OpenDate <= 0 {
 			continue
 		}
-		out = append(out, data.TopTraderRow{OpenDate: r.OpenDate, LongPct: r.LongAccountPct, ShortPct: r.ShortAccountPct, LsRatio: r.LongShortRatio})
+		lp, sp, ls := r.LongAccountPct, r.ShortAccountPct, r.LongShortRatio
+		out = append(out, data.TopTraderRow{OpenDate: r.OpenDate, LongPct: &lp, ShortPct: &sp, LsRatio: &ls})
 	}
 	return out
 }
@@ -79,7 +81,8 @@ func topTraderDBToRows(rows []mongo.TopTraderDBRow) []data.TopTraderRow {
 		if r.ID.IsZero() || openDate <= 0 {
 			continue
 		}
-		out = append(out, data.TopTraderRow{OpenDate: openDate, LongPct: r.LongAccountPct, ShortPct: r.ShortAccountPct, LsRatio: r.LongShortRatio})
+		lp, sp, ls := r.LongAccountPct, r.ShortAccountPct, r.LongShortRatio
+		out = append(out, data.TopTraderRow{OpenDate: openDate, LongPct: &lp, ShortPct: &sp, LsRatio: &ls})
 	}
 	return out
 }
@@ -101,21 +104,22 @@ func (s *GlobalAccountsService) Get(ctx context.Context, params IndicatorQueryPa
 	}
 	exchange := params.Exchanges[0]
 	symbol := catalog.GetSymbol(exchange, params.Coin)
-	redisData, err := getGlobalAccountsRedisRows(ctx, s.redis, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
+	redisData, err := getGlobalAccountsRedisRows(ctx, s.redis, exchange, symbol, params.Timeframe, params.StartTime.Unix(), params.EndTime.Unix())
 	if err != nil {
 		return nil, err
 	}
 	// Data is stored at 5-min interval (Python: collection_interval_in_second = 300).
-	dbStart := data.FindFirstMissingDateTopTrader(redisData, params.StartTime, params.EndTime, constants.CollectionIntervalFiveMin)
+	dbStart := data.FindFirstMissingDateTopTrader(redisData, params.StartTime.Unix(), params.EndTime.Unix(), constants.CollectionIntervalFiveMin)
 	var dbData []data.TopTraderRow
 	if dbStart != nil {
-		dbRaw, err := s.mongo.GetGlobalAccountsData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime)
+		dbRaw, err := s.mongo.GetGlobalAccountsData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix())
 		if err != nil {
 			return nil, err
 		}
 		dbData = globalAccountsDBToRows(dbRaw)
 	}
-	merged := data.MergeTopTrader(redisData, dbData)
+	m := data.MergeTopTrader(redisData, dbData)
+	merged := data.FillMissingTopTraderCandles(m, params.StartTime.Unix(), params.EndTime.Unix(), constants.CollectionIntervalFiveMin)
 	if len(merged) > params.Limit {
 		merged = merged[len(merged)-params.Limit:]
 	}
@@ -133,7 +137,8 @@ func getGlobalAccountsRedisRows(ctx context.Context, r *redisstore.Client, excha
 func globalAccountsRedisToRows(rows []redisstore.GlobalAccountsDataRow) []data.TopTraderRow {
 	out := make([]data.TopTraderRow, len(rows))
 	for i, r := range rows {
-		out[i] = data.TopTraderRow{OpenDate: r.OpenDate, LongPct: r.LongAccountPct, ShortPct: r.ShortAccountPct, LsRatio: r.LongShortRatio}
+		lp, sp, ls := r.LongAccountPct, r.ShortAccountPct, r.LongShortRatio
+		out[i] = data.TopTraderRow{OpenDate: r.OpenDate, LongPct: &lp, ShortPct: &sp, LsRatio: &ls}
 	}
 	return out
 }
@@ -141,7 +146,8 @@ func globalAccountsRedisToRows(rows []redisstore.GlobalAccountsDataRow) []data.T
 func globalAccountsDBToRows(rows []mongo.GlobalAccountsDBRow) []data.TopTraderRow {
 	out := make([]data.TopTraderRow, len(rows))
 	for i, r := range rows {
-		out[i] = data.TopTraderRow{OpenDate: r.ID.Unix(), LongPct: r.LongAccountPct, ShortPct: r.ShortAccountPct, LsRatio: r.LongShortRatio}
+		lp, sp, ls := r.LongAccountPct, r.ShortAccountPct, r.LongShortRatio
+		out[i] = data.TopTraderRow{OpenDate: r.ID.Unix(), LongPct: &lp, ShortPct: &sp, LsRatio: &ls}
 	}
 	return out
 }
@@ -159,26 +165,27 @@ func NewNetLongShortService(m *mongo.Client, r *redisstore.Client) *NetLongShort
 // Get returns merged and aggregated net long/short rows.
 func (s *NetLongShortService) Get(ctx context.Context, params IndicatorQueryParams) ([]data.NetLongShortRow, error) {
 	merged, err := FetchPerExchange(ctx, params.Exchanges, params.Coin, func(ctx context.Context, _ int, exchange, symbol string) ([]data.NetLongShortRow, error) {
-		redisRows, err := s.redis.GetNetLongShortData(ctx, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
+		redisRows, err := s.redis.GetNetLongShortData(ctx, exchange, symbol, params.Timeframe, params.StartTime.Unix(), params.EndTime.Unix())
 		if err != nil {
 			return nil, err
 		}
 		redisData := netLongShortRedisToRows(redisRows)
-		dbStart := data.FindFirstMissingDateNetLongShort(redisData, params.StartTime, params.EndTime, params.Interval)
-		var dbData []data.NetLongShortRow
-		if dbStart != nil {
-			dbRaw, err := s.mongo.GetNetLongShortData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime)
+			dbStart := data.FindFirstMissingDateNetLongShort(redisData, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
+			var dbData []data.NetLongShortRow
+			if dbStart != nil {
+				dbRaw, err := s.mongo.GetNetLongShortData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix())
 			if err != nil {
 				return nil, err
 			}
 			dbData = netLongShortDBToRows(dbRaw)
 		}
-		return data.MergeNetLongShort(redisData, dbData), nil
+		m := data.MergeNetLongShort(redisData, dbData)
+		return data.FillMissingNetLongShortCandles(m, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds())), nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	agg := data.AggregateNetLongShort(merged, params.StartTime, params.EndTime, params.Interval)
+	agg := data.AggregateNetLongShort(merged, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
 	if len(agg) > params.Limit {
 		agg = agg[len(agg)-params.Limit:]
 	}
@@ -188,7 +195,8 @@ func (s *NetLongShortService) Get(ctx context.Context, params IndicatorQueryPara
 func netLongShortRedisToRows(rows []redisstore.NetLongShortDataRow) []data.NetLongShortRow {
 	out := make([]data.NetLongShortRow, len(rows))
 	for i, r := range rows {
-		out[i] = data.NetLongShortRow{OpenDate: r.OpenDate, NetLongs: r.NetLongs, NetShorts: r.NetShorts}
+		nl, ns := r.NetLongs, r.NetShorts
+		out[i] = data.NetLongShortRow{OpenDate: r.OpenDate, NetLongs: &nl, NetShorts: &ns}
 	}
 	return out
 }
@@ -196,7 +204,8 @@ func netLongShortRedisToRows(rows []redisstore.NetLongShortDataRow) []data.NetLo
 func netLongShortDBToRows(rows []mongo.NetLongShortDBRow) []data.NetLongShortRow {
 	out := make([]data.NetLongShortRow, len(rows))
 	for i, r := range rows {
-		out[i] = data.NetLongShortRow{OpenDate: r.ID.Unix(), NetLongs: r.NetLongs, NetShorts: r.NetShorts}
+		nl, ns := r.NetLongs, r.NetShorts
+		out[i] = data.NetLongShortRow{OpenDate: r.ID.Unix(), NetLongs: &nl, NetShorts: &ns}
 	}
 	return out
 }
@@ -218,29 +227,31 @@ func (s *TrueRetailService) Get(ctx context.Context, params IndicatorQueryParams
 	}
 	exchange := params.Exchanges[0]
 	symbol := catalog.GetSymbol(exchange, params.Coin)
-	redisRows, err := s.redis.GetTrueRetailData(ctx, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
+	redisRows, err := s.redis.GetTrueRetailData(ctx, exchange, symbol, params.Timeframe, params.StartTime.Unix(), params.EndTime.Unix())
 	if err != nil {
 		return nil, err
 	}
 	redisData := trueRetailRedisToRows(redisRows)
 	// Data is stored at 5-min interval (Python: collection_interval_in_second = 300).
-	dbStart := data.FindFirstMissingDateTrueRetail(redisData, params.StartTime, params.EndTime, constants.CollectionIntervalFiveMin)
+	dbStart := data.FindFirstMissingDateTrueRetail(redisData, params.StartTime.Unix(), params.EndTime.Unix(), constants.CollectionIntervalFiveMin)
 	var dbData []data.TrueRetailRow
 	if dbStart != nil {
-		dbRaw, err := s.mongo.GetTrueRetailData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime)
+		dbRaw, err := s.mongo.GetTrueRetailData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix())
 		if err != nil {
 			return nil, err
 		}
 		dbData = trueRetailDBToRows(dbRaw)
 	}
-	merged := data.MergeTrueRetail(redisData, dbData)
+	m := data.MergeTrueRetail(redisData, dbData)
+	merged := data.FillMissingTrueRetailCandles(m, params.StartTime.Unix(), params.EndTime.Unix(), constants.CollectionIntervalFiveMin)
 	return ApplyLimitAndSort(merged, params.Sort, params.Limit), nil
 }
 
 func trueRetailRedisToRows(rows []redisstore.TrueRetailDataRow) []data.TrueRetailRow {
 	out := make([]data.TrueRetailRow, len(rows))
 	for i, r := range rows {
-		out[i] = data.TrueRetailRow{OpenDate: r.OpenDate, LongPct: r.LongAccountPct, ShortPct: r.ShortAccountPct}
+		lp, sp := r.LongAccountPct, r.ShortAccountPct
+		out[i] = data.TrueRetailRow{OpenDate: r.OpenDate, LongPct: &lp, ShortPct: &sp}
 	}
 	return out
 }
@@ -248,7 +259,8 @@ func trueRetailRedisToRows(rows []redisstore.TrueRetailDataRow) []data.TrueRetai
 func trueRetailDBToRows(rows []mongo.TrueRetailDBRow) []data.TrueRetailRow {
 	out := make([]data.TrueRetailRow, len(rows))
 	for i, r := range rows {
-		out[i] = data.TrueRetailRow{OpenDate: r.ID.Unix(), LongPct: r.LongAccountPct, ShortPct: r.ShortAccountPct}
+		lp, sp := r.LongAccountPct, r.ShortAccountPct
+		out[i] = data.TrueRetailRow{OpenDate: r.ID.Unix(), LongPct: &lp, ShortPct: &sp}
 	}
 	return out
 }
@@ -270,22 +282,23 @@ func (s *WhaleRetailService) Get(ctx context.Context, params IndicatorQueryParam
 	}
 	exchange := params.Exchanges[0]
 	symbol := catalog.GetSymbol(exchange, params.Coin)
-	redisRows, err := s.redis.GetWhaleRetailData(ctx, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
+	redisRows, err := s.redis.GetWhaleRetailData(ctx, exchange, symbol, params.Timeframe, params.StartTime.Unix(), params.EndTime.Unix())
 	if err != nil {
 		return nil, err
 	}
 	redisData := whaleRetailRedisToRows(redisRows)
 	// Data is stored at 5-min interval (Python: collection_interval_in_second = 300).
-	dbStart := data.FindFirstMissingDateWhaleRetail(redisData, params.StartTime, params.EndTime, constants.CollectionIntervalFiveMin)
+	dbStart := data.FindFirstMissingDateWhaleRetail(redisData, params.StartTime.Unix(), params.EndTime.Unix(), constants.CollectionIntervalFiveMin)
 	var dbData []data.WhaleRetailRow
 	if dbStart != nil {
-		dbRaw, err := s.mongo.GetWhaleRetailData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime)
+		dbRaw, err := s.mongo.GetWhaleRetailData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix())
 		if err != nil {
 			return nil, err
 		}
 		dbData = whaleRetailDBToRows(dbRaw)
 	}
-	merged := data.MergeWhaleRetail(redisData, dbData)
+	m := data.MergeWhaleRetail(redisData, dbData)
+	merged := data.FillMissingWhaleRetailCandles(m, params.StartTime.Unix(), params.EndTime.Unix(), constants.CollectionIntervalFiveMin)
 	if len(merged) > params.Limit {
 		merged = merged[len(merged)-params.Limit:]
 	}
@@ -295,7 +308,8 @@ func (s *WhaleRetailService) Get(ctx context.Context, params IndicatorQueryParam
 func whaleRetailRedisToRows(rows []redisstore.WhaleRetailDataRow) []data.WhaleRetailRow {
 	out := make([]data.WhaleRetailRow, len(rows))
 	for i, r := range rows {
-		out[i] = data.WhaleRetailRow{OpenDate: r.OpenDate, RWValue: r.RWValue}
+		rw := r.RWValue
+		out[i] = data.WhaleRetailRow{OpenDate: r.OpenDate, RWValue: &rw}
 	}
 	return out
 }
@@ -303,7 +317,8 @@ func whaleRetailRedisToRows(rows []redisstore.WhaleRetailDataRow) []data.WhaleRe
 func whaleRetailDBToRows(rows []mongo.WhaleRetailDBRow) []data.WhaleRetailRow {
 	out := make([]data.WhaleRetailRow, len(rows))
 	for i, r := range rows {
-		out[i] = data.WhaleRetailRow{OpenDate: r.ID.Unix(), RWValue: r.RWValue}
+		rw := r.RWValue
+		out[i] = data.WhaleRetailRow{OpenDate: r.ID.Unix(), RWValue: &rw}
 	}
 	return out
 }

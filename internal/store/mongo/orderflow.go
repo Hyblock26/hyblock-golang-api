@@ -11,17 +11,16 @@ import (
 )
 
 // orderflowPipeline runs $match + $facet (data: $group + $sort) for a collection; decodes data into result.
-// DB uses ts $lt endExclusive (endTime + interval = current bucket start) so only completed buckets are included.
+// endTime is exclusive (current bucket start when no params, last candle open+interval when params); DB uses ts $lt endTime.
 func (c *Client) orderflowPipeline(ctx context.Context, exchange, symbol, timeframe string, dbStartDate, startTime, endTime int64, collection string, groupStage bson.M, collectionIntervalSec int64, result interface{}) error {
-	interval := int64(constants.Intervals[timeframe])
+	interval := constants.IntervalSeconds(timeframe)
 	if interval <= 0 {
 		interval = 60
 	}
-	endExclusive := endTime + interval // current bucket start
 	match := bson.M{
 		"metaData.exchange": exchange,
 		"metaData.symbol":   symbol,
-		"ts":                bson.M{"$gte": time.Unix(dbStartDate, 0).UTC(), "$lt": time.Unix(endExclusive, 0).UTC()},
+		"ts":                bson.M{"$gte": time.Unix(dbStartDate, 0).UTC(), "$lt": time.Unix(endTime, 0).UTC()},
 	}
 	bin, ok := constants.BinSize[timeframe]
 	if !ok {
@@ -214,15 +213,14 @@ func previousLevelTypeValues(levelType string) []interface{} {
 }
 
 // GetPreviousLevelData runs aggregation for previous_levels (1d bin, $last from $d).
-// DB range: ts $gte dbStartDate, $lt endExclusive (current bucket start). For pdLevels Python sets args["startTime"] = startTime - 86400.
+// endTime is exclusive; DB uses ts $lt endTime.
 func (c *Client) GetPreviousLevelData(ctx context.Context, exchange, symbol string, dbStartDate, startTime, endTime int64, levelType string) ([]PreviousLevelDBRow, error) {
 	typeValues := previousLevelTypeValues(levelType)
-	endExclusive := endTime + 86400 // 1d
 	match := bson.M{
 		"metaData.exchange": exchange,
 		"metaData.symbol":   symbol,
 		"metaData.type":     bson.M{"$in": typeValues},
-		"ts":                bson.M{"$gte": time.Unix(dbStartDate, 0).UTC(), "$lt": time.Unix(endExclusive, 0).UTC()},
+		"ts":                bson.M{"$gte": time.Unix(dbStartDate, 0).UTC(), "$lt": time.Unix(endTime, 0).UTC()},
 	}
 	bin := constants.BinSize["1d"]
 	groupStage := bson.M{

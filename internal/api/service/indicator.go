@@ -1,13 +1,15 @@
 package service
 
+import "time"
+
 // IndicatorQueryParams holds validated query params shared by funding rate, orderflow,
 // orderbook, longs_short, open_interest, CVD and other indicator endpoints.
 type IndicatorQueryParams struct {
 	Coin            string
 	Exchanges       []string
-	StartTime       int64
-	EndTime         int64
-	Interval        int64
+	StartTime       time.Time
+	EndTime         time.Time
+	Interval        time.Duration
 	Timeframe       string
 	Limit           int
 	AggregationType string   // sum | average

@@ -13,7 +13,7 @@ import (
 func (c *Client) GetTradeData(ctx context.Context, exchange, symbol, timeframe string, startTime, endTime int64) ([]data.TradeRow, error) {
 	key := GetRedisKey(constants.IndicatorTrade, exchange, symbol, timeframe)
 	min := startTime * 1000
-	max := endTime * 1000
+	max := endTime*1000 - 1 // endTime exclusive
 	raw, err := c.ZRangeByScore(ctx, key, min, max)
 	if err != nil {
 		return nil, err
@@ -39,10 +39,8 @@ func formatTradeData(raw []string) ([]data.TradeRow, error) {
 			}
 		}
 		if d, ok := m["d"].([]interface{}); ok && len(d) >= 4 {
-			row.Open = ToFloat64(d[0])
-			row.High = ToFloat64(d[1])
-			row.Low = ToFloat64(d[2])
-			row.Close = ToFloat64(d[3])
+			o, h, l, c := ToFloat64(d[0]), ToFloat64(d[1]), ToFloat64(d[2]), ToFloat64(d[3])
+			row.Open, row.High, row.Low, row.Close = &o, &h, &l, &c
 		}
 		out = append(out, row)
 	}

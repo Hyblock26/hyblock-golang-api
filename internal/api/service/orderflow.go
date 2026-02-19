@@ -22,32 +22,34 @@ func NewBotTrackerService(m *mongo.Client, r *redisstore.Client) *BotTrackerServ
 
 func (s *BotTrackerService) Get(ctx context.Context, params IndicatorQueryParams) ([]data.BotTrackerRow, error) {
 	merged, err := FetchPerExchange(ctx, params.Exchanges, params.Coin, func(ctx context.Context, _ int, exchange, symbol string) ([]data.BotTrackerRow, error) {
-		redisData, err := s.redis.GetBotTrackerData(ctx, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
+		redisData, err := s.redis.GetBotTrackerData(ctx, exchange, symbol, params.Timeframe, params.StartTime.Unix(), params.EndTime.Unix())
 		if err != nil {
 			return nil, err
 		}
-		dbStart := data.FindFirstMissingDateBT(redisData, params.StartTime, params.EndTime, params.Interval)
+		dbStart := data.FindFirstMissingDateBT(redisData, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
 		var dbData []data.BotTrackerRow
 		if dbStart != nil {
-			dbRaw, err := s.mongo.GetBotTrackerData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime)
+			dbRaw, err := s.mongo.GetBotTrackerData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix())
 			if err != nil {
 				return nil, err
 			}
 			dbData = botTrackerDBToRows(dbRaw)
 		}
-		return data.MergeOrderflow(redisData, dbData), nil
+		merged := data.MergeOrderflow(redisData, dbData)
+		return data.FillMissingBotTrackerCandles(merged, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds())), nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	agg := data.AggregateBotTracker(merged, params.StartTime, params.EndTime, params.Interval)
+	agg := data.AggregateBotTracker(merged, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
 	return ApplyLimitAndSort(agg, params.Sort, params.Limit), nil
 }
 
 func botTrackerDBToRows(rows []mongo.BotTrackerDBRow) []data.BotTrackerRow {
 	out := make([]data.BotTrackerRow, len(rows))
 	for i, r := range rows {
-		out[i] = data.BotTrackerRow{OpenDate: r.ID.Unix(), TotalBotTrade: r.TotalBotTrade, Buy: r.Buy, Sell: r.Sell, Delta: r.Delta}
+		t, b, s, d := r.TotalBotTrade, r.Buy, r.Sell, r.Delta
+		out[i] = data.BotTrackerRow{OpenDate: r.ID.Unix(), TotalBotTrade: &t, Buy: &b, Sell: &s, Delta: &d}
 	}
 	return out
 }
@@ -64,32 +66,34 @@ func NewTOCService(m *mongo.Client, r *redisstore.Client) *TOCService {
 
 func (s *TOCService) Get(ctx context.Context, params IndicatorQueryParams) ([]data.TOCRow, error) {
 	merged, err := FetchPerExchange(ctx, params.Exchanges, params.Coin, func(ctx context.Context, _ int, exchange, symbol string) ([]data.TOCRow, error) {
-		redisData, err := s.redis.GetTOCData(ctx, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
+		redisData, err := s.redis.GetTOCData(ctx, exchange, symbol, params.Timeframe, params.StartTime.Unix(), params.EndTime.Unix())
 		if err != nil {
 			return nil, err
 		}
-		dbStart := data.FindFirstMissingDateTOC(redisData, params.StartTime, params.EndTime, params.Interval)
+		dbStart := data.FindFirstMissingDateTOC(redisData, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
 		var dbData []data.TOCRow
 		if dbStart != nil {
-			dbRaw, err := s.mongo.GetTOCData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime)
+			dbRaw, err := s.mongo.GetTOCData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix())
 			if err != nil {
 				return nil, err
 			}
 			dbData = tocDBToRows(dbRaw)
 		}
-		return data.MergeTOC(redisData, dbData), nil
+		merged := data.MergeTOC(redisData, dbData)
+		return data.FillMissingTOCCandles(merged, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds())), nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	agg := data.AggregateTOC(merged, params.StartTime, params.EndTime, params.Interval)
+	agg := data.AggregateTOC(merged, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
 	return ApplyLimitAndSort(agg, params.Sort, params.Limit), nil
 }
 
 func tocDBToRows(rows []mongo.TOCDBRow) []data.TOCRow {
 	out := make([]data.TOCRow, len(rows))
 	for i, r := range rows {
-		out[i] = data.TOCRow{OpenDate: r.ID.Unix(), TransferOfContracts: r.TransferOfContracts, ParticipationRatio: r.ParticipationRatio, OIDelta: r.OIDelta, Volume: r.Volume}
+		toc, pr, oi, vol := r.TransferOfContracts, r.ParticipationRatio, r.OIDelta, r.Volume
+		out[i] = data.TOCRow{OpenDate: r.ID.Unix(), TransferOfContracts: &toc, ParticipationRatio: &pr, OIDelta: &oi, Volume: &vol}
 	}
 	return out
 }
@@ -106,36 +110,38 @@ func NewLimitMarketOrderService(m *mongo.Client, r *redisstore.Client) *LimitMar
 
 func (s *LimitMarketOrderService) Get(ctx context.Context, params IndicatorQueryParams) ([]data.LimitMarketOrderRow, error) {
 	merged, err := FetchPerExchange(ctx, params.Exchanges, params.Coin, func(ctx context.Context, _ int, exchange, symbol string) ([]data.LimitMarketOrderRow, error) {
-		redisData, err := s.redis.GetLimitMarketOrderData(ctx, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime, params.Buckets)
+		redisData, err := s.redis.GetLimitMarketOrderData(ctx, exchange, symbol, params.Timeframe, params.StartTime.Unix(), params.EndTime.Unix(), params.Buckets)
 		if err != nil {
 			return nil, err
 		}
-		dbStart := data.FindFirstMissingDateLMO(redisData, params.StartTime, params.EndTime, params.Interval)
+		dbStart := data.FindFirstMissingDateLMO(redisData, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
 		var dbData []data.LimitMarketOrderRow
 		if dbStart != nil {
-			dbRaw, err := s.mongo.GetLimitMarketOrderData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime, params.Buckets)
+			dbRaw, err := s.mongo.GetLimitMarketOrderData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix(), params.Buckets)
 			if err != nil {
 				return nil, err
 			}
 			dbData = lmoDBToRows(dbRaw)
 		}
-		return data.MergeLMO(redisData, dbData), nil
+		merged := data.MergeLMO(redisData, dbData)
+		return data.FillMissingLMOCandles(merged, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds())), nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	agg := data.AggregateLMO(merged, params.StartTime, params.EndTime, params.Interval)
+	agg := data.AggregateLMO(merged, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
 	return ApplyLimitAndSort(agg, params.Sort, params.Limit), nil
 }
 
 func lmoDBToRows(rows []mongo.LimitMarketOrderDBRow) []data.LimitMarketOrderRow {
 	out := make([]data.LimitMarketOrderRow, len(rows))
 	for i, r := range rows {
+		bs, ss, bm, sm, bl, sl, bls, sls := r.BuySizeUSD, r.SellSizeUSD, r.BuyMarketCount, r.SellMarketCount, r.BuyLimitCount, r.SellLimitCount, r.BuyLimitSizeUSD, r.SellLimitSizeUSD
 		out[i] = data.LimitMarketOrderRow{
-			OpenDate: r.ID.Unix(), BuySizeUSD: r.BuySizeUSD, SellSizeUSD: r.SellSizeUSD,
-			BuyMarketCount: r.BuyMarketCount, SellMarketCount: r.SellMarketCount,
-			BuyLimitCount: r.BuyLimitCount, SellLimitCount: r.SellLimitCount,
-			BuyLimitSizeUSD: r.BuyLimitSizeUSD, SellLimitSizeUSD: r.SellLimitSizeUSD,
+			OpenDate: r.ID.Unix(), BuySizeUSD: &bs, SellSizeUSD: &ss,
+			BuyMarketCount: &bm, SellMarketCount: &sm,
+			BuyLimitCount: &bl, SellLimitCount: &sl,
+			BuyLimitSizeUSD: &bls, SellLimitSizeUSD: &sls,
 		}
 	}
 	return out
@@ -154,27 +160,29 @@ func NewSlippageService(m *mongo.Client, r *redisstore.Client) *SlippageService 
 func (s *SlippageService) Get(ctx context.Context, params IndicatorQueryParams) ([]data.SlippageRow, error) {
 	exchange := params.Exchanges[0]
 	symbol := catalog.GetSymbol(exchange, params.Coin)
-	redisData, err := s.redis.GetSlippageData(ctx, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
+	redisData, err := s.redis.GetSlippageData(ctx, exchange, symbol, params.Timeframe, params.StartTime.Unix(), params.EndTime.Unix())
 	if err != nil {
 		return nil, err
 	}
-	dbStart := data.FindFirstMissingDateSlippage(redisData, params.StartTime, params.EndTime, params.Interval)
+	dbStart := data.FindFirstMissingDateSlippage(redisData, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
 	var dbData []data.SlippageRow
 	if dbStart != nil {
-		dbRaw, err := s.mongo.GetSlippageData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime)
+		dbRaw, err := s.mongo.GetSlippageData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix())
 		if err != nil {
 			return nil, err
 		}
 		dbData = slippageDBToRows(dbRaw)
 	}
-	rows := data.MergeSlippage(redisData, dbData)
+	merged := data.MergeSlippage(redisData, dbData)
+	rows := data.FillMissingSlippageCandles(merged, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
 	return ApplyLimitAndSort(rows, params.Sort, params.Limit), nil
 }
 
 func slippageDBToRows(rows []mongo.SlippageDBRow) []data.SlippageRow {
 	out := make([]data.SlippageRow, len(rows))
 	for i, r := range rows {
-		out[i] = data.SlippageRow{OpenDate: r.ID.Unix(), High: r.High, Total: r.Total, SellHigh: r.SellHigh, SellTotal: r.SellTotal, BuyHigh: r.BuyHigh, BuyTotal: r.BuyTotal}
+		h, tot, sh, st, bh, bt := r.High, r.Total, r.SellHigh, r.SellTotal, r.BuyHigh, r.BuyTotal
+		out[i] = data.SlippageRow{OpenDate: r.ID.Unix(), High: &h, Total: &tot, SellHigh: &sh, SellTotal: &st, BuyHigh: &bh, BuyTotal: &bt}
 	}
 	return out
 }

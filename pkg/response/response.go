@@ -18,9 +18,9 @@ type ErrorResponse struct {
 
 // FundingRateRow matches one row of funding rate data.
 type FundingRateRow struct {
-	OpenDate               int     `json:"openDate"`
-	FundingRate            float64 `json:"fundingRate"`
-	IndicativeFundingRate  float64 `json:"indicativeFundingRate"`
+	OpenDate              int      `json:"openDate"`
+	FundingRate           *float64 `json:"fundingRate"`
+	IndicativeFundingRate *float64 `json:"indicativeFundingRate"`
 }
 
 // FundingRateResponse matches Python FundingRateResponse.
@@ -33,8 +33,8 @@ type FundingRateResponse struct {
 
 // BuyVolumeRow is one row for buy volume response.
 type BuyVolumeRow struct {
-	OpenDate   int     `json:"openDate"`
-	BuyVolume  float64 `json:"buyVolume"`
+	OpenDate  int      `json:"openDate"`
+	BuyVolume *float64 `json:"buyVolume"`
 }
 
 // BuyVolumeResponse matches Python buy volume response shape.
@@ -47,8 +47,8 @@ type BuyVolumeResponse struct {
 
 // SellVolumeRow is one row for sell volume response.
 type SellVolumeRow struct {
-	OpenDate  int     `json:"openDate"`
-	SellVolume float64 `json:"sellVolume"`
+	OpenDate   int      `json:"openDate"`
+	SellVolume *float64 `json:"sellVolume"`
 }
 
 // SellVolumeResponse matches Python sell volume response shape.
@@ -103,11 +103,11 @@ type AnchoredCVDResponse struct {
 
 // KlinesRow is one row for klines response (OHLC).
 type KlinesRow struct {
-	OpenDate int     `json:"openDate"`
-	Open     float64 `json:"open"`
-	Close    float64 `json:"close"`
-	High     float64 `json:"high"`
-	Low      float64 `json:"low"`
+	OpenDate int      `json:"openDate"`
+	Open     *float64 `json:"open"`
+	Close    *float64 `json:"close"`
+	High     *float64 `json:"high"`
+	Low      *float64 `json:"low"`
 }
 
 // KlinesResponse matches Python KlinesResponse.
@@ -120,11 +120,11 @@ type KlinesResponse struct {
 
 // ExchangePremiumRow is one row for exchangePremium response (premium OHLC).
 type ExchangePremiumRow struct {
-	OpenDate int     `json:"openDate"`
-	Open     float64 `json:"open"`
-	Close    float64 `json:"close"`
-	High     float64 `json:"high"`
-	Low      float64 `json:"low"`
+	OpenDate int      `json:"openDate"`
+	Open     *float64 `json:"open"`
+	Close    *float64 `json:"close"`
+	High     *float64 `json:"high"`
+	Low      *float64 `json:"low"`
 }
 
 // ExchangePremiumResponse matches Python ExchangePremiumResponse.
@@ -137,11 +137,11 @@ type ExchangePremiumResponse struct {
 
 // OpenInterestRowResp is one row for openInterest (OHLC).
 type OpenInterestRowResp struct {
-	OpenDate int     `json:"openDate"`
-	Open     float64 `json:"open"`
-	Low      float64 `json:"low"`
-	High     float64 `json:"high"`
-	Close    float64 `json:"close"`
+	OpenDate int      `json:"openDate"`
+	Open     *float64 `json:"open"`
+	Low      *float64 `json:"low"`
+	High     *float64 `json:"high"`
+	Close    *float64 `json:"close"`
 }
 
 // OpenInterestResponse matches Python OpenInterestResponse.
@@ -168,7 +168,7 @@ type OpenInterestDeltaResponse struct {
 
 // AnchoredOIDeltaRowResp is one row for anchoredOIDelta.
 type AnchoredOIDeltaRowResp struct {
-	OpenDate         int     `json:"openDate"`
+	OpenDate          int     `json:"openDate"`
 	CumulativeOIDelta float64 `json:"cumulativeOIDelta"`
 }
 
@@ -182,11 +182,11 @@ type AnchoredOIDeltaResponse struct {
 
 // BotTrackerRow is one row for botTracker response.
 type BotTrackerRow struct {
-	OpenDate int     `json:"openDate"`
-	Total    float64 `json:"total"`
-	Buy      float64 `json:"buy"`
-	Sell     float64 `json:"sell"`
-	Delta    float64 `json:"delta"`
+	OpenDate int      `json:"openDate"`
+	Total    *float64 `json:"total"`
+	Buy      *float64 `json:"buy"`
+	Sell     *float64 `json:"sell"`
+	Delta    *float64 `json:"delta"`
 }
 
 // BotTrackerResponse matches Python BotTrackerResponse.
@@ -199,8 +199,8 @@ type BotTrackerResponse struct {
 
 // TransferOfContractsRow is one row for transferOfContracts response.
 type TransferOfContractsRow struct {
-	OpenDate             int     `json:"openDate"`
-	TransferOfContracts  float64 `json:"transferOfContracts"`
+	OpenDate            int      `json:"openDate"`
+	TransferOfContracts *float64 `json:"transferOfContracts"`
 }
 
 // TransferOfContractsResponse matches Python TransferOfContractsResponse.
@@ -213,8 +213,8 @@ type TransferOfContractsResponse struct {
 
 // ParticipationRatioRow is one row for participationRatio response.
 type ParticipationRatioRow struct {
-	OpenDate           int     `json:"openDate"`
-	ParticipationRatio float64 `json:"participationRatio"`
+	OpenDate           int      `json:"openDate"`
+	ParticipationRatio *float64 `json:"participationRatio"`
 }
 
 // ParticipationRatioResponse matches Python ParticipationRatioResponse.
@@ -227,11 +227,11 @@ type ParticipationRatioResponse struct {
 
 // LimitMarketOrderRow is one row for marketOrderCount, limitOrderCount, *AverageSize (buy, sell, total, delta).
 type LimitMarketOrderRow struct {
-	OpenDate int     `json:"openDate"`
-	Buy      float64 `json:"buy"`
-	Sell     float64 `json:"sell"`
-	Total    float64 `json:"total"`
-	Delta    float64 `json:"delta"`
+	OpenDate int      `json:"openDate"`
+	Buy      *float64 `json:"buy"`
+	Sell     *float64 `json:"sell"`
+	Total    *float64 `json:"total"`
+	Delta    *float64 `json:"delta"`
 }
 
 // LimitMarketOrderResponse matches Python LimitMarketOrderResponse.
@@ -244,7 +244,7 @@ type LimitMarketOrderResponse struct {
 
 // BuySellTradeCountRatioRow is one row for buySellTradeCountRatio response.
 type BuySellTradeCountRatioRow struct {
-	OpenDate             int     `json:"openDate"`
+	OpenDate               int     `json:"openDate"`
 	BuySellTradeCountRatio float64 `json:"buySellTradeCountRatio"`
 }
 
@@ -258,7 +258,7 @@ type BuySellTradeCountRatioResponse struct {
 
 // LimitOrderCountRatioRow is one row for limitOrderCountRatio response.
 type LimitOrderCountRatioRow struct {
-	OpenDate            int     `json:"openDate"`
+	OpenDate             int     `json:"openDate"`
 	LimitOrderCountRatio float64 `json:"limitOrderCountRatio"`
 }
 
@@ -272,7 +272,7 @@ type LimitOrderCountRatioResponse struct {
 
 // MarketOrderCountRatioRow is one row for marketOrderCountRatio response.
 type MarketOrderCountRatioRow struct {
-	OpenDate             int     `json:"openDate"`
+	OpenDate              int     `json:"openDate"`
 	MarketOrderCountRatio float64 `json:"marketOrderCountRatio"`
 }
 
@@ -286,10 +286,10 @@ type MarketOrderCountRatioResponse struct {
 
 // SlippageRow is one row for slippage response (high, max, total).
 type SlippageRow struct {
-	OpenDate int     `json:"openDate"`
-	High     float64 `json:"high"`
-	Max      float64 `json:"max"`
-	Total    float64 `json:"total"`
+	OpenDate int      `json:"openDate"`
+	High     *float64 `json:"high"`
+	Max      *float64 `json:"max"`
+	Total    *float64 `json:"total"`
 }
 
 // SlippageResponse matches Python SlippageResponse.
@@ -321,9 +321,9 @@ type PreviousLevelResponse struct {
 
 // BidAskResponseRow is one row for bidAsk (openDate, bid, ask).
 type BidAskResponseRow struct {
-	OpenDate int     `json:"openDate"`
-	Bid      float64 `json:"bid"`
-	Ask      float64 `json:"ask"`
+	OpenDate int      `json:"openDate"`
+	Bid      *float64 `json:"bid"`
+	Ask      *float64 `json:"ask"`
 }
 
 // BidAskResponse matches Python BidAskResponse.
@@ -364,7 +364,7 @@ type BidAskDeltaResponseOB struct {
 
 // BidAskRatioDiffResponseRow is one row for bidAskRatioDiff.
 type BidAskRatioDiffResponseRow struct {
-	OpenDate       int     `json:"openDate"`
+	OpenDate        int     `json:"openDate"`
 	BidAskRatioDiff float64 `json:"bidAskRatioDiff"`
 }
 
@@ -452,9 +452,9 @@ type BestBidAskResponseOB struct {
 
 // GlobalBidAskResponseRow is one row for globalBidAsk.
 type GlobalBidAskResponseRow struct {
-	OpenDate   int     `json:"openDate"`
-	GlobalBid  float64 `json:"globalBid"`
-	GlobalAsk  float64 `json:"globalAsk"`
+	OpenDate  int      `json:"openDate"`
+	GlobalBid *float64 `json:"globalBid"`
+	GlobalAsk *float64 `json:"globalAsk"`
 }
 
 // GlobalBidAskResponse matches Python GlobalBidAskResponse.
@@ -467,7 +467,7 @@ type GlobalBidAskResponse struct {
 
 // GlobalBidAskRatioResponseRow is one row for globalBidAskRatio.
 type GlobalBidAskRatioResponseRow struct {
-	OpenDate         int     `json:"openDate"`
+	OpenDate          int     `json:"openDate"`
 	GlobalBidAskRatio float64 `json:"globalBidAskRatio"`
 }
 
@@ -495,7 +495,7 @@ type GlobalBidAskDeltaResponse struct {
 
 // GlobalBidAskRatioIncreaseDecreaseResponseRow is one row for globalBidAskRatioIncreaseDecrease.
 type GlobalBidAskRatioIncreaseDecreaseResponseRow struct {
-	OpenDate                        int     `json:"openDate"`
+	OpenDate                          int     `json:"openDate"`
 	GlobalBidAskRatioIncreaseDecrease float64 `json:"globalBidAskRatioIncreaseDecrease"`
 }
 
@@ -509,7 +509,7 @@ type GlobalBidAskRatioIncreaseDecreaseResponse struct {
 
 // GlobalCombinedBookResponseRow is one row for globalCombinedBook.
 type GlobalCombinedBookResponseRow struct {
-	OpenDate          int     `json:"openDate"`
+	OpenDate           int     `json:"openDate"`
 	GlobalCombinedBook float64 `json:"globalCombinedBook"`
 }
 
@@ -523,7 +523,7 @@ type GlobalCombinedBookResponse struct {
 
 // GlobalBidsIncreaseDecreaseResponseRow is one row for globalBidsIncreaseDecrease.
 type GlobalBidsIncreaseDecreaseResponseRow struct {
-	OpenDate                 int     `json:"openDate"`
+	OpenDate                   int     `json:"openDate"`
 	GlobalBidsIncreaseDecrease float64 `json:"globalBidsIncreaseDecrease"`
 }
 
@@ -537,7 +537,7 @@ type GlobalBidsIncreaseDecreaseResponse struct {
 
 // GlobalAsksIncreaseDecreaseResponseRow is one row for globalAsksIncreaseDecrease.
 type GlobalAsksIncreaseDecreaseResponseRow struct {
-	OpenDate                 int     `json:"openDate"`
+	OpenDate                   int     `json:"openDate"`
 	GlobalAsksIncreaseDecrease float64 `json:"globalAsksIncreaseDecrease"`
 }
 
@@ -553,9 +553,9 @@ type GlobalAsksIncreaseDecreaseResponse struct {
 
 // TopTraderRowLS is one row for topTraderAccounts / topTraderPositions.
 type TopTraderRowLS struct {
-	OpenDate int     `json:"openDate"`
-	LongPct  float64 `json:"longPct"`
-	ShortPct float64 `json:"shortPct"`
+	OpenDate int      `json:"openDate"`
+	LongPct  *float64 `json:"longPct"`
+	ShortPct *float64 `json:"shortPct"`
 	LsRatio  *float64 `json:"lsRatio,omitempty"`
 }
 
@@ -577,9 +577,9 @@ type TopTraderPositionsResponse struct {
 
 // AnchoredTopTraderRowLS is one row for anchored top trader (cumulativeLongPct, cumulativeShortPct).
 type AnchoredTopTraderRowLS struct {
-	OpenDate          int     `json:"openDate"`
-	CumulativeLongPct float64 `json:"cumulativeLongPct"`
-	CumulativeShortPct float64 `json:"cumulativeShortPct"`
+	OpenDate           int      `json:"openDate"`
+	CumulativeLongPct  *float64 `json:"cumulativeLongPct"`
+	CumulativeShortPct *float64 `json:"cumulativeShortPct"`
 }
 
 // AnchoredTopTraderAccountsResponse matches Python AnchoredTopTraderAccountsResponse.
@@ -600,9 +600,9 @@ type AnchoredTopTraderPositionsResponse struct {
 
 // GlobalAccountsRowLS is one row for globalAccounts.
 type GlobalAccountsRowLS struct {
-	OpenDate int     `json:"openDate"`
-	LongPct  float64 `json:"longPct"`
-	ShortPct float64 `json:"shortPct"`
+	OpenDate int      `json:"openDate"`
+	LongPct  *float64 `json:"longPct"`
+	ShortPct *float64 `json:"shortPct"`
 	LsRatio  *float64 `json:"lsRatio,omitempty"`
 }
 
@@ -616,9 +616,9 @@ type GlobalAccountsResponseLS struct {
 
 // AnchoredGlobalAccountsRowLS is one row for anchoredGlobalAccounts.
 type AnchoredGlobalAccountsRowLS struct {
-	OpenDate          int     `json:"openDate"`
-	CumulativeLongPct float64 `json:"cumulativeLongPct"`
-	CumulativeShortPct float64 `json:"cumulativeShortPct"`
+	OpenDate           int      `json:"openDate"`
+	CumulativeLongPct  *float64 `json:"cumulativeLongPct"`
+	CumulativeShortPct *float64 `json:"cumulativeShortPct"`
 }
 
 // AnchoredGlobalAccountsResponseLS matches Python AnchoredGlobalAccountsResponse.
@@ -631,9 +631,9 @@ type AnchoredGlobalAccountsResponseLS struct {
 
 // NetLongShortRowLS is one row for netLongShort.
 type NetLongShortRowLS struct {
-	OpenDate  int     `json:"openDate"`
-	NetLongs  float64 `json:"netLongs"`
-	NetShorts float64 `json:"netShorts"`
+	OpenDate  int      `json:"openDate"`
+	NetLongs  *float64 `json:"netLongs"`
+	NetShorts *float64 `json:"netShorts"`
 }
 
 // NetLongShortResponseLS matches Python NetLongShortResponse.
@@ -646,7 +646,7 @@ type NetLongShortResponseLS struct {
 
 // NetLongShortDeltaRowLS is one row for netLongShortDelta.
 type NetLongShortDeltaRowLS struct {
-	OpenDate         int     `json:"openDate"`
+	OpenDate          int     `json:"openDate"`
 	NetLongShortDelta float64 `json:"netLongShortDelta"`
 }
 
@@ -660,9 +660,9 @@ type NetLongShortDeltaResponseLS struct {
 
 // AnchoredCLSRowLS is one row for anchoredCLS.
 type AnchoredCLSRowLS struct {
-	OpenDate           int     `json:"openDate"`
-	CumulativeNetLongs float64 `json:"cumulativeNetLongs"`
-	CumulativeNetShorts float64 `json:"cumulativeNetShorts"`
+	OpenDate            int      `json:"openDate"`
+	CumulativeNetLongs  *float64 `json:"cumulativeNetLongs"`
+	CumulativeNetShorts *float64 `json:"cumulativeNetShorts"`
 }
 
 // AnchoredCLSResponseLS matches Python AnchoredCLSResponse.
@@ -689,8 +689,8 @@ type AnchoredCLSDResponseLS struct {
 
 // WhaleRetailDeltaRowLS is one row for whaleRetailDelta.
 type WhaleRetailDeltaRowLS struct {
-	OpenDate         int     `json:"openDate"`
-	WhaleRetailDelta float64 `json:"whaleRetailDelta"`
+	OpenDate         int      `json:"openDate"`
+	WhaleRetailDelta *float64 `json:"whaleRetailDelta"`
 }
 
 // WhaleRetailDeltaResponseLS matches Python WhaleRetailDeltaResponse.
@@ -703,8 +703,8 @@ type WhaleRetailDeltaResponseLS struct {
 
 // AnchoredWhaleRetailDeltaRowLS is one row for anchoredWhaleRetailDelta.
 type AnchoredWhaleRetailDeltaRowLS struct {
-	OpenDate                   int     `json:"openDate"`
-	CumulativeWhaleRetailDelta float64 `json:"cumulativeWhaleRetailDelta"`
+	OpenDate                   int      `json:"openDate"`
+	CumulativeWhaleRetailDelta *float64 `json:"cumulativeWhaleRetailDelta"`
 }
 
 // AnchoredWhaleRetailDeltaResponseLS matches Python AnchoredWhaleRetailDeltaResponse.
@@ -717,9 +717,9 @@ type AnchoredWhaleRetailDeltaResponseLS struct {
 
 // TrueRetailLongShortRowLS is one row for trueRetailLongShort.
 type TrueRetailLongShortRowLS struct {
-	OpenDate int     `json:"openDate"`
-	LongPct  float64 `json:"longPct"`
-	ShortPct float64 `json:"shortPct"`
+	OpenDate int      `json:"openDate"`
+	LongPct  *float64 `json:"longPct"`
+	ShortPct *float64 `json:"shortPct"`
 }
 
 // TrueRetailLongShortResponseLS matches Python TrueRetailLongShortResponse.
@@ -760,7 +760,7 @@ type TraderSentimentGapResponseLS struct {
 
 // MarketImbalanceIndexResponseRow is one row for marketImbalanceIndex.
 type MarketImbalanceIndexResponseRow struct {
-	OpenDate              int     `json:"openDate"`
+	OpenDate             int     `json:"openDate"`
 	MarketImbalanceIndex float64 `json:"marketImbalanceIndex"`
 }
 
@@ -772,7 +772,6 @@ type MarketImbalanceIndexResponse struct {
 	} `json:"metadata"`
 }
 
-// WriteJSON writes v as JSON with status code.
 func WriteJSON(w http.ResponseWriter, status int, v interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)

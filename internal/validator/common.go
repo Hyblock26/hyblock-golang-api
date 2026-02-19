@@ -12,21 +12,36 @@ import (
 	"bitbucket.org/hyblock/go-api/pkg/constants"
 )
 
-// resolveExchangesForCatalog resolves exchange list from catalog + market type + coin.
-// Returns canonical exchange names or (nil, status, msg) on error. Shared by orderflow and orderbook transforms.
+// Load catalog and market type
+// Gets the catalog for catalogType (e.g. orderbook, orderflow) so it knows which exchanges support which coins.
+// Normalizes marketTypesStr to a known value (default "all") and looks up which exchanges are allowed for that market type (e.g. all, perp_stable, perp_coin).
+// Parse requested exchanges
+// Uses parseExchangesWithRequested(exchangeStr) to split the comma-separated exchange string and get both the user-facing name and the canonical exchange id for each.
+// When no exchanges are requested (len(exchanges) == 0)
+// Picks all exchanges that:
+// Are allowed for the chosen market type, and
+// Support the given coin in this catalog.
+// If none match, returns 422 with a message like "No exchanges available in '…' market for this coin".
+// When specific exchanges are requested
+// For each requested exchange it checks:
+// In catalog: exchange exists in the catalog for this catalogType; if not, it’s added to invalid.
+// Coin supported: that exchange supports this coin in the catalog; if not, adds coin@requestedName to invalidPair.
+// When exchange is present it takes priority (marketType is ignored). When exchange is missing, marketType filters which exchanges are returned.
+// If any invalid or invalidPair were collected, it returns 422 with the appropriate error message; otherwise it builds the list of canonical exchange names.
+// Return
+// On success: (result, 0, "") where result is the list of canonical exchange names to use downstream.
+// On error: (nil, http.StatusUnprocessableEntity, msg).
+
 func resolveExchangesForCatalog(exchangeStr, coin, catalogType, marketTypesStr string) ([]string, int, string) {
 	catalogCoins := catalog.GetCatalog(catalogType)
 	marketTypes := marketTypesStr
-	if marketTypes == "" {
-		marketTypes = constants.MarketTypeAll
-	}
 	allowedByMarketType := constants.MarketTypeExchanges[marketTypes]
 	if allowedByMarketType == nil {
 		allowedByMarketType = constants.MarketTypeExchanges[constants.MarketTypeAll]
 	}
 	exchanges := parseExchangesWithRequested(exchangeStr)
 	var result []string
-	var invalid, invalidPair []string
+	var invalid, invalidPair, invalidForMarketType []string
 	if len(exchanges) == 0 {
 		for ex := range catalogCoins {
 			if allowedByMarketType[ex] && catalogCoins[ex][coin] {
@@ -49,8 +64,9 @@ func resolveExchangesForCatalog(exchangeStr, coin, catalogType, marketTypesStr s
 			invalidPair = append(invalidPair, coin+"@"+reqName)
 			continue
 		}
-		if allowedByMarketType != nil && !allowedByMarketType[ex] {
-			return nil, http.StatusUnprocessableEntity, reqName + " is not a valid exchange in the " + marketTypes + " marketTypes"
+		if !allowedByMarketType[ex] {
+			invalidForMarketType = append(invalidForMarketType, reqName)
+			continue
 		}
 		result = append(result, ex)
 	}
@@ -59,6 +75,9 @@ func resolveExchangesForCatalog(exchangeStr, coin, catalogType, marketTypesStr s
 	}
 	if len(invalidPair) > 0 {
 		return nil, http.StatusUnprocessableEntity, "Invalid coin '" + coin + "'. Not supported on exchange(s): " + strings.Join(invalidPair, ", ")
+	}
+	if len(invalidForMarketType) > 0 {
+		return nil, http.StatusUnprocessableEntity, "Exchange(s) "+strings.Join(invalidForMarketType, ", ")+" are not supported in '"+marketTypes+"' market"
 	}
 	return result, 0, ""
 }
@@ -86,10 +105,8 @@ func ParseDepth(depth string) []string {
 }
 
 // parseTimeRange parses startStr/endStr as unix timestamps and rounds down to interval. Returns (start, end, 0, "") or (nil, nil, status, msg) on error.
-// Uses time.Time internally for validation (start must not be after now).
-func parseTimeRange(startStr, endStr string, interval, currentTs int64) (*int64, *int64, int, string) {
-	now := time.Unix(currentTs, 0).UTC()
-	var start, end *int64
+func parseTimeRange(startStr, endStr string, interval time.Duration, now time.Time) (*time.Time, *time.Time, int, string) {
+	var start, end *time.Time
 	if startStr != "" {
 		ts, err := strconv.ParseInt(strings.TrimSpace(startStr), 10, 64)
 		if err != nil {
@@ -99,8 +116,7 @@ func parseTimeRange(startStr, endStr string, interval, currentTs int64) (*int64,
 		if !t.Before(now) && t.Unix() != now.Unix() {
 			return nil, nil, http.StatusUnprocessableEntity, "startTime should not be a future date. Received: " + startStr
 		}
-		u := t.Unix()
-		start = &u
+		start = &t
 	}
 	if endStr != "" {
 		ts, err := strconv.ParseInt(strings.TrimSpace(endStr), 10, 64)
@@ -108,36 +124,33 @@ func parseTimeRange(startStr, endStr string, interval, currentTs int64) (*int64,
 			return nil, nil, http.StatusUnprocessableEntity, "endTime must be a valid unix timestamp. Received: " + endStr
 		}
 		t := RoundDownTime(time.Unix(ts, 0).UTC(), interval)
-		u := t.Unix()
-		end = &u
+		end = &t
 	}
-	if start != nil && end != nil && *end < *start {
+	if start != nil && end != nil && end.Before(*start) {
 		return nil, nil, http.StatusUnprocessableEntity, "endTime should be greater than or equal to startTime. Received: startTime=" + startStr + ", endTime=" + endStr
 	}
 	return start, end, 0, ""
 }
 
-func resolveTimeRange(start, end *int64, limit int, interval, currentTs int64) (startTime, endTime int64) {
-	now := time.Unix(currentTs, 0).UTC()
-	lastCompleted := LastCompletedEndTime(now, interval)
-	intervalDur := IntervalDuration(interval)
+func resolveTimeRange(start, end *time.Time, limit int, interval time.Duration, now time.Time) (startTime, endTime time.Time) {
+	lastCompleted := now.Add(-interval) // start of last completed bucket (current bucket open - interval)
 	lim := int64(limit)
 
 	var startT, endT time.Time
 	switch {
 	case start == nil && end == nil:
 		endT = lastCompleted
-		startT = endT.Add(-intervalDur * time.Duration(lim))
+		startT = endT.Add(-interval * time.Duration(lim))
 	case start != nil && end == nil:
-		startT = RoundDownTime(time.Unix(*start, 0).UTC(), interval)
-		endT = startT.Add(intervalDur * time.Duration(lim-1))
+		startT = *start
+		endT = startT.Add(interval * time.Duration(lim-1))
 	case start == nil && end != nil:
-		endT = RoundDownTime(time.Unix(*end, 0).UTC(), interval)
-		startT = endT.Add(-intervalDur * time.Duration(lim-1))
+		endT = *end
+		startT = endT.Add(-interval * time.Duration(lim-1))
 	default:
-		startT = RoundDownTime(time.Unix(*start, 0).UTC(), interval)
-		maxEndT := startT.Add(intervalDur * time.Duration(lim-1))
-		eT := RoundDownTime(time.Unix(*end, 0).UTC(), interval)
+		startT = *start
+		maxEndT := startT.Add(interval * time.Duration(lim-1))
+		eT := *end
 		if eT.After(maxEndT) {
 			endT = maxEndT
 		} else {
@@ -147,14 +160,13 @@ func resolveTimeRange(start, end *int64, limit int, interval, currentTs int64) (
 	// Cap to last completed bucket (never include current in-progress candle)
 	if endT.After(lastCompleted) {
 		endT = lastCompleted
-		// Only recompute start when user did not provide startTime: then we want "last limit candles".
-		// When user provided startTime, keep it so we return up to limit candles from their start (may be fewer if cap applied).
 		if start == nil {
-			startT = endT.Add(-intervalDur * time.Duration(lim-1))
+			startT = endT.Add(-interval * time.Duration(lim-1))
 		}
 	}
 	if endT.Before(startT) {
-		startT = endT.Add(-intervalDur * time.Duration(lim-1))
+		startT = endT.Add(-interval * time.Duration(lim-1))
 	}
-	return startT.Unix(), endT.Unix()
+	// Return exclusive end for $lt: no params = current bucket start; with params = last candle open + interval
+	return startT, endT.Add(interval)
 }

@@ -6,6 +6,7 @@ package validator
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"bitbucket.org/hyblock/go-api/internal/api/pipeline"
 	"bitbucket.org/hyblock/go-api/internal/api/service"
@@ -21,24 +22,15 @@ func buildOpenInterestParams(b *IndicatorBaseParams, marketTypes string, exchang
 	p = service.IndicatorQueryParams{
 		Coin: b.Coin, Exchanges: exchanges, Limit: b.Limit, Timeframe: b.Timeframe, Sort: b.Sort, MarketTypes: mt,
 	}
-	p.Interval = int64(constants.Intervals[b.Timeframe])
-	if p.Interval == 0 {
-		p.Interval = 60
-	}
-	currentTs := nowUnix()
-	if currentTs <= 0 {
-		return service.IndicatorQueryParams{}, 0, http.StatusUnprocessableEntity, "invalid server time"
-	}
-	currentTs = roundDownTimestamp(currentTs, p.Interval)
-	startPtr, endPtr, status, msg := parseTimeRange(b.StartTime, b.EndTime, p.Interval, currentTs)
+	intervalDur := constants.IntervalDuration(b.Timeframe)
+	currentTs := time.Now().UTC().Truncate(intervalDur)
+	startPtr, endPtr, status, msg := parseTimeRange(b.StartTime, b.EndTime, intervalDur, currentTs)
 	if status != 0 {
 		return p, 0, status, msg
 	}
-	p.StartTime, p.EndTime = resolveTimeRange(startPtr, endPtr, p.Limit, p.Interval, currentTs)
-	if p.StartTime < 0 || p.EndTime < 0 {
-		return service.IndicatorQueryParams{}, 0, http.StatusUnprocessableEntity, "startTime and endTime must be valid (non-negative) unix timestamps"
-	}
-	return p, p.StartTime, 0, ""
+	p.StartTime, p.EndTime = resolveTimeRange(startPtr, endPtr, p.Limit, intervalDur, currentTs)
+	p.Interval = intervalDur
+	return p, p.StartTime.Unix(), 0, ""
 }
 
 // OpenInterestDeltaResult holds validated params, advanceFilter, and original open time for openInterestDelta slicing.
@@ -157,8 +149,9 @@ func (req *OpenInterestDeltaRequest) Transform() error {
 		return &pipeline.PipelineError{Status: status, Message: msg}
 	}
 	if req.AdvanceFilter != AdvanceFilterNone {
-		if sec, ok := constants.AnchorSeconds[req.AdvanceFilter]; ok && sec > 0 {
-			p.StartTime = p.StartTime - (p.StartTime % sec)
+		if sec, ok := constants.AnchorSeconds(req.AdvanceFilter); ok && sec > 0 {
+			u := p.StartTime.Unix()
+			p.StartTime = time.Unix(u-(u%sec), 0).UTC()
 		}
 	}
 	req.Params = p
@@ -166,7 +159,7 @@ func (req *OpenInterestDeltaRequest) Transform() error {
 	return nil
 }
 
-// -------------------------------- Anc	hored Open Interest Delta Request --------------------------------
+// -------------------------------- Anchored Open Interest Delta Request --------------------------------
 type AnchoredOIDeltaRequest struct {
 	IndicatorBaseParams
 	MarketTypes string `form:"marketTypes" validate:"omitempty,oneof=all perp_stable perp_coin"`
@@ -214,11 +207,12 @@ func (req *AnchoredOIDeltaRequest) Transform() error {
 	if status != 0 {
 		return &pipeline.PipelineError{Status: status, Message: msg}
 	}
-	sec := constants.AnchorSeconds[req.Anchor]
+	sec, _ := constants.AnchorSeconds(req.Anchor)
 	if sec == 0 {
 		sec = 86400
 	}
-	p.StartTime = p.StartTime - (p.StartTime % sec)
+	u := p.StartTime.Unix()
+	p.StartTime = time.Unix(u-(u%sec), 0).UTC()
 	req.Params = p
 	req.OriginalOpenTime = originalOpenTime
 	return nil

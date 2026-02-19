@@ -1,5 +1,7 @@
 package constants
 
+import "time"
+
 type CVDField string
 
 const (
@@ -75,27 +77,49 @@ const (
 	CollectionGlobalOpenInterest = "global_open_interest"
 )
 
-// Intervals in seconds (same as Python INTERVALS).
-var Intervals = map[string]int{
-	"1m":  60,
-	"5m":  300,
-	"15m": 900,
-	"1h":  3600,
-	"4h":  14400,
-	"1d":  86400,
+// IntervalDurations is the source of truth for timeframe → bucket duration. Use this for time arithmetic.
+var IntervalDurations = map[string]time.Duration{
+	"1m":  time.Minute,
+	"5m":  5 * time.Minute,
+	"15m": 15 * time.Minute,
+	"1h":  time.Hour,
+	"4h":  4 * time.Hour,
+	"1d":  24 * time.Hour,
+}
+
+// IntervalDuration returns interval as time.Duration for the given timeframe. Use for time arithmetic. Default 1m if unknown.
+func IntervalDuration(timeframe string) time.Duration {
+	if d, ok := IntervalDurations[timeframe]; ok {
+		return d
+	}
+	return time.Minute
+}
+
+// IntervalSeconds returns interval in seconds for the given timeframe. Use when int64 seconds are required (params, mongo). Default 60 if unknown.
+func IntervalSeconds(timeframe string) int64 {
+	return int64(IntervalDuration(timeframe).Seconds())
 }
 
 // CollectionIntervalFiveMin is the storage interval in seconds for top trader, global accounts, true retail, whale retail (Python: collection_interval_in_second = 300).
 const CollectionIntervalFiveMin int64 = 300
 
-// Anchor period seconds (volumeDelta advanceFilter and anchoredCVD anchor). Keys: "1h","4h","1d" and "anchor_1h","anchor_4h","anchor_1d".
-var AnchorSeconds = map[string]int64{
-	"1h":        3600,
-	"4h":        14400,
-	"1d":        86400,
-	"anchor_1h": 3600,
-	"anchor_4h": 14400,
-	"anchor_1d": 86400,
+// AnchorDurations is the source of truth for anchor/advanceFilter keys → duration. Use this for time arithmetic.
+var AnchorDurations = map[string]time.Duration{
+	"1h":        time.Hour,
+	"4h":        4 * time.Hour,
+	"1d":        24 * time.Hour,
+	"anchor_1h": time.Hour,
+	"anchor_4h": 4 * time.Hour,
+	"anchor_1d": 24 * time.Hour,
+}
+
+// AnchorSeconds returns anchor period in seconds for the given key. Use when int64 seconds are required. ok is false if key is unknown.
+func AnchorSeconds(key string) (int64, bool) {
+	d, ok := AnchorDurations[key]
+	if !ok {
+		return 0, false
+	}
+	return int64(d.Seconds()), true
 }
 
 // BinSize for $dateTrunc: (binSize, unit).
@@ -162,15 +186,11 @@ const (
 // Catalog request types for exchange/coin validation (catalog.GetCatalog).
 const (
 	CatalogTypeFundingRate                       = "fundingRate"
-	CatalogTypeOpenInterest                      = "openInterest"
-	CatalogTypeOrderflow                         = "orderflow" // CVD, buy/sell volume, volume delta, etc.
 	CatalogTypeBuyVolume                         = "buyVolume"
 	CatalogTypeSellVolume                        = "sellVolume"
 	CatalogTypeVolumeDelta                       = "volumeDelta"
 	CatalogTypeVolumeRatio                       = "volumeRatio"
 	CatalogTypeAnchoredCVD                       = "anchoredCVD"
-	CatalogTypeCVD                               = "cvd"
-	CatalogTypeTrade                             = "trade"
 	CatalogTypeBotTracker                        = "botTracker"
 	CatalogTypeSlippage                          = "slippage"
 	CatalogTypeTOC                               = "transferOfContracts"
@@ -178,16 +198,12 @@ const (
 	CatalogTypePreviousDayLevels                 = "pdLevels"
 	CatalogTypePreviousWeekLevels                = "pwLevels"
 	CatalogTypePreviousMonthLevels               = "pmLevels"
-	CatalogTypeOrderbook                         = "orderbook"
-	CatalogTypeGlobalOrderbook                   = "globalOrderbook"
 	CatalogTypeTopTradersAcc                     = "topTraderAccounts"
 	CatalogTypeTopTradersPos                     = "topTraderPositions"
 	CatalogTypeAnchoredTopTradersAcc             = "anchoredTopTraderAccounts"
 	CatalogTypeAnchoredTopTradersPos             = "anchoredTopTraderPositions"
-	CatalogTypeGlobalLongShort                   = "globalLongShort"
 	CatalogTypeGlobalAccounts                    = "globalAccounts"
 	CatalogTypeAnchoredGlobalAccounts            = "anchoredGlobalAccounts"
-	CatalogTypeAnchoredGlobalAccountsDelta       = "anchoredGlobalAccountsDelta"
 	CatalogTypeGlobalNetLongShort                = "netLongShort"
 	CatalogTypeGlobalNetLongShortDelta           = "netLongShortDelta"
 	CatalogTypeAnchoredCLSD                      = "anchoredCLSD"

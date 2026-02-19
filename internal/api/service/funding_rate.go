@@ -23,32 +23,39 @@ func NewFundingRateService(mongo *mongo.Client, redis *redisstore.Client) *Fundi
 // Get returns funding rate data for one or many exchanges (simple args or multi-exchange aggregation).
 func (s *FundingRateService) Get(ctx context.Context, params IndicatorQueryParams) ([]data.FundingRow, error) {
 	mergedPerExchange, err := FetchPerExchange(ctx, params.Exchanges, params.Coin, func(ctx context.Context, _ int, exchange, symbol string) ([]data.FundingRow, error) {
-		redisData, err := s.redis.GetFundingRateData(ctx, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
+		redisData, err := s.redis.GetFundingRateData(ctx, exchange, symbol, params.Timeframe, params.StartTime.Unix(), params.EndTime.Unix())
 		if err != nil {
 			return nil, err
 		}
-		dbStart := data.FindFirstMissingDate(redisData, params.StartTime, params.EndTime, params.Interval)
-		var dbData []data.FundingRow
-		if dbStart != nil {
-			dbRaw, err := s.mongo.GetFundingRateData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime)
+			dbStart := data.FindFirstMissingDate(redisData, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
+			var dbData []data.FundingRow
+			if dbStart != nil {
+				dbRaw, err := s.mongo.GetFundingRateData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix())
 			if err != nil {
 				return nil, err
 			}
 			dbData = dbRowsToFundingRows(dbRaw)
 		}
-		return data.MergeDBRedisData(redisData, dbData), nil
+		merged := data.MergeDBRedisData(redisData, dbData)
+		return data.FillMissingFundingCandles(merged, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds())), nil
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	agg := data.AggregateNonNested(mergedPerExchange, params.StartTime, params.EndTime, params.Interval)
+	agg := data.AggregateNonNested(mergedPerExchange, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
 
 	if params.AggregationType == constants.AggregationAverage && len(params.Exchanges) > 0 {
 		n := float64(len(params.Exchanges))
 		for i := range agg {
-			agg[i].FundingRate /= n
-			agg[i].IndicativeFundingRate /= n
+			if agg[i].FundingRate != nil {
+				v := *agg[i].FundingRate / n
+				agg[i].FundingRate = &v
+			}
+			if agg[i].IndicativeFundingRate != nil {
+				v := *agg[i].IndicativeFundingRate / n
+				agg[i].IndicativeFundingRate = &v
+			}
 		}
 	}
 
@@ -64,20 +71,22 @@ func normalizeFundingRows(rows []data.FundingRow) []data.FundingRow {
 	if len(rows) == 0 {
 		return rows
 	}
-	minFR, maxFR := rows[0].FundingRate, rows[0].FundingRate
-	minInd, maxInd := rows[0].IndicativeFundingRate, rows[0].IndicativeFundingRate
+	minFR, maxFR := data.Float64Val(rows[0].FundingRate), data.Float64Val(rows[0].FundingRate)
+	minInd, maxInd := data.Float64Val(rows[0].IndicativeFundingRate), data.Float64Val(rows[0].IndicativeFundingRate)
 	for _, r := range rows[1:] {
-		if r.FundingRate < minFR {
-			minFR = r.FundingRate
+		v := data.Float64Val(r.FundingRate)
+		if v < minFR {
+			minFR = v
 		}
-		if r.FundingRate > maxFR {
-			maxFR = r.FundingRate
+		if v > maxFR {
+			maxFR = v
 		}
-		if r.IndicativeFundingRate < minInd {
-			minInd = r.IndicativeFundingRate
+		w := data.Float64Val(r.IndicativeFundingRate)
+		if w < minInd {
+			minInd = w
 		}
-		if r.IndicativeFundingRate > maxInd {
-			maxInd = r.IndicativeFundingRate
+		if w > maxInd {
+			maxInd = w
 		}
 	}
 	spanFR := maxFR - minFR
@@ -85,15 +94,19 @@ func normalizeFundingRows(rows []data.FundingRow) []data.FundingRow {
 	out := make([]data.FundingRow, len(rows))
 	for i, r := range rows {
 		out[i] = data.FundingRow{OpenDate: r.OpenDate}
+		fr := data.Float64Val(r.FundingRate)
 		if spanFR != 0 {
-			out[i].FundingRate = (r.FundingRate - minFR) / spanFR * 100
+			v := (fr - minFR) / spanFR * 100
+			out[i].FundingRate = &v
 		} else {
-			out[i].FundingRate = 0
+			out[i].FundingRate = data.Float64Ptr(0)
 		}
+		ir := data.Float64Val(r.IndicativeFundingRate)
 		if spanInd != 0 {
-			out[i].IndicativeFundingRate = (r.IndicativeFundingRate - minInd) / spanInd * 100
+			v := (ir - minInd) / spanInd * 100
+			out[i].IndicativeFundingRate = &v
 		} else {
-			out[i].IndicativeFundingRate = 0
+			out[i].IndicativeFundingRate = data.Float64Ptr(0)
 		}
 	}
 	return out
@@ -102,10 +115,11 @@ func normalizeFundingRows(rows []data.FundingRow) []data.FundingRow {
 func dbRowsToFundingRows(rows []mongo.FundingRateDBRow) []data.FundingRow {
 	out := make([]data.FundingRow, len(rows))
 	for i, r := range rows {
+		fr, ifr := r.DFundingRate, r.DIndicativeFundingRate
 		out[i] = data.FundingRow{
 			OpenDate:              r.ID.Unix(),
-			FundingRate:           r.DFundingRate,
-			IndicativeFundingRate: r.DIndicativeFundingRate,
+			FundingRate:           &fr,
+			IndicativeFundingRate: &ifr,
 		}
 	}
 	return out

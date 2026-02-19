@@ -22,26 +22,27 @@ func NewOpenInterestService(m *mongo.Client, r *redisstore.Client) *OpenInterest
 // Get returns merged and aggregated OHLC open interest rows.
 func (s *OpenInterestService) Get(ctx context.Context, params IndicatorQueryParams) ([]data.OpenInterestRow, error) {
 	merged, err := FetchPerExchange(ctx, params.Exchanges, params.Coin, func(ctx context.Context, _ int, exchange, symbol string) ([]data.OpenInterestRow, error) {
-		redisRows, err := s.redis.GetOpenInterestData(ctx, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
+		redisRows, err := s.redis.GetOpenInterestData(ctx, exchange, symbol, params.Timeframe, params.StartTime.Unix(), params.EndTime.Unix())
 		if err != nil {
 			return nil, err
 		}
 		redisData := oiRedisToRows(redisRows)
-		dbStart := data.FindFirstMissingDateOpenInterest(redisData, params.StartTime, params.EndTime, params.Interval)
-		var dbData []data.OpenInterestRow
-		if dbStart != nil {
-			dbRaw, err := s.mongo.GetOpenInterestData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime)
+			dbStart := data.FindFirstMissingDateOpenInterest(redisData, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
+			var dbData []data.OpenInterestRow
+			if dbStart != nil {
+				dbRaw, err := s.mongo.GetOpenInterestData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix())
 			if err != nil {
 				return nil, err
 			}
 			dbData = oiDBToRows(dbRaw)
 		}
-		return data.MergeOpenInterest(redisData, dbData), nil
+		merged := data.MergeOpenInterest(redisData, dbData)
+		return data.FillMissingOpenInterestCandles(merged, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds())), nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	agg := data.AggregateOpenInterest(merged, params.StartTime, params.EndTime, params.Interval)
+	agg := data.AggregateOpenInterest(merged, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
 	if len(agg) > params.Limit {
 		agg = agg[len(agg)-params.Limit:]
 	}
@@ -55,7 +56,7 @@ func (s *OpenInterestService) GetOpenInterestDelta(ctx context.Context, params I
 		return nil, err
 	}
 	if advanceFilter != "" && advanceFilter != "none" {
-		if sec, ok := constants.AnchorSeconds[advanceFilter]; ok && sec > 0 {
+		if sec, ok := constants.AnchorSeconds(advanceFilter); ok && sec > 0 {
 			accumulated := data.AccumulateAnchorOIDelta(rows, sec)
 			return data.SliceOIDeltaFromOpenTime(accumulated, originalOpenTime), nil
 		}
@@ -74,7 +75,7 @@ func (s *OpenInterestService) GetAnchoredOIDelta(ctx context.Context, params Ind
 		return nil, err
 	}
 	sec := int64(86400)
-	if s, ok := constants.AnchorSeconds[anchor]; ok {
+	if s, ok := constants.AnchorSeconds(anchor); ok {
 		sec = s
 	}
 	accumulated := data.AccumulateAnchorOIDelta(rows, sec)
@@ -84,7 +85,8 @@ func (s *OpenInterestService) GetAnchoredOIDelta(ctx context.Context, params Ind
 func oiRedisToRows(rows []redisstore.OpenInterestDataRow) []data.OpenInterestRow {
 	out := make([]data.OpenInterestRow, len(rows))
 	for i, r := range rows {
-		out[i] = data.OpenInterestRow{OpenDate: r.OpenDate, Open: r.Open, High: r.High, Low: r.Low, Close: r.Close}
+		o, h, l, c := r.Open, r.High, r.Low, r.Close
+		out[i] = data.OpenInterestRow{OpenDate: r.OpenDate, Open: &o, High: &h, Low: &l, Close: &c}
 	}
 	return out
 }
@@ -92,7 +94,8 @@ func oiRedisToRows(rows []redisstore.OpenInterestDataRow) []data.OpenInterestRow
 func oiDBToRows(rows []mongo.OpenInterestDBRow) []data.OpenInterestRow {
 	out := make([]data.OpenInterestRow, len(rows))
 	for i, r := range rows {
-		out[i] = data.OpenInterestRow{OpenDate: r.ID.Unix(), Open: r.Open, High: r.High, Low: r.Low, Close: r.Close}
+		o, h, l, c := r.Open, r.High, r.Low, r.Close
+		out[i] = data.OpenInterestRow{OpenDate: r.ID.Unix(), Open: &o, High: &h, Low: &l, Close: &c}
 	}
 	return out
 }

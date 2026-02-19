@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"bitbucket.org/hyblock/go-api/internal/api/pipeline"
 	"bitbucket.org/hyblock/go-api/internal/api/service"
@@ -129,16 +130,15 @@ func toExchangePremiumParams(catalogType, coin, ex1Str, ex2Str string, limit int
 	out.Exchange1 = ex1
 	out.Exchange2 = ex2
 
-	interval := int64(constants.Intervals[out.Timeframe])
-	if interval == 0 {
-		interval = 60
-	}
-	out.Interval = interval
-	currentTs := roundDownTimestamp(nowUnix(), interval)
-	startPtr, endPtr, status, msg := parseTimeRange(startTimeStr, endTimeStr, interval, currentTs)
+	intervalDur := constants.IntervalDuration(out.Timeframe)
+	currentTs := time.Now().UTC().Truncate(intervalDur)
+	startPtr, endPtr, status, msg := parseTimeRange(startTimeStr, endTimeStr, intervalDur, currentTs)
 	if status != 0 {
 		return out, status, msg
 	}
-	out.StartTime, out.EndTime = resolveTimeRange(startPtr, endPtr, out.Limit, interval, currentTs)
+	st, et := resolveTimeRange(startPtr, endPtr, out.Limit, intervalDur, currentTs)
+	out.StartTime = st.Unix()
+	out.EndTime = et.Unix()
+	out.Interval = int64(intervalDur.Seconds())
 	return out, 0, ""
 }

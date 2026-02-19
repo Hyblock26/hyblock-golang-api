@@ -5,6 +5,7 @@ package validator
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"bitbucket.org/hyblock/go-api/internal/api/pipeline"
 	"bitbucket.org/hyblock/go-api/internal/api/service"
@@ -105,15 +106,11 @@ func validateOrderbookDepth(depth string) (int, string) {
 }
 
 func TransformOrderbookRequest(req *OrderbookRequest, catalogType string) (service.OrderbookParams, int, string) {
-	interval := int64(constants.Intervals[req.Timeframe])
-	if interval == 0 {
-		interval = 60
-	}
+	intervalDur := constants.IntervalDuration(req.Timeframe)
 	p := service.OrderbookParams{
 		Coin:          req.Coin,
 		Limit:         req.Limit,
 		Timeframe:     req.Timeframe,
-		Interval:      interval,
 		Sort:          req.Sort,
 		MarketTypes:   req.MarketTypes,
 		AdvanceFilter: req.AdvanceFilter,
@@ -127,12 +124,15 @@ func TransformOrderbookRequest(req *OrderbookRequest, catalogType string) (servi
 	}
 	p.Exchanges = exchanges
 
-	currentTs := roundDownTimestamp(nowUnix(), p.Interval)
-	startPtr, endPtr, status, msg := parseTimeRange(req.StartTime, req.EndTime, p.Interval, currentTs)
+	currentTs := time.Now().UTC().Truncate(intervalDur)
+	startPtr, endPtr, status, msg := parseTimeRange(req.StartTime, req.EndTime, intervalDur, currentTs)
 	if status != 0 {
 		return p, status, msg
 	}
-	p.StartTime, p.EndTime = resolveTimeRange(startPtr, endPtr, p.Limit, p.Interval, currentTs)
+	st, et := resolveTimeRange(startPtr, endPtr, p.Limit, intervalDur, currentTs)
+	p.StartTime = st.Unix()
+	p.EndTime = et.Unix()
+	p.Interval = int64(intervalDur.Seconds())
 	return p, 0, ""
 }
 

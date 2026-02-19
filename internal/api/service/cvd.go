@@ -11,7 +11,7 @@ import (
 
 // anchorSecondsForAdvanceFilter maps volumeDelta advanceFilter and anchoredCVD anchor to seconds (uses constants.AnchorSeconds).
 func anchorSecondsForAdvanceFilter(key string) int64 {
-	if sec, ok := constants.AnchorSeconds[key]; ok && sec > 0 {
+	if sec, ok := constants.AnchorSeconds(key); ok && sec > 0 {
 		return sec
 	}
 	return 0
@@ -36,25 +36,26 @@ func (s *CVDService) Get(ctx context.Context, params IndicatorQueryParams, field
 		buckets = []string{"all"}
 	}
 	mergedPerExchange, err := FetchPerExchange(ctx, params.Exchanges, params.Coin, func(ctx context.Context, _ int, exchange, symbol string) ([]data.CVDRow, error) {
-		redisRows, err := s.redis.GetCVDData(ctx, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime, field, buckets)
+		redisRows, err := s.redis.GetCVDData(ctx, exchange, symbol, params.Timeframe, params.StartTime.Unix(), params.EndTime.Unix(), field, buckets)
 		if err != nil {
 			return nil, err
 		}
-		dbStart := data.FindFirstMissingDateCVD(redisRows, params.StartTime, params.EndTime, params.Interval)
-		var dbData []data.CVDRow
-		if dbStart != nil {
-			dbRaw, err := s.mongo.GetCVDData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime, params.EndTime, field, buckets)
+			dbStart := data.FindFirstMissingDateCVD(redisRows, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
+			var dbData []data.CVDRow
+			if dbStart != nil {
+				dbRaw, err := s.mongo.GetCVDData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix(), field, buckets)
 			if err != nil {
 				return nil, err
 			}
 			dbData = dbRowsToCVDRows(dbRaw, field)
 		}
-		return data.MergeCVD(redisRows, dbData), nil
+		merged := data.MergeCVD(redisRows, dbData)
+		return data.FillMissingCVDCandles(merged, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds())), nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	agg := data.AggregateCVD(mergedPerExchange, params.StartTime, params.EndTime, params.Interval, field)
+	agg := data.AggregateCVD(mergedPerExchange, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()), field)
 	agg = ApplyLimitAndSort(agg, params.Sort, params.Limit)
 	if params.AdvanceFilter == constants.AdvanceFilterNormalize && len(agg) > 0 {
 		agg = normalizeCVDRows(agg, field)
@@ -69,73 +70,84 @@ func normalizeCVDRows(rows []data.CVDRow, field constants.CVDField) []data.CVDRo
 	out := make([]data.CVDRow, len(rows))
 	switch field {
 	case constants.CVDFieldBuy:
-		minB, maxB := rows[0].BuyVolume, rows[0].BuyVolume
+		minB, maxB := data.Float64Val(rows[0].BuyVolume), data.Float64Val(rows[0].BuyVolume)
 		for _, r := range rows[1:] {
-			if r.BuyVolume < minB {
-				minB = r.BuyVolume
+			v := data.Float64Val(r.BuyVolume)
+			if v < minB {
+				minB = v
 			}
-			if r.BuyVolume > maxB {
-				maxB = r.BuyVolume
+			if v > maxB {
+				maxB = v
 			}
 		}
 		span := maxB - minB
 		for i, r := range rows {
 			out[i] = data.CVDRow{OpenDate: r.OpenDate, SellVolume: r.SellVolume}
+			b := data.Float64Val(r.BuyVolume)
 			if span != 0 {
-				out[i].BuyVolume = (r.BuyVolume - minB) / span * 100
+				v := (b - minB) / span * 100
+				out[i].BuyVolume = &v
 			} else {
-				out[i].BuyVolume = r.BuyVolume
+				out[i].BuyVolume = data.Float64Ptr(b)
 			}
 		}
 	case constants.CVDFieldSell:
-		minS, maxS := rows[0].SellVolume, rows[0].SellVolume
+		minS, maxS := data.Float64Val(rows[0].SellVolume), data.Float64Val(rows[0].SellVolume)
 		for _, r := range rows[1:] {
-			if r.SellVolume < minS {
-				minS = r.SellVolume
+			v := data.Float64Val(r.SellVolume)
+			if v < minS {
+				minS = v
 			}
-			if r.SellVolume > maxS {
-				maxS = r.SellVolume
+			if v > maxS {
+				maxS = v
 			}
 		}
 		span := maxS - minS
 		for i, r := range rows {
 			out[i] = data.CVDRow{OpenDate: r.OpenDate, BuyVolume: r.BuyVolume}
+			s := data.Float64Val(r.SellVolume)
 			if span != 0 {
-				out[i].SellVolume = (r.SellVolume - minS) / span * 100
+				v := (s - minS) / span * 100
+				out[i].SellVolume = &v
 			} else {
-				out[i].SellVolume = r.SellVolume
+				out[i].SellVolume = data.Float64Ptr(s)
 			}
 		}
 	default:
-		minB, maxB := rows[0].BuyVolume, rows[0].BuyVolume
-		minS, maxS := rows[0].SellVolume, rows[0].SellVolume
+		minB, maxB := data.Float64Val(rows[0].BuyVolume), data.Float64Val(rows[0].BuyVolume)
+		minS, maxS := data.Float64Val(rows[0].SellVolume), data.Float64Val(rows[0].SellVolume)
 		for _, r := range rows[1:] {
-			if r.BuyVolume < minB {
-				minB = r.BuyVolume
+			b := data.Float64Val(r.BuyVolume)
+			if b < minB {
+				minB = b
 			}
-			if r.BuyVolume > maxB {
-				maxB = r.BuyVolume
+			if b > maxB {
+				maxB = b
 			}
-			if r.SellVolume < minS {
-				minS = r.SellVolume
+			s := data.Float64Val(r.SellVolume)
+			if s < minS {
+				minS = s
 			}
-			if r.SellVolume > maxS {
-				maxS = r.SellVolume
+			if s > maxS {
+				maxS = s
 			}
 		}
 		spanB := maxB - minB
 		spanS := maxS - minS
 		for i, r := range rows {
 			out[i] = data.CVDRow{OpenDate: r.OpenDate}
+			b, s := data.Float64Val(r.BuyVolume), data.Float64Val(r.SellVolume)
 			if spanB != 0 {
-				out[i].BuyVolume = (r.BuyVolume - minB) / spanB * 100
+				v := (b - minB) / spanB * 100
+				out[i].BuyVolume = &v
 			} else {
-				out[i].BuyVolume = r.BuyVolume
+				out[i].BuyVolume = data.Float64Ptr(b)
 			}
 			if spanS != 0 {
-				out[i].SellVolume = (r.SellVolume - minS) / spanS * 100
+				v := (s - minS) / spanS * 100
+				out[i].SellVolume = &v
 			} else {
-				out[i].SellVolume = r.SellVolume
+				out[i].SellVolume = data.Float64Ptr(s)
 			}
 		}
 	}
@@ -177,7 +189,7 @@ func (s *CVDService) GetVolumeRatio(ctx context.Context, params IndicatorQueryPa
 // GetAnchoredCVD returns cumulative volume delta per anchor period (1h, 4h, 1d), sliced from originalOpenTime.
 func (s *CVDService) GetAnchoredCVD(ctx context.Context, params IndicatorQueryParams, anchor string, originalOpenTime int64) ([]data.VolumeDeltaRow, error) {
 	displayLimit := params.Limit
-	fetchLimit := (params.EndTime-params.StartTime)/params.Interval + 1
+	fetchLimit := int(params.EndTime.Sub(params.StartTime) / params.Interval) // endTime exclusive
 	if fetchLimit > 10000 {
 		fetchLimit = 10000
 	}
@@ -210,10 +222,10 @@ func dbRowsToCVDRows(rows []mongo.CVDDBRow, field constants.CVDField) []data.CVD
 func dbRowToCVDRow(openDate int64, buyVolume, sellVolume float64, field constants.CVDField) data.CVDRow {
 	row := data.CVDRow{OpenDate: openDate}
 	if field != constants.CVDFieldSell {
-		row.BuyVolume = buyVolume
+		row.BuyVolume = data.Float64Ptr(buyVolume)
 	}
 	if field != constants.CVDFieldBuy {
-		row.SellVolume = sellVolume
+		row.SellVolume = data.Float64Ptr(sellVolume)
 	}
 	return row
 }

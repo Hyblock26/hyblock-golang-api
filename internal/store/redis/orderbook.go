@@ -55,7 +55,7 @@ func orderbookRedisKey(indicator, exchange, symbol, timeframe string, depth []st
 
 // fetchOrderbookByKey fetches orderbook data from Redis by key (orderbook-specific; does not use orderflow).
 func fetchOrderbookByKey(ctx context.Context, c *Client, key string, startTime, endTime int64) ([]string, error) {
-	min, max := startTime*1000, endTime*1000
+	min, max := startTime*1000, endTime*1000-1 // endTime exclusive
 	return c.ZRangeByScore(ctx, key, min, max)
 }
 

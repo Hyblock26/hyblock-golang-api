@@ -1,5 +1,16 @@
 package data
 
+// Float64Ptr returns a pointer to f; used when building rows with present values.
+func Float64Ptr(f float64) *float64 { return &f }
+
+// Float64Val returns the value of p, or 0 if p is nil; used when aggregating.
+func Float64Val(p *float64) float64 {
+	if p == nil {
+		return 0
+	}
+	return *p
+}
+
 // ReverseSlice reverses the slice in place.
 func ReverseSlice[T any](s []T) {
 	for i, j := 0, len(s)-1; i < j; i, j = i+1, j-1 {
@@ -7,12 +18,12 @@ func ReverseSlice[T any](s []T) {
 	}
 }
 
-// FindFirstMissingDateBy returns the first timestamp in [startTime, endTime] not covered by rows
-// when iterating by interval. Rows must be sorted by openDate ascending.
+// FindFirstMissingDateBy returns the first timestamp in [startTime, endTime) not covered by rows
+// when iterating by interval. endTime is exclusive. Rows must be sorted by openDate ascending.
 // getOpenDate extracts the openDate (unix seconds) from a row.
 func FindFirstMissingDateBy[T any](rows []T, startTime, endTime, interval int64, getOpenDate func(T) int64) *int64 {
 	var idx int
-	for t := startTime; t <= endTime; t += interval {
+	for t := startTime; t < endTime; t += interval {
 		if idx >= len(rows) {
 			return &t
 		}

@@ -49,7 +49,8 @@ func (s *OrderbookService) Get(ctx context.Context, params OrderbookParams) ([]d
 			}
 			dbData = orderbookDBToRows(dbRaw)
 		}
-		return data.MergeBidAsk(redisData, dbData), nil
+		m := data.MergeBidAsk(redisData, dbData)
+		return data.FillMissingBidAskCandles(m, params.StartTime, params.EndTime, params.Interval), nil
 	})
 	if err != nil {
 		return nil, err
@@ -77,10 +78,11 @@ func getGlobalOrderbookRedisRows(ctx context.Context, r *redisstore.Client, exch
 func orderbookRedisToRows(rows []redisstore.BidAskDataRow) []data.BidAskRow {
 	out := make([]data.BidAskRow, len(rows))
 	for i, r := range rows {
+		bid, ask, bbp, bap, max, count, ts := r.Bid, r.Ask, r.BestBidPrice, r.BestAskPrice, r.Max, r.Count, r.TotalSpread
 		out[i] = data.BidAskRow{
-			OpenDate: r.OpenDate, Bid: r.Bid, Ask: r.Ask,
-			BestBidPrice: r.BestBidPrice, BestAskPrice: r.BestAskPrice,
-			Max: r.Max, Count: r.Count, TotalSpread: r.TotalSpread,
+			OpenDate: r.OpenDate, Bid: &bid, Ask: &ask,
+			BestBidPrice: &bbp, BestAskPrice: &bap,
+			Max: &max, Count: &count, TotalSpread: &ts,
 		}
 	}
 	return out
@@ -89,10 +91,11 @@ func orderbookRedisToRows(rows []redisstore.BidAskDataRow) []data.BidAskRow {
 func orderbookDBToRows(rows []mongo.BidAskDBRow) []data.BidAskRow {
 	out := make([]data.BidAskRow, len(rows))
 	for i, r := range rows {
+		bid, ask, bbp, bap, max, count, ts := r.Bid, r.Ask, r.BestBidPrice, r.BestAskPrice, r.Max, r.Count, r.TotalSpread
 		out[i] = data.BidAskRow{
-			OpenDate: r.ID.Unix(), Bid: r.Bid, Ask: r.Ask,
-			BestBidPrice: r.BestBidPrice, BestAskPrice: r.BestAskPrice,
-			Max: r.Max, Count: r.Count, TotalSpread: r.TotalSpread,
+			OpenDate: r.ID.Unix(), Bid: &bid, Ask: &ask,
+			BestBidPrice: &bbp, BestAskPrice: &bap,
+			Max: &max, Count: &count, TotalSpread: &ts,
 		}
 	}
 	return out
@@ -125,7 +128,8 @@ func (s *GlobalOrderbookService) Get(ctx context.Context, params OrderbookParams
 			}
 			dbData = orderbookDBToRows(dbRaw)
 		}
-		return data.MergeBidAsk(redisData, dbData), nil
+		m := data.MergeBidAsk(redisData, dbData)
+		return data.FillMissingBidAskCandles(m, params.StartTime, params.EndTime, params.Interval), nil
 	})
 	if err != nil {
 		return nil, err

@@ -3,6 +3,7 @@ package validator
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"bitbucket.org/hyblock/go-api/internal/api/pipeline"
 	"bitbucket.org/hyblock/go-api/internal/api/service"
@@ -57,26 +58,18 @@ func (req *GlobalAccountRequest) Transform() error {
 		Coin: req.Coin, Exchanges: exchanges, Limit: req.Limit, Timeframe: req.Timeframe, Sort: req.Sort,
 		AdvanceFilter: req.AdvanceFilter, MarketTypes: constants.MarketTypeAll,
 	}
-	p.Interval = int64(constants.Intervals[req.Timeframe])
-	if p.Interval == 0 {
-		p.Interval = 60
-	}
-	currentTs := nowUnix()
-	if currentTs <= 0 {
-		return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: "invalid server time"}
-	}
-	currentTs = roundDownTimestamp(currentTs, p.Interval)
-	startPtr, endPtr, status, msg := parseTimeRange(req.StartTime, req.EndTime, p.Interval, currentTs)
+	intervalDur := constants.IntervalDuration(req.Timeframe)
+	currentTs := time.Now().UTC().Truncate(intervalDur)
+	startPtr, endPtr, status, msg := parseTimeRange(req.StartTime, req.EndTime, intervalDur, currentTs)
 	if status != 0 {
 		return &pipeline.PipelineError{Status: status, Message: msg}
 	}
-	p.StartTime, p.EndTime = resolveTimeRange(startPtr, endPtr, p.Limit, p.Interval, currentTs)
-	if p.StartTime < 0 || p.EndTime < 0 {
-		return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: "startTime and endTime must be valid (non-negative) unix timestamps"}
-	}
+	p.StartTime, p.EndTime = resolveTimeRange(startPtr, endPtr, p.Limit, intervalDur, currentTs)
+	p.Interval = intervalDur
 	if req.AdvanceFilter != AdvanceFilterNone {
-		if sec, ok := constants.AnchorSeconds[req.AdvanceFilter]; ok && sec > 0 {
-			p.StartTime = p.StartTime - (p.StartTime % sec)
+		if sec, ok := constants.AnchorSeconds(req.AdvanceFilter); ok && sec > 0 {
+			u := p.StartTime.Unix()
+			p.StartTime = time.Unix(u-(u%sec), 0).UTC()
 		}
 	}
 	req.Params = p
@@ -128,25 +121,17 @@ func (req *AnchoredGlobalAccountRequest) Transform() error {
 		Coin: req.Coin, Exchanges: exchanges, Limit: req.Limit, Timeframe: req.Timeframe, Sort: req.Sort,
 		MarketTypes: constants.MarketTypeAll,
 	}
-	p.Interval = int64(constants.Intervals[req.Timeframe])
-	if p.Interval == 0 {
-		p.Interval = 60
-	}
-	currentTs := nowUnix()
-	if currentTs <= 0 {
-		return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: "invalid server time"}
-	}
-	currentTs = roundDownTimestamp(currentTs, p.Interval)
-	startPtr, endPtr, status, msg := parseTimeRange(req.StartTime, req.EndTime, p.Interval, currentTs)
+	intervalDur := constants.IntervalDuration(req.Timeframe)
+	currentTs := time.Now().UTC().Truncate(intervalDur)
+	startPtr, endPtr, status, msg := parseTimeRange(req.StartTime, req.EndTime, intervalDur, currentTs)
 	if status != 0 {
 		return &pipeline.PipelineError{Status: status, Message: msg}
 	}
-	p.StartTime, p.EndTime = resolveTimeRange(startPtr, endPtr, p.Limit, p.Interval, currentTs)
-	if p.StartTime < 0 || p.EndTime < 0 {
-		return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: "startTime and endTime must be valid (non-negative) unix timestamps"}
-	}
-	if sec, ok := constants.AnchorSeconds[req.Anchor]; ok && sec > 0 {
-		p.StartTime = p.StartTime - (p.StartTime % sec)
+	p.StartTime, p.EndTime = resolveTimeRange(startPtr, endPtr, p.Limit, intervalDur, currentTs)
+	p.Interval = intervalDur
+	if sec, ok := constants.AnchorSeconds(req.Anchor); ok && sec > 0 {
+		u := p.StartTime.Unix()
+		p.StartTime = time.Unix(u-(u%sec), 0).UTC()
 	}
 	req.Params = p
 	return nil

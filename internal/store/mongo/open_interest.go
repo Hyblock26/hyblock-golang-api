@@ -19,17 +19,16 @@ type OpenInterestDBRow struct {
 	Close float64   `bson:"close,omitempty"`
 }
 
-// openInterestPipeline runs $match + $facet for global_open_interest. DB uses ts $lt endExclusive (current bucket start).
+// openInterestPipeline runs $match + $facet for global_open_interest. endTime is exclusive; DB uses ts $lt endTime.
 func (c *Client) openInterestPipeline(ctx context.Context, exchange, symbol, timeframe string, dbStartDate, startTime, endTime int64, groupStage bson.M, result interface{}) error {
-	interval := int64(constants.Intervals[timeframe])
+	interval := constants.IntervalSeconds(timeframe)
 	if interval <= 0 {
 		interval = 60
 	}
-	endExclusive := endTime + interval
 	match := bson.M{
 		"metaData.exchange": exchange,
 		"metaData.symbol":   symbol,
-		"ts":                bson.M{"$gte": time.Unix(dbStartDate, 0).UTC(), "$lt": time.Unix(endExclusive, 0).UTC()},
+		"ts":                bson.M{"$gte": time.Unix(dbStartDate, 0).UTC(), "$lt": time.Unix(endTime, 0).UTC()},
 	}
 	bin, ok := constants.BinSize[timeframe]
 	if !ok {
