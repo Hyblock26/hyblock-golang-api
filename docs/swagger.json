@@ -16,7 +16,7 @@
         "version": "1.0"
     },
     "host": "localhost:8080",
-    "basePath": "/",
+    "basePath": "/professional-api",
     "paths": {
         "/v2/anchoredCVD": {
             "get": {
@@ -81,7 +81,7 @@
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, spot, perpetuals",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -191,7 +191,7 @@
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, perp_stable, perp_coin (perp only)",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -294,7 +294,7 @@
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, spot, perpetuals",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -397,7 +397,7 @@
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, spot, perpetuals",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -662,7 +662,7 @@
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, perp_stable, perp_coin (perp only)",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -862,7 +862,7 @@
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, spot, perpetuals",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -972,7 +972,7 @@
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, perp_stable, perp_coin (perp only)",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -1075,7 +1075,7 @@
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, perp_stable, perp_coin (perp only)",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -1178,7 +1178,7 @@
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, perp_stable, perp_coin (perp only)",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -1378,7 +1378,7 @@
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, spot, perpetuals",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -1488,7 +1488,7 @@
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, spot, perpetuals",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -1598,7 +1598,7 @@
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, perp_stable, perp_coin (perp only)",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -1701,7 +1701,7 @@
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, spot, perpetuals",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -1811,7 +1811,7 @@
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, spot, perpetuals",
                         "name": "marketTypes",
                         "in": "query"
                     },

@@ -71,6 +71,7 @@ func AggregateNetLongShort(datasets [][]NetLongShortRow, startTime, endTime, int
 	var result []NetLongShortRow
 	for t := startTime; t < endTime; t += interval {
 		var netLongs, netShorts float64
+		var hasAnyNetLongs, hasAnyNetShorts bool
 		matched := false
 		for i, data := range datasets {
 			p := pointers[i]
@@ -79,15 +80,29 @@ func AggregateNetLongShort(datasets [][]NetLongShortRow, startTime, endTime, int
 			}
 			if p < len(data) && data[p].OpenDate == t {
 				matched = true
-				netLongs += Float64Val(data[p].NetLongs)
-				netShorts += Float64Val(data[p].NetShorts)
+				if data[p].NetLongs != nil {
+					netLongs += *data[p].NetLongs
+					hasAnyNetLongs = true
+				}
+				if data[p].NetShorts != nil {
+					netShorts += *data[p].NetShorts
+					hasAnyNetShorts = true
+				}
 				p++
 			}
 			pointers[i] = p
 		}
 		if matched {
-			nl, ns := netLongs, netShorts
-			result = append(result, NetLongShortRow{OpenDate: t, NetLongs: &nl, NetShorts: &ns})
+			var nlPtr, nsPtr *float64
+			if hasAnyNetLongs {
+				nl := netLongs
+				nlPtr = &nl
+			}
+			if hasAnyNetShorts {
+				ns := netShorts
+				nsPtr = &ns
+			}
+			result = append(result, NetLongShortRow{OpenDate: t, NetLongs: nlPtr, NetShorts: nsPtr})
 		}
 	}
 	return result

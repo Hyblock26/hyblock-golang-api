@@ -55,7 +55,12 @@ func (s *OrderbookService) Get(ctx context.Context, params OrderbookParams) ([]d
 	if err != nil {
 		return nil, err
 	}
-	agg := data.AggregateBidAsk(merged, params.StartTime, params.EndTime, params.Interval)
+	var agg []data.BidAskRow
+	if len(params.Exchanges) == 1 {
+		agg = merged[0]
+	} else {
+		agg = data.AggregateBidAsk(merged, params.StartTime, params.EndTime, params.Interval)
+	}
 	return ApplyLimitAndSort(agg, params.Sort, params.Limit), nil
 }
 
@@ -134,6 +139,11 @@ func (s *GlobalOrderbookService) Get(ctx context.Context, params OrderbookParams
 	if err != nil {
 		return nil, err
 	}
-	agg := data.AggregateBidAsk(merged, params.StartTime, params.EndTime, params.Interval)
+	var agg []data.BidAskRow
+	if len(params.Exchanges) == 1 {
+		agg = merged[0]
+	} else {
+		agg = data.AggregateBidAsk(merged, params.StartTime, params.EndTime, params.Interval)
+	}
 	return ApplyLimitAndSort(agg, params.Sort, params.Limit), nil
 }

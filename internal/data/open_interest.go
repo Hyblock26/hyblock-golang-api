@@ -40,6 +40,7 @@ func AggregateOpenInterest(datasets [][]OpenInterestRow, startTime, endTime, int
 	var result []OpenInterestRow
 	for t := startTime; t < endTime; t += interval {
 		var open, high, low, close float64
+		var hasAnyOpen, hasAnyHigh, hasAnyLow, hasAnyClose bool
 		matched := false
 		for i, data := range datasets {
 			p := pointers[i]
@@ -48,17 +49,45 @@ func AggregateOpenInterest(datasets [][]OpenInterestRow, startTime, endTime, int
 			}
 			if p < len(data) && data[p].OpenDate == t {
 				matched = true
-				open += Float64Val(data[p].Open)
-				high += Float64Val(data[p].High)
-				low += Float64Val(data[p].Low)
-				close += Float64Val(data[p].Close)
+				if data[p].Open != nil {
+					open += *data[p].Open
+					hasAnyOpen = true
+				}
+				if data[p].High != nil {
+					high += *data[p].High
+					hasAnyHigh = true
+				}
+				if data[p].Low != nil {
+					low += *data[p].Low
+					hasAnyLow = true
+				}
+				if data[p].Close != nil {
+					close += *data[p].Close
+					hasAnyClose = true
+				}
 				p++
 			}
 			pointers[i] = p
 		}
 		if matched {
-			o, h, l, c := open, high, low, close
-			result = append(result, OpenInterestRow{OpenDate: t, Open: &o, High: &h, Low: &l, Close: &c})
+			var oPtr, hPtr, lPtr, cPtr *float64
+			if hasAnyOpen {
+				o := open
+				oPtr = &o
+			}
+			if hasAnyHigh {
+				h := high
+				hPtr = &h
+			}
+			if hasAnyLow {
+				l := low
+				lPtr = &l
+			}
+			if hasAnyClose {
+				c := close
+				cPtr = &c
+			}
+			result = append(result, OpenInterestRow{OpenDate: t, Open: oPtr, High: hPtr, Low: lPtr, Close: cPtr})
 		}
 	}
 	return result

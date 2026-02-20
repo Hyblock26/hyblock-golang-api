@@ -36,6 +36,7 @@ func AggregateNonNested(exchangesData [][]FundingRow, startTime, endTime, interv
 	var result []FundingRow
 	for t := startTime; t < endTime; t += interval {
 		var fr, ifr float64
+		var hasAnyFR, hasAnyIFR bool
 		matched := false
 		for i, data := range exchangesData {
 			p := pointers[i]
@@ -44,15 +45,29 @@ func AggregateNonNested(exchangesData [][]FundingRow, startTime, endTime, interv
 			}
 			if p < len(data) && data[p].OpenDate == t {
 				matched = true
-				fr += Float64Val(data[p].FundingRate)
-				ifr += Float64Val(data[p].IndicativeFundingRate)
+				if data[p].FundingRate != nil {
+					fr += *data[p].FundingRate
+					hasAnyFR = true
+				}
+				if data[p].IndicativeFundingRate != nil {
+					ifr += *data[p].IndicativeFundingRate
+					hasAnyIFR = true
+				}
 				p++
 			}
 			pointers[i] = p
 		}
 		if matched {
-			fr2, ifr2 := fr, ifr
-			result = append(result, FundingRow{OpenDate: t, FundingRate: &fr2, IndicativeFundingRate: &ifr2})
+			var frPtr, ifrPtr *float64
+			if hasAnyFR {
+				fr2 := fr
+				frPtr = &fr2
+			}
+			if hasAnyIFR {
+				ifr2 := ifr
+				ifrPtr = &ifr2
+			}
+			result = append(result, FundingRow{OpenDate: t, FundingRate: frPtr, IndicativeFundingRate: ifrPtr})
 		}
 	}
 	return result

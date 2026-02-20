@@ -40,10 +40,10 @@ func (s *CVDService) Get(ctx context.Context, params IndicatorQueryParams, field
 		if err != nil {
 			return nil, err
 		}
-			dbStart := data.FindFirstMissingDateCVD(redisRows, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
-			var dbData []data.CVDRow
-			if dbStart != nil {
-				dbRaw, err := s.mongo.GetCVDData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix(), field, buckets)
+		dbStart := data.FindFirstMissingDateCVD(redisRows, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
+		var dbData []data.CVDRow
+		if dbStart != nil {
+			dbRaw, err := s.mongo.GetCVDData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix(), field, buckets)
 			if err != nil {
 				return nil, err
 			}
@@ -55,7 +55,14 @@ func (s *CVDService) Get(ctx context.Context, params IndicatorQueryParams, field
 	if err != nil {
 		return nil, err
 	}
-	agg := data.AggregateCVD(mergedPerExchange, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()), field)
+
+	var agg []data.CVDRow
+	if len(params.Exchanges) == 1 {
+		agg = mergedPerExchange[0]
+	} else {
+		agg = data.AggregateCVD(mergedPerExchange, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()), field)
+	}
+
 	agg = ApplyLimitAndSort(agg, params.Sort, params.Limit)
 	if params.AdvanceFilter == constants.AdvanceFilterNormalize && len(agg) > 0 {
 		agg = normalizeCVDRows(agg, field)

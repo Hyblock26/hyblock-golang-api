@@ -43,6 +43,7 @@ func AggregateBidAsk(datasets [][]BidAskRow, startTime, endTime, interval int64)
 	var result []BidAskRow
 	for t := startTime; t < endTime; t += interval {
 		var bid, ask, bestBid, bestAsk, max, count, totalSpread float64
+		var hasAnyBid, hasAnyAsk, hasAnyBestBid, hasAnyBestAsk, hasAnyMax, hasAnyCount, hasAnyTotalSpread bool
 		matched := false
 		for i, data := range datasets {
 			p := pointers[i]
@@ -51,25 +52,74 @@ func AggregateBidAsk(datasets [][]BidAskRow, startTime, endTime, interval int64)
 			}
 			if p < len(data) && data[p].OpenDate == t {
 				matched = true
-				bid += Float64Val(data[p].Bid)
-				ask += Float64Val(data[p].Ask)
-				bestBid += Float64Val(data[p].BestBidPrice)
-				bestAsk += Float64Val(data[p].BestAskPrice)
-				if v := Float64Val(data[p].Max); v > max {
-					max = v
+				if data[p].Bid != nil {
+					bid += *data[p].Bid
+					hasAnyBid = true
 				}
-				count += Float64Val(data[p].Count)
-				totalSpread += Float64Val(data[p].TotalSpread)
+				if data[p].Ask != nil {
+					ask += *data[p].Ask
+					hasAnyAsk = true
+				}
+				if data[p].BestBidPrice != nil {
+					bestBid += *data[p].BestBidPrice
+					hasAnyBestBid = true
+				}
+				if data[p].BestAskPrice != nil {
+					bestAsk += *data[p].BestAskPrice
+					hasAnyBestAsk = true
+				}
+				if data[p].Max != nil {
+					if v := *data[p].Max; v > max {
+						max = v
+					}
+					hasAnyMax = true
+				}
+				if data[p].Count != nil {
+					count += *data[p].Count
+					hasAnyCount = true
+				}
+				if data[p].TotalSpread != nil {
+					totalSpread += *data[p].TotalSpread
+					hasAnyTotalSpread = true
+				}
 				p++
 			}
 			pointers[i] = p
 		}
 		if matched {
-			bid2, ask2, bb2, ba2, max2, count2, ts2 := bid, ask, bestBid, bestAsk, max, count, totalSpread
+			var bidPtr, askPtr, bbPtr, baPtr, maxPtr, countPtr, tsPtr *float64
+			if hasAnyBid {
+				b := bid
+				bidPtr = &b
+			}
+			if hasAnyAsk {
+				a := ask
+				askPtr = &a
+			}
+			if hasAnyBestBid {
+				bb := bestBid
+				bbPtr = &bb
+			}
+			if hasAnyBestAsk {
+				ba := bestAsk
+				baPtr = &ba
+			}
+			if hasAnyMax {
+				m := max
+				maxPtr = &m
+			}
+			if hasAnyCount {
+				c := count
+				countPtr = &c
+			}
+			if hasAnyTotalSpread {
+				ts := totalSpread
+				tsPtr = &ts
+			}
 			result = append(result, BidAskRow{
-				OpenDate: t, Bid: &bid2, Ask: &ask2,
-				BestBidPrice: &bb2, BestAskPrice: &ba2,
-				Max: &max2, Count: &count2, TotalSpread: &ts2,
+				OpenDate: t, Bid: bidPtr, Ask: askPtr,
+				BestBidPrice: bbPtr, BestAskPrice: baPtr,
+				Max: maxPtr, Count: countPtr, TotalSpread: tsPtr,
 			})
 		}
 	}

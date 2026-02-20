@@ -43,6 +43,7 @@ func AggregateCVD(datasets [][]CVDRow, startTime, endTime, interval int64, field
 	aggSell := field != constants.CVDFieldBuy
 	for t := startTime; t < endTime; t += interval {
 		var buySum, sellSum float64
+		var hasAnyBuy, hasAnySell bool
 		matched := false
 		for i, data := range datasets {
 			p := pointers[i]
@@ -51,19 +52,29 @@ func AggregateCVD(datasets [][]CVDRow, startTime, endTime, interval int64, field
 			}
 			if p < len(data) && data[p].OpenDate == t {
 				matched = true
-				if aggBuy {
-					buySum += Float64Val(data[p].BuyVolume)
+				if aggBuy && data[p].BuyVolume != nil {
+					buySum += *data[p].BuyVolume
+					hasAnyBuy = true
 				}
-				if aggSell {
-					sellSum += Float64Val(data[p].SellVolume)
+				if aggSell && data[p].SellVolume != nil {
+					sellSum += *data[p].SellVolume
+					hasAnySell = true
 				}
 				p++
 			}
 			pointers[i] = p
 		}
 		if matched {
-			bu, su := buySum, sellSum
-			result = append(result, CVDRow{OpenDate: t, BuyVolume: &bu, SellVolume: &su})
+			var buyPtr, sellPtr *float64
+			if hasAnyBuy {
+				bu := buySum
+				buyPtr = &bu
+			}
+			if hasAnySell {
+				su := sellSum
+				sellPtr = &su
+			}
+			result = append(result, CVDRow{OpenDate: t, BuyVolume: buyPtr, SellVolume: sellPtr})
 		}
 	}
 	return result

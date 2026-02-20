@@ -27,10 +27,10 @@ func (s *OpenInterestService) Get(ctx context.Context, params IndicatorQueryPara
 			return nil, err
 		}
 		redisData := oiRedisToRows(redisRows)
-			dbStart := data.FindFirstMissingDateOpenInterest(redisData, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
-			var dbData []data.OpenInterestRow
-			if dbStart != nil {
-				dbRaw, err := s.mongo.GetOpenInterestData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix())
+		dbStart := data.FindFirstMissingDateOpenInterest(redisData, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
+		var dbData []data.OpenInterestRow
+		if dbStart != nil {
+			dbRaw, err := s.mongo.GetOpenInterestData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix())
 			if err != nil {
 				return nil, err
 			}
@@ -42,10 +42,13 @@ func (s *OpenInterestService) Get(ctx context.Context, params IndicatorQueryPara
 	if err != nil {
 		return nil, err
 	}
-	agg := data.AggregateOpenInterest(merged, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
-	if len(agg) > params.Limit {
-		agg = agg[len(agg)-params.Limit:]
+	var agg []data.OpenInterestRow
+	if len(params.Exchanges) == 1 {
+		agg = merged[0]
+	} else {
+		agg = data.AggregateOpenInterest(merged, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
 	}
+	agg = ApplyLimitAndSort(agg, params.Sort, params.Limit)
 	return agg, nil
 }
 
