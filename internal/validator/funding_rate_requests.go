@@ -32,6 +32,14 @@ func (req *FundingRateRequest) Bind(r *http.Request) error {
 	return nil
 }
 
+func (req *FundingRateRequest) Validate() error {
+	status, msg := validateStruct(req)
+	if status != 0 {
+		return &pipeline.PipelineError{Status: status, Message: msg}
+	}
+	return nil
+}
+
 func (req *FundingRateRequest) SetDefaults() {
 	setIndicatorBaseDefaults(&req.IndicatorBaseParams)
 	if req.MarketTypes == "" {
@@ -43,14 +51,6 @@ func (req *FundingRateRequest) SetDefaults() {
 	if req.AggregationType == "" {
 		req.AggregationType = constants.AggregationSum
 	}
-}
-
-func (req *FundingRateRequest) Validate() error {
-	status, msg := validateStruct(req)
-	if status != 0 {
-		return &pipeline.PipelineError{Status: status, Message: msg}
-	}
-	return nil
 }
 
 func (req *FundingRateRequest) Transform() error {

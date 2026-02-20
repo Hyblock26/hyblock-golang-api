@@ -41,7 +41,14 @@ func (s *BotTrackerService) Get(ctx context.Context, params IndicatorQueryParams
 	if err != nil {
 		return nil, err
 	}
-	agg := data.AggregateBotTracker(merged, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
+
+	var agg []data.BotTrackerRow
+	if len(params.Exchanges) == 1 {
+		agg = merged[0]
+	} else {
+		agg = data.AggregateBotTracker(merged, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
+	}
+
 	return ApplyLimitAndSort(agg, params.Sort, params.Limit), nil
 }
 

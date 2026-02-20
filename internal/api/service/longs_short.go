@@ -37,10 +37,10 @@ func (s *TopTraderService) Get(ctx context.Context, params IndicatorQueryParams,
 	}
 	// Data is stored at 5-min interval (Python: collection_interval_in_second = 300).
 	collectionInterval := constants.CollectionIntervalFiveMin
-		dbStart := data.FindFirstMissingDateTopTrader(redisData, params.StartTime.Unix(), params.EndTime.Unix(), collectionInterval)
-		var dbData []data.TopTraderRow
-		if dbStart != nil {
-			dbRaw, err := s.mongo.GetTopTraderData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix(), collection)
+	dbStart := data.FindFirstMissingDateTopTrader(redisData, params.StartTime.Unix(), params.EndTime.Unix(), collectionInterval)
+	var dbData []data.TopTraderRow
+	if dbStart != nil {
+		dbRaw, err := s.mongo.GetTopTraderData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix(), collection)
 		if err != nil {
 			return nil, err
 		}
@@ -170,10 +170,10 @@ func (s *NetLongShortService) Get(ctx context.Context, params IndicatorQueryPara
 			return nil, err
 		}
 		redisData := netLongShortRedisToRows(redisRows)
-			dbStart := data.FindFirstMissingDateNetLongShort(redisData, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
-			var dbData []data.NetLongShortRow
-			if dbStart != nil {
-				dbRaw, err := s.mongo.GetNetLongShortData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix())
+		dbStart := data.FindFirstMissingDateNetLongShort(redisData, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
+		var dbData []data.NetLongShortRow
+		if dbStart != nil {
+			dbRaw, err := s.mongo.GetNetLongShortData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix())
 			if err != nil {
 				return nil, err
 			}
@@ -185,10 +185,15 @@ func (s *NetLongShortService) Get(ctx context.Context, params IndicatorQueryPara
 	if err != nil {
 		return nil, err
 	}
-	agg := data.AggregateNetLongShort(merged, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
-	if len(agg) > params.Limit {
-		agg = agg[len(agg)-params.Limit:]
+
+	var agg []data.NetLongShortRow
+	if len(params.Exchanges) == 1 {
+		agg = merged[0]
+	} else {
+		agg = data.AggregateNetLongShort(merged, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
 	}
+
+	agg = ApplyLimitAndSort(agg, params.Sort, params.Limit)
 	return agg, nil
 }
 

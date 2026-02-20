@@ -27,10 +27,10 @@ func (s *FundingRateService) Get(ctx context.Context, params IndicatorQueryParam
 		if err != nil {
 			return nil, err
 		}
-			dbStart := data.FindFirstMissingDate(redisData, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
-			var dbData []data.FundingRow
-			if dbStart != nil {
-				dbRaw, err := s.mongo.GetFundingRateData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix())
+		dbStart := data.FindFirstMissingDate(redisData, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
+		var dbData []data.FundingRow
+		if dbStart != nil {
+			dbRaw, err := s.mongo.GetFundingRateData(ctx, exchange, symbol, params.Timeframe, *dbStart, params.StartTime.Unix(), params.EndTime.Unix())
 			if err != nil {
 				return nil, err
 			}
@@ -43,9 +43,14 @@ func (s *FundingRateService) Get(ctx context.Context, params IndicatorQueryParam
 		return nil, err
 	}
 
-	agg := data.AggregateNonNested(mergedPerExchange, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
+	var agg []data.FundingRow
+	if len(params.Exchanges) == 1 {
+		agg = mergedPerExchange[0]
+	} else {
+		agg = data.AggregateNonNested(mergedPerExchange, params.StartTime.Unix(), params.EndTime.Unix(), int64(params.Interval.Seconds()))
+	}
 
-	if params.AggregationType == constants.AggregationAverage && len(params.Exchanges) > 0 {
+	if params.AggregationType == constants.AggregationAverage && len(params.Exchanges) > 1 {
 		n := float64(len(params.Exchanges))
 		for i := range agg {
 			if agg[i].FundingRate != nil {

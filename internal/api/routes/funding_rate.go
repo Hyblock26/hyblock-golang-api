@@ -13,6 +13,7 @@ import (
 func MountFundingRate(r chi.Router, d *Deps) {
 	svc := service.NewFundingRateService(d.Mongo, d.Redis)
 	h := handler.NewFundingRateHandler(svc)
+
 	r.With(pipeline.RequestMiddleware(func() interface{} {
 		return &validator.FundingRateRequest{CatalogType: constants.CatalogTypeFundingRate}
 	})).Get("/fundingRate", h.ServeHTTP)

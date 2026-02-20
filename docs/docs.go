@@ -87,7 +87,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, spot, perpetuals",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -197,7 +197,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, perp_stable, perp_coin (perp only)",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -300,7 +300,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, spot, perpetuals",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -403,7 +403,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, spot, perpetuals",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -668,7 +668,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, perp_stable, perp_coin (perp only)",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -868,7 +868,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, spot, perpetuals",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -978,7 +978,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, perp_stable, perp_coin (perp only)",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -1081,7 +1081,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, perp_stable, perp_coin (perp only)",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -1184,7 +1184,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, perp_stable, perp_coin (perp only)",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -1384,7 +1384,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, spot, perpetuals",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -1494,7 +1494,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, spot, perpetuals",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -1604,7 +1604,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, perp_stable, perp_coin (perp only)",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -1707,7 +1707,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, spot, perpetuals",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -1817,7 +1817,7 @@ const docTemplate = `{
                     {
                         "type": "string",
                         "default": "all",
-                        "description": "Market types: all, spot, perpetuals, perp_stable, perp_coin",
+                        "description": "Market types: all, spot, perpetuals",
                         "name": "marketTypes",
                         "in": "query"
                     },
@@ -2554,7 +2554,7 @@ const docTemplate = `{
 var SwaggerInfo = &swag.Spec{
 	Version:          "1.0",
 	Host:             "localhost:8080",
-	BasePath:         "/",
+	BasePath:         "/professional-api",
 	Schemes:          []string{},
 	Title:            "Hyblock Go API",
 	Description:      "API for Hyblock data services (funding rate, orderbook, orderflow, longs/shorts, open interest, and more).",
