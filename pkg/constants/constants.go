@@ -31,6 +31,7 @@ const (
 	IndicatorFundingRate      = "GLB_FR"
 	IndicatorCVD              = "GLB_CVD"
 	IndicatorTrade            = "TRADE"
+	IndicatorVolitility       = "BVOL_DVOL"
 )
 
 // Depth keys for orderbook (same as Python DEPTH / GLOBAL_ORDERBOOK_DEPTH).
@@ -75,6 +76,7 @@ const (
 	CollectionTrueRetail         = "true_retail"
 	CollectionWhaleRetail        = "retail_vs_whale"
 	CollectionGlobalOpenInterest = "global_open_interest"
+	CollectionVolatility         = "volatility"
 )
 
 // IntervalDurations is the source of truth for timeframe → bucket duration. Use this for time arithmetic.
@@ -243,6 +245,8 @@ const (
 	CatalogTypeCombinedBook                      = "combinedBook"
 	CatalogTypeBidsIncreaseDecrease              = "bidsIncreaseDecrease"
 	CatalogTypeAsksIncreaseDecrease              = "asksIncreaseDecrease"
+	CatalogTypeBvol                              = "bvol"
+	CatalogTypeDvol                              = "dvol"
 )
 
 // Allowed timeframes for validation (keys from enum).
@@ -271,20 +275,20 @@ var MarketTypeExchanges = map[string]map[string]bool{
 	MarketTypeAll: {
 		"arkham": true, "arkhamspot": true, "binance": true, "binancecoinmargin": true, "binancespot": true,
 		"bitfinex": true, "bitmex": true, "bybit": true, "coinbase": true, "deribit": true,
-		"gemini": true, "huobi": true, "okx": true, "okxqtrly": true, "phemex": true,
+		"gemini": true, "huobi": true, "okx": true, "okxqtrly": true, "phemex": true, "okxspot": true, "okxstable": true, "bybitspot": true, "bybitstable": true, "bitgetspot": true, "coinbaseadvancedspot": true, "coinbaseadvancedperpetuals": true, "bitget": true, "bitgetcoinmargin": true,
 	},
 	MarketTypeSpot: {
-		"arkhamspot": true, "binancespot": true, "coinbase": true, "gemini": true,
+		"arkhamspot": true, "binancespot": true, "coinbase": true, "gemini": true, "bybitspot": true, "bitgetspot": true, "coinbaseadvancedspot": true,
 	},
 	MarketTypePerpetuals: {
 		"arkham": true, "binance": true, "binancecoinmargin": true, "bitfinex": true, "bitmex": true,
-		"bybit": true, "deribit": true, "huobi": true, "okx": true, "phemex": true,
+		"bybit": true, "deribit": true, "huobi": true, "okx": true, "phemex": true, "coinbaseadvancedperpetuals": true, "bybitstable": true, "bitgetcoinmargin": true, "okxstable": true, "bitget": true,
 	},
 	MarketTypePerpStable: {
-		"arkham": true, "binance": true, "bitfinex": true, "deribit": true, "phemex": true,
+		"arkham": true, "binance": true, "bitfinex": true, "deribit": true, "phemex": true, "bybitstable": true, "bitget": true, "okxstable": true,
 	},
 	MarketTypePerpCoin: {
-		"binancecoinmargin": true, "bitmex": true, "bybit": true, "huobi": true, "okx": true,
+		"binancecoinmargin": true, "bitmex": true, "bybit": true, "huobi": true, "okx": true, "bitgetcoinmargin": true,
 	},
 }
 
@@ -342,39 +346,57 @@ var AllowedBucketKeys = map[string]bool{
 
 // ExchangeMapping maps canonical (short) exchange name -> display name for API responses (same as Python exchange_mapping).
 var ExchangeMapping = map[string]string{
-	"arkham":            "arkham_perp_stable",
-	"arkhamspot":        "arkham_spot",
-	"binancecoinmargin": "binance_perp_coin",
-	"binancespot":       "binance_spot",
-	"binance":           "binance_perp_stable",
-	"bitfinex":          "bitfinex_perp_stable",
-	"bitmex":            "bitmex_perp_coin",
-	"bybit":             "bybit_perp_coin",
-	"coinbase":          "coinbase_spot",
-	"deribit":           "deribit_perp_stable",
-	"gemini":            "gemini_spot",
-	"huobi":             "huobi_perp_coin",
-	"okx":               "okx_perp_coin",
-	"okxqtrly":          "okx_qtrly",
-	"phemex":            "phemex_perp_stable",
+	"arkham":                     "arkham_perp_stable",
+	"arkhamspot":                 "arkham_spot",
+	"binancecoinmargin":          "binance_perp_coin",
+	"binancespot":                "binance_spot",
+	"binance":                    "binance_perp_stable",
+	"bitfinex":                   "bitfinex_perp_stable",
+	"bitmex":                     "bitmex_perp_coin",
+	"bybit":                      "bybit_perp_coin",
+	"coinbase":                   "coinbase_spot",
+	"deribit":                    "deribit_perp_stable",
+	"gemini":                     "gemini_spot",
+	"huobi":                      "huobi_perp_coin",
+	"okx":                        "okx_perp_coin",
+	"okxqtrly":                   "okx_qtrly",
+	"phemex":                     "phemex_perp_stable",
+	"bybitspot":                  "bybit_spot",
+	"bybitstable":                "bybit_perp_stable",
+	"bitgetspot":                 "bitget_spot",
+	"coinbaseadvancedspot":       "coinbaseadvanced_spot",
+	"okxspot":                    "okx_spot",
+	"okxstable":                  "okx_perp_stable",
+	"bitget":                     "bitget_perp_stable",
+	"bitgetcoinmargin":           "bitget_perp_coin",
+	"coinbaseadvancedperpetuals": "coinbaseadvanced_perp_stable",
 }
 
 // ReverseExchangeMapping maps display name -> canonical name for request normalization (same as Python reverse_exchange_mapping).
 // Users can send either "binance" or "binance_perp_stable"; both normalize to "binance".
 var ReverseExchangeMapping = map[string]string{
-	"arkham_perp_stable":   "arkham",
-	"arkham_spot":          "arkhamspot",
-	"binance_perp_coin":    "binancecoinmargin",
-	"binance_spot":         "binancespot",
-	"binance_perp_stable":  "binance",
-	"bitfinex_perp_stable": "bitfinex",
-	"bitmex_perp_coin":     "bitmex",
-	"bybit_perp_coin":      "bybit",
-	"coinbase_spot":        "coinbase",
-	"deribit_perp_stable":  "deribit",
-	"gemini_spot":          "gemini",
-	"huobi_perp_coin":      "huobi",
-	"okx_perp_coin":        "okx",
-	"okx_qtrly":            "okxqtrly",
-	"phemex_perp_stable":   "phemex",
+	"arkham_perp_stable":           "arkham",
+	"arkham_spot":                  "arkhamspot",
+	"binance_perp_coin":            "binancecoinmargin",
+	"binance_spot":                 "binancespot",
+	"binance_perp_stable":          "binance",
+	"bitfinex_perp_stable":         "bitfinex",
+	"bitmex_perp_coin":             "bitmex",
+	"bybit_perp_coin":              "bybit",
+	"coinbase_spot":                "coinbase",
+	"deribit_perp_stable":          "deribit",
+	"gemini_spot":                  "gemini",
+	"huobi_perp_coin":              "huobi",
+	"okx_perp_coin":                "okx",
+	"okx_qtrly":                    "okxqtrly",
+	"phemex_perp_stable":           "phemex",
+	"bybit_spot":                   "bybitspot",
+	"bybit_perp_stable":            "bybitstable",
+	"bitget_spot":                  "bitgetspot",
+	"coinbaseadvanced_spot":        "coinbaseadvancedspot",
+	"okx_spot":                     "okxspot",
+	"okx_perp_stable":              "okxstable",
+	"bitget_perp_stable":           "bitget",
+	"bitget_perp_coin":             "bitgetcoinmargin",
+	"coinbaseadvanced_perp_stable": "coinbaseadvancedperpetuals",
 }
