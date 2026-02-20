@@ -26,6 +26,7 @@ func Mount(r chi.Router, d *Deps) {
 			MountOrderbook(r, d)
 			MountLongsShort(r, d)
 			MountOpenInterest(r, d)
+			MountVolatility(r, d)
 		})
 	})
 }

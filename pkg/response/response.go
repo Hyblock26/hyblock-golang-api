@@ -772,6 +772,40 @@ type MarketImbalanceIndexResponse struct {
 	} `json:"metadata"`
 }
 
+// BvolRow is one row for bvol response (OHLC).
+type BvolRow struct {
+	OpenDate int      `json:"openDate"`
+	Open     *float64 `json:"open"`
+	Close    *float64 `json:"close"`
+	High     *float64 `json:"high"`
+	Low      *float64 `json:"low"`
+}
+
+// BvolResponse matches Python BvolResponse.
+type BvolResponse struct {
+	Data     []BvolRow `json:"data"`
+	Metadata struct {
+		Exchanges []string `json:"exchanges"`
+	} `json:"metadata"`
+}
+
+// DvolRow is one row for dvol response (OHLC).
+type DvolRow struct {
+	OpenDate int      `json:"openDate"`
+	Open     *float64 `json:"open"`
+	Close    *float64 `json:"close"`
+	High     *float64 `json:"high"`
+	Low      *float64 `json:"low"`
+}
+
+// DvolResponse matches Python DvolResponse.
+type DvolResponse struct {
+	Data     []DvolRow `json:"data"`
+	Metadata struct {
+		Exchanges []string `json:"exchanges"`
+	} `json:"metadata"`
+}
+
 func WriteJSON(w http.ResponseWriter, status int, v interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
