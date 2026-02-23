@@ -1,10 +1,10 @@
 basePath: /professional-api
 definitions:
-  bitbucket_org_hyblock_go-api_pkg_response.AnchoredCVDResponse:
+  AnchoredCVDResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.AnchoredCVDRow'
+          $ref: '#/definitions/AnchoredCVDRow'
         type: array
       metadata:
         properties:
@@ -14,18 +14,18 @@ definitions:
             type: array
         type: object
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.AnchoredCVDRow:
+  AnchoredCVDRow:
     properties:
       cumulativeDelta:
         type: number
       openDate:
         type: integer
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.AnchoredOIDeltaResponse:
+  AnchoredOIDeltaResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.AnchoredOIDeltaRowResp'
+          $ref: '#/definitions/AnchoredOIDeltaRowResp'
         type: array
       metadata:
         properties:
@@ -35,18 +35,18 @@ definitions:
             type: array
         type: object
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.AnchoredOIDeltaRowResp:
+  AnchoredOIDeltaRowResp:
     properties:
       cumulativeOIDelta:
         type: number
       openDate:
         type: integer
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.BotTrackerResponse:
+  BotTrackerResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.BotTrackerRow'
+          $ref: '#/definitions/BotTrackerRow'
         type: array
       metadata:
         properties:
@@ -56,7 +56,7 @@ definitions:
             type: array
         type: object
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.BotTrackerRow:
+  BotTrackerRow:
     properties:
       buy:
         type: number
@@ -69,11 +69,11 @@ definitions:
       total:
         type: number
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.BuyVolumeResponse:
+  BuyVolumeResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.BuyVolumeRow'
+          $ref: '#/definitions/BuyVolumeRow'
         type: array
       metadata:
         properties:
@@ -83,30 +83,18 @@ definitions:
             type: array
         type: object
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.BuyVolumeRow:
+  BuyVolumeRow:
     properties:
       buyVolume:
         type: number
       openDate:
         type: integer
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.ErrorDetail:
-    properties:
-      error_code:
-        type: string
-      message:
-        type: string
-    type: object
-  bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse:
-    properties:
-      detail:
-        $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorDetail'
-    type: object
-  bitbucket_org_hyblock_go-api_pkg_response.ExchangePremiumResponse:
+  BvolResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ExchangePremiumRow'
+          $ref: '#/definitions/BvolRow'
         type: array
       metadata:
         properties:
@@ -116,7 +104,7 @@ definitions:
             type: array
         type: object
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.ExchangePremiumRow:
+  BvolRow:
     properties:
       close:
         type: number
@@ -129,11 +117,11 @@ definitions:
       openDate:
         type: integer
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.FundingRateResponse:
+  DvolResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.FundingRateRow'
+          $ref: '#/definitions/DvolRow'
         type: array
       metadata:
         properties:
@@ -143,7 +131,73 @@ definitions:
             type: array
         type: object
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.FundingRateRow:
+  DvolRow:
+    properties:
+      close:
+        type: number
+      high:
+        type: number
+      low:
+        type: number
+      open:
+        type: number
+      openDate:
+        type: integer
+    type: object
+  ErrorDetail:
+    properties:
+      error_code:
+        type: string
+      message:
+        type: string
+    type: object
+  ErrorResponse:
+    properties:
+      detail:
+        $ref: '#/definitions/ErrorDetail'
+    type: object
+  ExchangePremiumResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/ExchangePremiumRow'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  ExchangePremiumRow:
+    properties:
+      close:
+        type: number
+      high:
+        type: number
+      low:
+        type: number
+      open:
+        type: number
+      openDate:
+        type: integer
+    type: object
+  FundingRateResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/FundingRateRow'
+        type: array
+      metadata:
+        properties:
+          exchanges:
+            items:
+              type: string
+            type: array
+        type: object
+    type: object
+  FundingRateRow:
     properties:
       fundingRate:
         type: number
@@ -152,11 +206,11 @@ definitions:
       openDate:
         type: integer
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.KlinesResponse:
+  KlinesResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.KlinesRow'
+          $ref: '#/definitions/KlinesRow'
         type: array
       metadata:
         properties:
@@ -166,7 +220,7 @@ definitions:
             type: array
         type: object
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.KlinesRow:
+  KlinesRow:
     properties:
       close:
         type: number
@@ -179,11 +233,11 @@ definitions:
       openDate:
         type: integer
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.LimitMarketOrderResponse:
+  LimitMarketOrderResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.LimitMarketOrderRow'
+          $ref: '#/definitions/LimitMarketOrderRow'
         type: array
       metadata:
         properties:
@@ -193,7 +247,7 @@ definitions:
             type: array
         type: object
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.LimitMarketOrderRow:
+  LimitMarketOrderRow:
     properties:
       buy:
         type: number
@@ -206,11 +260,11 @@ definitions:
       total:
         type: number
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.OpenInterestDeltaResponse:
+  OpenInterestDeltaResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.OpenInterestDeltaRowResp'
+          $ref: '#/definitions/OpenInterestDeltaRowResp'
         type: array
       metadata:
         properties:
@@ -220,18 +274,18 @@ definitions:
             type: array
         type: object
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.OpenInterestDeltaRowResp:
+  OpenInterestDeltaRowResp:
     properties:
       openDate:
         type: integer
       openInterestDelta:
         type: number
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.OpenInterestResponse:
+  OpenInterestResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.OpenInterestRowResp'
+          $ref: '#/definitions/OpenInterestRowResp'
         type: array
       metadata:
         properties:
@@ -241,7 +295,7 @@ definitions:
             type: array
         type: object
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.OpenInterestRowResp:
+  OpenInterestRowResp:
     properties:
       close:
         type: number
@@ -254,11 +308,11 @@ definitions:
       openDate:
         type: integer
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.ParticipationRatioResponse:
+  ParticipationRatioResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ParticipationRatioRow'
+          $ref: '#/definitions/ParticipationRatioRow'
         type: array
       metadata:
         properties:
@@ -268,18 +322,18 @@ definitions:
             type: array
         type: object
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.ParticipationRatioRow:
+  ParticipationRatioRow:
     properties:
       openDate:
         type: integer
       participationRatio:
         type: number
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.PreviousLevelResponse:
+  PreviousLevelResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.PreviousLevelRow'
+          $ref: '#/definitions/PreviousLevelRow'
         type: array
       metadata:
         properties:
@@ -289,7 +343,7 @@ definitions:
             type: array
         type: object
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.PreviousLevelRow:
+  PreviousLevelRow:
     properties:
       eq:
         type: number
@@ -302,11 +356,11 @@ definitions:
       openDate:
         type: integer
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.SellVolumeResponse:
+  SellVolumeResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.SellVolumeRow'
+          $ref: '#/definitions/SellVolumeRow'
         type: array
       metadata:
         properties:
@@ -316,18 +370,18 @@ definitions:
             type: array
         type: object
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.SellVolumeRow:
+  SellVolumeRow:
     properties:
       openDate:
         type: integer
       sellVolume:
         type: number
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.SlippageResponse:
+  SlippageResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.SlippageRow'
+          $ref: '#/definitions/SlippageRow'
         type: array
       metadata:
         properties:
@@ -337,7 +391,7 @@ definitions:
             type: array
         type: object
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.SlippageRow:
+  SlippageRow:
     properties:
       high:
         type: number
@@ -348,11 +402,11 @@ definitions:
       total:
         type: number
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.TransferOfContractsResponse:
+  TransferOfContractsResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.TransferOfContractsRow'
+          $ref: '#/definitions/TransferOfContractsRow'
         type: array
       metadata:
         properties:
@@ -362,18 +416,18 @@ definitions:
             type: array
         type: object
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.TransferOfContractsRow:
+  TransferOfContractsRow:
     properties:
       openDate:
         type: integer
       transferOfContracts:
         type: number
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.VolumeDeltaResponse:
+  VolumeDeltaResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.VolumeDeltaRow'
+          $ref: '#/definitions/VolumeDeltaRow'
         type: array
       metadata:
         properties:
@@ -383,18 +437,18 @@ definitions:
             type: array
         type: object
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.VolumeDeltaRow:
+  VolumeDeltaRow:
     properties:
       openDate:
         type: integer
       volumeDelta:
         type: number
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.VolumeRatioResponse:
+  VolumeRatioResponse:
     properties:
       data:
         items:
-          $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.VolumeRatioRow'
+          $ref: '#/definitions/VolumeRatioRow'
         type: array
       metadata:
         properties:
@@ -404,14 +458,14 @@ definitions:
             type: array
         type: object
     type: object
-  bitbucket_org_hyblock_go-api_pkg_response.VolumeRatioRow:
+  VolumeRatioRow:
     properties:
       openDate:
         type: integer
       volumeRatio:
         type: number
     type: object
-  internal_api_handler.CatalogResponse:
+  CatalogResponse:
     properties:
       data:
         additionalProperties:
@@ -424,7 +478,7 @@ definitions:
 externalDocs:
   description: OpenAPI
   url: https://swagger.io/resources/open-api/
-host: localhost:8080
+host: products.dev.hyblockcapital.com
 info:
   contact:
     email: support@hyblock.com
@@ -503,19 +557,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.AnchoredCVDResponse'
+            $ref: '#/definitions/AnchoredCVDResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
       summary: Anchored CVD
       tags:
       - orderflow
@@ -577,19 +631,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.AnchoredOIDeltaResponse'
+            $ref: '#/definitions/AnchoredOIDeltaResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
       summary: Anchored OI Delta
       tags:
       - open-interest
@@ -651,19 +705,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.BotTrackerResponse'
+            $ref: '#/definitions/BotTrackerResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
       summary: Bot Tracker
       tags:
       - orderflow
@@ -730,22 +784,93 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.BuyVolumeResponse'
+            $ref: '#/definitions/BuyVolumeResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
       summary: Buy volume
       tags:
       - orderflow
+  /v2/bvol:
+    get:
+      consumes:
+      - application/json
+      description: Users can use Binance Volatility Inex to gauge market sentiments,
+        improve risk management, and make more informed trading decisions on Binance
+        Options. A high BVOL indicates that significant price changes are anticipated,
+        while a low BVOL suggests minor price fluctuations are expected.price, and
+        close is the last price.
+      parameters:
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: Single exchange (e.g. binance). Use /catalog for list.
+        in: query
+        name: exchange
+        required: true
+        type: string
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
+        in: query
+        name: timeframe
+        type: string
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
+        in: query
+        name: limit
+        type: string
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
+        in: query
+        name: startTime
+        type: string
+      - description: 'End time (unix timestamp). Default: current time.'
+        in: query
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: none
+        description: none = raw values; normalize = scale series to 0–100 range
+        in: query
+        name: advanceFilter
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/BvolResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Bvol
+      tags:
+      - Options
   /v2/catalog:
     get:
       consumes:
@@ -764,14 +889,85 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_api_handler.CatalogResponse'
+            $ref: '#/definitions/CatalogResponse'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
       summary: Catalog
       tags:
       - catalog
+  /v2/dvol:
+    get:
+      consumes:
+      - application/json
+      description: This deribit implied volatility index uses the implied volatility
+        smile of the relevant expiries to output one number that gives a gauge of
+        the 30 day annualised implied volatility. The DVOL is forward-looking volatility.
+        What does the calculated value mean? It gives the 30 day (forward-looking)
+        annualised expectation of volatilit.
+      parameters:
+      - description: Valid coin. Use /catalog to view supported coins and exchanges.
+        in: query
+        name: coin
+        required: true
+        type: string
+      - description: Single exchange (e.g. binance). Use /catalog for list.
+        in: query
+        name: exchange
+        required: true
+        type: string
+      - default: 1m
+        description: 'Timeframe: 1m, 5m, 15m, 1h, 4h, 1d'
+        in: query
+        name: timeframe
+        type: string
+      - default: "50"
+        description: 'Limit size. Values: 5, 10, 20, 50, 100, 500, 1000'
+        in: query
+        name: limit
+        type: string
+      - description: 'Start time (unix timestamp). Default: derived from endTime and
+          limit.'
+        in: query
+        name: startTime
+        type: string
+      - description: 'End time (unix timestamp). Default: current time.'
+        in: query
+        name: endTime
+        type: string
+      - default: asc
+        description: asc = ascending (oldest first), desc = descending (newest first)
+        in: query
+        name: sort
+        type: string
+      - default: none
+        description: none = raw values; normalize = scale series to 0–100 range
+        in: query
+        name: advanceFilter
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/DvolResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+      summary: Dvol
+      tags:
+      - Options
   /v2/exchangePremium:
     get:
       consumes:
@@ -836,19 +1032,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ExchangePremiumResponse'
+            $ref: '#/definitions/ExchangePremiumResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
       summary: Exchange Premium
       tags:
       - orderflow
@@ -914,19 +1110,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.FundingRateResponse'
+            $ref: '#/definitions/FundingRateResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
       summary: Funding Rate
       tags:
       - funding-rate
@@ -983,19 +1179,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.KlinesResponse'
+            $ref: '#/definitions/KlinesResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
       summary: Kline
       tags:
       - orderflow
@@ -1064,19 +1260,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.LimitMarketOrderResponse'
+            $ref: '#/definitions/LimitMarketOrderResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
       summary: Market Order Count
       tags:
       - orderflow
@@ -1139,19 +1335,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.OpenInterestResponse'
+            $ref: '#/definitions/OpenInterestResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
       summary: Open Interest
       tags:
       - open-interest
@@ -1214,19 +1410,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.OpenInterestDeltaResponse'
+            $ref: '#/definitions/OpenInterestDeltaResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
       summary: Open Interest Delta
       tags:
       - open-interest
@@ -1289,19 +1485,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ParticipationRatioResponse'
+            $ref: '#/definitions/ParticipationRatioResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
       summary: Participation Ratio
       tags:
       - orderflow
@@ -1358,19 +1554,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.PreviousLevelResponse'
+            $ref: '#/definitions/PreviousLevelResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
       summary: Previous Day Level
       tags:
       - orderflow
@@ -1437,19 +1633,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.SellVolumeResponse'
+            $ref: '#/definitions/SellVolumeResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
       summary: Sell volume
       tags:
       - orderflow
@@ -1516,19 +1712,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.SlippageResponse'
+            $ref: '#/definitions/SlippageResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
       summary: Slippage
       tags:
       - orderflow
@@ -1591,19 +1787,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.TransferOfContractsResponse'
+            $ref: '#/definitions/TransferOfContractsResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
       summary: Transfer Of Contracts
       tags:
       - orderflow
@@ -1671,19 +1867,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.VolumeDeltaResponse'
+            $ref: '#/definitions/VolumeDeltaResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
       summary: Volume delta
       tags:
       - orderflow
@@ -1753,19 +1949,19 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.VolumeRatioResponse'
+            $ref: '#/definitions/VolumeRatioResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "422":
           description: Unprocessable Entity
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse'
+            $ref: '#/definitions/ErrorResponse'
       summary: Volume ratio
       tags:
       - orderflow

@@ -110,25 +110,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.AnchoredCVDResponse"
+                            "$ref": "#/definitions/AnchoredCVDResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     }
                 }
@@ -213,25 +213,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.AnchoredOIDeltaResponse"
+                            "$ref": "#/definitions/AnchoredOIDeltaResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     }
                 }
@@ -316,25 +316,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.BotTrackerResponse"
+                            "$ref": "#/definitions/BotTrackerResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     }
                 }
@@ -426,25 +426,122 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.BuyVolumeResponse"
+                            "$ref": "#/definitions/BuyVolumeResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/bvol": {
+            "get": {
+                "description": "Users can use Binance Volatility Inex to gauge market sentiments, improve risk management, and make more informed trading decisions on Binance Options. A high BVOL indicates that significant price changes are anticipated, while a low BVOL suggests minor price fluctuations are expected.price, and close is the last price.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Options"
+                ],
+                "summary": "Bvol",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Single exchange (e.g. binance). Use /catalog for list.",
+                        "name": "exchange",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "none",
+                        "description": "none = raw values; normalize = scale series to 0–100 range",
+                        "name": "advanceFilter",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/BvolResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     }
                 }
@@ -475,13 +572,110 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_api_handler.CatalogResponse"
+                            "$ref": "#/definitions/CatalogResponse"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v2/dvol": {
+            "get": {
+                "description": "This deribit implied volatility index uses the implied volatility smile of the relevant expiries to output one number that gives a gauge of the 30 day annualised implied volatility. The DVOL is forward-looking volatility. What does the calculated value mean? It gives the 30 day (forward-looking) annualised expectation of volatilit.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Options"
+                ],
+                "summary": "Dvol",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Valid coin. Use /catalog to view supported coins and exchanges.",
+                        "name": "coin",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Single exchange (e.g. binance). Use /catalog for list.",
+                        "name": "exchange",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "default": "1m",
+                        "description": "Timeframe: 1m, 5m, 15m, 1h, 4h, 1d",
+                        "name": "timeframe",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "50",
+                        "description": "Limit size. Values: 5, 10, 20, 50, 100, 500, 1000",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Start time (unix timestamp). Default: derived from endTime and limit.",
+                        "name": "startTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "End time (unix timestamp). Default: current time.",
+                        "name": "endTime",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "asc",
+                        "description": "asc = ascending (oldest first), desc = descending (newest first)",
+                        "name": "sort",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "default": "none",
+                        "description": "none = raw values; normalize = scale series to 0–100 range",
+                        "name": "advanceFilter",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/DvolResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     }
                 }
@@ -574,25 +768,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ExchangePremiumResponse"
+                            "$ref": "#/definitions/ExchangePremiumResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     }
                 }
@@ -684,25 +878,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.FundingRateResponse"
+                            "$ref": "#/definitions/FundingRateResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     }
                 }
@@ -781,25 +975,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.KlinesResponse"
+                            "$ref": "#/definitions/KlinesResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     }
                 }
@@ -891,25 +1085,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.LimitMarketOrderResponse"
+                            "$ref": "#/definitions/LimitMarketOrderResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     }
                 }
@@ -994,25 +1188,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.OpenInterestResponse"
+                            "$ref": "#/definitions/OpenInterestResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     }
                 }
@@ -1097,25 +1291,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.OpenInterestDeltaResponse"
+                            "$ref": "#/definitions/OpenInterestDeltaResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     }
                 }
@@ -1200,25 +1394,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ParticipationRatioResponse"
+                            "$ref": "#/definitions/ParticipationRatioResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     }
                 }
@@ -1297,25 +1491,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.PreviousLevelResponse"
+                            "$ref": "#/definitions/PreviousLevelResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     }
                 }
@@ -1407,25 +1601,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.SellVolumeResponse"
+                            "$ref": "#/definitions/SellVolumeResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     }
                 }
@@ -1517,25 +1711,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.SlippageResponse"
+                            "$ref": "#/definitions/SlippageResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     }
                 }
@@ -1620,25 +1814,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.TransferOfContractsResponse"
+                            "$ref": "#/definitions/TransferOfContractsResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     }
                 }
@@ -1730,25 +1924,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.VolumeDeltaResponse"
+                            "$ref": "#/definitions/VolumeDeltaResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     }
                 }
@@ -1840,25 +2034,25 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.VolumeRatioResponse"
+                            "$ref": "#/definitions/VolumeRatioResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "422": {
                         "description": "Unprocessable Entity",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse"
+                            "$ref": "#/definitions/ErrorResponse"
                         }
                     }
                 }
@@ -1866,13 +2060,13 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "bitbucket_org_hyblock_go-api_pkg_response.AnchoredCVDResponse": {
+        "AnchoredCVDResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.AnchoredCVDRow"
+                        "$ref": "#/definitions/AnchoredCVDRow"
                     }
                 },
                 "metadata": {
@@ -1888,7 +2082,7 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.AnchoredCVDRow": {
+        "AnchoredCVDRow": {
             "type": "object",
             "properties": {
                 "cumulativeDelta": {
@@ -1899,13 +2093,13 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.AnchoredOIDeltaResponse": {
+        "AnchoredOIDeltaResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.AnchoredOIDeltaRowResp"
+                        "$ref": "#/definitions/AnchoredOIDeltaRowResp"
                     }
                 },
                 "metadata": {
@@ -1921,7 +2115,7 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.AnchoredOIDeltaRowResp": {
+        "AnchoredOIDeltaRowResp": {
             "type": "object",
             "properties": {
                 "cumulativeOIDelta": {
@@ -1932,13 +2126,13 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.BotTrackerResponse": {
+        "BotTrackerResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.BotTrackerRow"
+                        "$ref": "#/definitions/BotTrackerRow"
                     }
                 },
                 "metadata": {
@@ -1954,7 +2148,7 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.BotTrackerRow": {
+        "BotTrackerRow": {
             "type": "object",
             "properties": {
                 "buy": {
@@ -1974,13 +2168,13 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.BuyVolumeResponse": {
+        "BuyVolumeResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.BuyVolumeRow"
+                        "$ref": "#/definitions/BuyVolumeRow"
                     }
                 },
                 "metadata": {
@@ -1996,7 +2190,7 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.BuyVolumeRow": {
+        "BuyVolumeRow": {
             "type": "object",
             "properties": {
                 "buyVolume": {
@@ -2007,32 +2201,13 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.ErrorDetail": {
-            "type": "object",
-            "properties": {
-                "error_code": {
-                    "type": "string"
-                },
-                "message": {
-                    "type": "string"
-                }
-            }
-        },
-        "bitbucket_org_hyblock_go-api_pkg_response.ErrorResponse": {
-            "type": "object",
-            "properties": {
-                "detail": {
-                    "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ErrorDetail"
-                }
-            }
-        },
-        "bitbucket_org_hyblock_go-api_pkg_response.ExchangePremiumResponse": {
+        "BvolResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ExchangePremiumRow"
+                        "$ref": "#/definitions/BvolRow"
                     }
                 },
                 "metadata": {
@@ -2048,7 +2223,7 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.ExchangePremiumRow": {
+        "BvolRow": {
             "type": "object",
             "properties": {
                 "close": {
@@ -2068,13 +2243,13 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.FundingRateResponse": {
+        "DvolResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.FundingRateRow"
+                        "$ref": "#/definitions/DvolRow"
                     }
                 },
                 "metadata": {
@@ -2090,7 +2265,110 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.FundingRateRow": {
+        "DvolRow": {
+            "type": "object",
+            "properties": {
+                "close": {
+                    "type": "number"
+                },
+                "high": {
+                    "type": "number"
+                },
+                "low": {
+                    "type": "number"
+                },
+                "open": {
+                    "type": "number"
+                },
+                "openDate": {
+                    "type": "integer"
+                }
+            }
+        },
+        "ErrorDetail": {
+            "type": "object",
+            "properties": {
+                "error_code": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "detail": {
+                    "$ref": "#/definitions/ErrorDetail"
+                }
+            }
+        },
+        "ExchangePremiumResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/ExchangePremiumRow"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "ExchangePremiumRow": {
+            "type": "object",
+            "properties": {
+                "close": {
+                    "type": "number"
+                },
+                "high": {
+                    "type": "number"
+                },
+                "low": {
+                    "type": "number"
+                },
+                "open": {
+                    "type": "number"
+                },
+                "openDate": {
+                    "type": "integer"
+                }
+            }
+        },
+        "FundingRateResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/FundingRateRow"
+                    }
+                },
+                "metadata": {
+                    "type": "object",
+                    "properties": {
+                        "exchanges": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "FundingRateRow": {
             "type": "object",
             "properties": {
                 "fundingRate": {
@@ -2104,13 +2382,13 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.KlinesResponse": {
+        "KlinesResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.KlinesRow"
+                        "$ref": "#/definitions/KlinesRow"
                     }
                 },
                 "metadata": {
@@ -2126,7 +2404,7 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.KlinesRow": {
+        "KlinesRow": {
             "type": "object",
             "properties": {
                 "close": {
@@ -2146,13 +2424,13 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.LimitMarketOrderResponse": {
+        "LimitMarketOrderResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.LimitMarketOrderRow"
+                        "$ref": "#/definitions/LimitMarketOrderRow"
                     }
                 },
                 "metadata": {
@@ -2168,7 +2446,7 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.LimitMarketOrderRow": {
+        "LimitMarketOrderRow": {
             "type": "object",
             "properties": {
                 "buy": {
@@ -2188,13 +2466,13 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.OpenInterestDeltaResponse": {
+        "OpenInterestDeltaResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.OpenInterestDeltaRowResp"
+                        "$ref": "#/definitions/OpenInterestDeltaRowResp"
                     }
                 },
                 "metadata": {
@@ -2210,7 +2488,7 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.OpenInterestDeltaRowResp": {
+        "OpenInterestDeltaRowResp": {
             "type": "object",
             "properties": {
                 "openDate": {
@@ -2221,13 +2499,13 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.OpenInterestResponse": {
+        "OpenInterestResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.OpenInterestRowResp"
+                        "$ref": "#/definitions/OpenInterestRowResp"
                     }
                 },
                 "metadata": {
@@ -2243,7 +2521,7 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.OpenInterestRowResp": {
+        "OpenInterestRowResp": {
             "type": "object",
             "properties": {
                 "close": {
@@ -2263,13 +2541,13 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.ParticipationRatioResponse": {
+        "ParticipationRatioResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.ParticipationRatioRow"
+                        "$ref": "#/definitions/ParticipationRatioRow"
                     }
                 },
                 "metadata": {
@@ -2285,7 +2563,7 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.ParticipationRatioRow": {
+        "ParticipationRatioRow": {
             "type": "object",
             "properties": {
                 "openDate": {
@@ -2296,13 +2574,13 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.PreviousLevelResponse": {
+        "PreviousLevelResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.PreviousLevelRow"
+                        "$ref": "#/definitions/PreviousLevelRow"
                     }
                 },
                 "metadata": {
@@ -2318,7 +2596,7 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.PreviousLevelRow": {
+        "PreviousLevelRow": {
             "type": "object",
             "properties": {
                 "eq": {
@@ -2338,13 +2616,13 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.SellVolumeResponse": {
+        "SellVolumeResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.SellVolumeRow"
+                        "$ref": "#/definitions/SellVolumeRow"
                     }
                 },
                 "metadata": {
@@ -2360,7 +2638,7 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.SellVolumeRow": {
+        "SellVolumeRow": {
             "type": "object",
             "properties": {
                 "openDate": {
@@ -2371,13 +2649,13 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.SlippageResponse": {
+        "SlippageResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.SlippageRow"
+                        "$ref": "#/definitions/SlippageRow"
                     }
                 },
                 "metadata": {
@@ -2393,7 +2671,7 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.SlippageRow": {
+        "SlippageRow": {
             "type": "object",
             "properties": {
                 "high": {
@@ -2410,13 +2688,13 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.TransferOfContractsResponse": {
+        "TransferOfContractsResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.TransferOfContractsRow"
+                        "$ref": "#/definitions/TransferOfContractsRow"
                     }
                 },
                 "metadata": {
@@ -2432,7 +2710,7 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.TransferOfContractsRow": {
+        "TransferOfContractsRow": {
             "type": "object",
             "properties": {
                 "openDate": {
@@ -2443,13 +2721,13 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.VolumeDeltaResponse": {
+        "VolumeDeltaResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.VolumeDeltaRow"
+                        "$ref": "#/definitions/VolumeDeltaRow"
                     }
                 },
                 "metadata": {
@@ -2465,7 +2743,7 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.VolumeDeltaRow": {
+        "VolumeDeltaRow": {
             "type": "object",
             "properties": {
                 "openDate": {
@@ -2476,13 +2754,13 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.VolumeRatioResponse": {
+        "VolumeRatioResponse": {
             "type": "object",
             "properties": {
                 "data": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/bitbucket_org_hyblock_go-api_pkg_response.VolumeRatioRow"
+                        "$ref": "#/definitions/VolumeRatioRow"
                     }
                 },
                 "metadata": {
@@ -2498,7 +2776,7 @@ const docTemplate = `{
                 }
             }
         },
-        "bitbucket_org_hyblock_go-api_pkg_response.VolumeRatioRow": {
+        "VolumeRatioRow": {
             "type": "object",
             "properties": {
                 "openDate": {
@@ -2509,7 +2787,7 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_api_handler.CatalogResponse": {
+        "CatalogResponse": {
             "type": "object",
             "properties": {
                 "data": {
@@ -2553,7 +2831,7 @@ const docTemplate = `{
 // SwaggerInfo holds exported Swagger Info so clients can modify it
 var SwaggerInfo = &swag.Spec{
 	Version:          "1.0",
-	Host:             "localhost:8080",
+	Host:             "products.dev.hyblockcapital.com",
 	BasePath:         "/professional-api",
 	Schemes:          []string{},
 	Title:            "Hyblock Go API",
