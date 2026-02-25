@@ -12,26 +12,30 @@ const (
 
 // Orderflow indicators (same as Python COLLECTION / API_COLLECTION).
 const (
-	IndicatorBotTracker       = "GLB_BT"
-	IndicatorSlippage         = "GLB_SLP"
-	IndicatorTOC              = "GLB_TCPR"
-	IndicatorLimitMarketOrder = "LM_ORDER"
-	IndicatorPDL              = "PDL"
-	IndicatorPWL              = "PWL"
-	IndicatorPML              = "PML"
-	IndicatorBidAsk           = "BID_ASK"
-	IndicatorGlobalBidAsk     = "GLB_BIDASK"
-	IndicatorTopTraderAcc     = "TOPLSA"
-	IndicatorTopTraderPos     = "TOPLSP"
-	IndicatorGlobalAccounts   = "GLSA"
-	IndicatorNetLongShort     = "GLB_NLS"
-	IndicatorTrueRetail       = "BINANCE_RALS"
-	IndicatorWhaleRetail      = "BINANCE_RW"
-	IndicatorOpenInterest     = "GLB_OI"
-	IndicatorFundingRate      = "GLB_FR"
-	IndicatorCVD              = "GLB_CVD"
-	IndicatorTrade            = "TRADE"
-	IndicatorVolitility       = "BVOL_DVOL"
+	IndicatorBotTracker         = "GLB_BT"
+	IndicatorSlippage           = "GLB_SLP"
+	IndicatorTOC                = "GLB_TCPR"
+	IndicatorLimitMarketOrder   = "LM_ORDER"
+	IndicatorPDL                = "PDL"
+	IndicatorPWL                = "PWL"
+	IndicatorPML                = "PML"
+	IndicatorBidAsk             = "BID_ASK"
+	IndicatorGlobalBidAsk       = "GLB_BIDASK"
+	IndicatorTopTraderAcc       = "TOPLSA"
+	IndicatorTopTraderPos       = "TOPLSP"
+	IndicatorGlobalAccounts     = "GLSA"
+	IndicatorNetLongShort       = "GLB_NLS"
+	IndicatorTrueRetail         = "BINANCE_RALS"
+	IndicatorWhaleRetail        = "BINANCE_RW"
+	IndicatorOpenInterest       = "GLB_OI"
+	IndicatorFundingRate        = "GLB_FR"
+	IndicatorCVD                = "GLB_CVD"
+	IndicatorTrade              = "TRADE"
+	IndicatorVolitility         = "BVOL_DVOL"
+	IndicatorMarginLendingRatio = "OKX_MLR"
+	IndicatorFearAndGreed       = "FNG"
+	IndicatorUserBotRatio       = "UBR"
+	IndicatorStableCoinPremium  = "P2P_PREMIUM"
 )
 
 // Depth keys for orderbook (same as Python DEPTH / GLOBAL_ORDERBOOK_DEPTH).
@@ -77,6 +81,10 @@ const (
 	CollectionWhaleRetail        = "retail_vs_whale"
 	CollectionGlobalOpenInterest = "global_open_interest"
 	CollectionVolatility         = "volatility"
+	CollectionMarginLendingRatio = "margin_lending_ratio"
+	CollectionFearAndGreed       = "fear_greed"
+	CollectionUserBotRatio       = "user_bot_ratio"
+	CollectionStableCoinPremium  = "p2p_premium"
 )
 
 // IntervalDurations is the source of truth for timeframe → bucket duration. Use this for time arithmetic.
@@ -247,6 +255,10 @@ const (
 	CatalogTypeAsksIncreaseDecrease              = "asksIncreaseDecrease"
 	CatalogTypeBvol                              = "bvol"
 	CatalogTypeDvol                              = "dvol"
+	CatalogTypeMarginLendingRatio                = "marginLendingRatio"
+	CatalogTypeFearAndGreed                      = "fearAndGreed"
+	CatalogTypeUserBotRatio                      = "userBotRatio"
+	CatalogTypeStableCoinPremium                 = "stablecoinPremiumP2P"
 )
 
 // Allowed timeframes for validation (keys from enum).

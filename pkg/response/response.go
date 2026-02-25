@@ -806,6 +806,65 @@ type DvolResponse struct {
 	} `json:"metadata"`
 }
 
+// MarginLendingRatio is one row for marginlendingRatio response (OHLC).
+type MarginLendingRatioRow struct {
+	OpenDate           int      `json:"openDate"`
+	MarginLendingRatio *float64 `json:"marginLendingRatio"`
+}
+
+// MarginLendingRatio matches Python marginLendingRatioResponse.
+type MarginLendingRatioResponse struct {
+	Data     []MarginLendingRatioRow `json:"data"`
+	Metadata struct {
+		Exchanges []string `json:"exchanges"`
+	} `json:"metadata"`
+}
+
+// FearAndGreed is one row for marginlendingRatio response (fearAndGreed).
+type FearAndGreedRow struct {
+	OpenDate     int      `json:"openDate"`
+	FearAndGreed *float64 `json:"fearAndGreed"`
+}
+
+// FearAndGreed matches Python FearAndGreedResponse.
+type FearAndGreedResponse struct {
+	Data     []FearAndGreedRow `json:"data"`
+	Metadata struct {
+		Exchanges []string `json:"exchanges"`
+	} `json:"metadata"`
+}
+
+// UserBotRatioRow is one row for userBotRatio response.
+type UserBotRatioRow struct {
+	OpenDate int      `json:"openDate"`
+	Users    *float64 `json:"users"`
+	Bots     *float64 `json:"bots"`
+	UbRatio  *float64 `json:"ubRatio"`
+}
+
+// UserBotRatioResponse matches Python UserBotRatioResponse.
+type UserBotRatioResponse struct {
+	Data     []UserBotRatioRow `json:"data"`
+	Metadata struct {
+		Exchanges []string `json:"exchanges"`
+	} `json:"metadata"`
+}
+
+// StableCoinPremiumRow is one row for stablecoinPremiumP2P response.
+type StableCoinPremiumRow struct {
+	OpenDate    int      `json:"openDate"`
+	UsdcPremium *float64 `json:"usdcPremium"`
+	UsdtPremium *float64 `json:"usdtPremium"`
+}
+
+// StableCoinPremiumResponse matches Python StableCoinPremiumResponse.
+type StableCoinPremiumResponse struct {
+	Data     []StableCoinPremiumRow `json:"data"`
+	Metadata struct {
+		Exchanges []string `json:"exchanges"`
+	} `json:"metadata"`
+}
+
 func WriteJSON(w http.ResponseWriter, status int, v interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
