@@ -108,3 +108,53 @@ func (c *Client) GetStableCoinPremiumData(ctx context.Context, exchange, symbol,
 	}
 	return out, nil
 }
+
+type LeaderboardRowData struct {
+	OpenDate int64
+	Total    float64
+}
+
+// GetLeaderboardData fetches from Redis for klines (Leaderboard indicator). Returns domain rows like GetLeaderboardData.
+func (c *Client) GetLeaderboardData(ctx context.Context, exchange, symbol, timeframe string, startTime, endTime int64) ([]LeaderboardRowData, error) {
+	raw, err := fetchOrderflow(ctx, c, constants.IndicatorLeaderboard, exchange, symbol, timeframe, startTime, endTime)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]LeaderboardRowData, 0, len(raw))
+	for _, s := range raw {
+		var m map[string]interface{}
+		if json.Unmarshal([]byte(s), &m) != nil {
+			continue
+		}
+		row := LeaderboardRowData{OpenDate: parseOpenDate(m)}
+		row.Total = ToFloat64(m["Total"])
+		out = append(out, row)
+	}
+	return out, nil
+}
+
+type WbtcRowData struct {
+	OpenDate int64
+	Mint     float64
+	Burn     float64
+}
+
+// GetWbtcData fetches from Redis for klines (Wbtc indicator). Returns domain rows like GetWbtcData.
+func (c *Client) GetWbtcData(ctx context.Context, exchange, symbol, timeframe string, startTime, endTime int64) ([]WbtcRowData, error) {
+	raw, err := fetchOrderflow(ctx, c, constants.IndicatorWbtc, exchange, symbol, timeframe, startTime, endTime)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]WbtcRowData, 0, len(raw))
+	for _, s := range raw {
+		var m map[string]interface{}
+		if json.Unmarshal([]byte(s), &m) != nil {
+			continue
+		}
+		row := WbtcRowData{OpenDate: parseOpenDate(m)}
+		row.Mint = ToFloat64(m["Mint"])
+		row.Burn = ToFloat64(m["Burn"])
+		out = append(out, row)
+	}
+	return out, nil
+}

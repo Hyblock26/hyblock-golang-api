@@ -126,3 +126,66 @@ func FillMissingMergeStableCoinPremiumCandles(merged []StableCoinPremiumRow, sta
 	}
 	return out
 }
+
+// LeaderboardRow is one row for Leaderboard/sentiment (leaderboard). Nil pointer = missing.
+type LeaderboardRow struct {
+	OpenDate int64
+	Total    *float64
+}
+
+// FindFirstMissingDateLeaderboard returns the first timestamp in [startTime, endTime] not covered by data.
+func FindFirstMissingDateLeaderboard(data []LeaderboardRow, startTime, endTime, interval int64) *int64 {
+	return FindFirstMissingDateBy(data, startTime, endTime, interval, func(r LeaderboardRow) int64 { return r.OpenDate })
+}
+
+// MergeLeaderboard merges redis and db Leaderboard rows by OpenDate (DB wins on tie).
+func MergeLeaderboard(redisData, dbData []LeaderboardRow) []LeaderboardRow {
+	return MergeByOpenDate(redisData, dbData, func(r LeaderboardRow) int64 { return r.OpenDate })
+}
+
+// FillMissingMergeLeaderboardCandles returns one row per candle in [startTime, endTime); missing candles get nil for numeric fields.
+func FillMissingMergeLeaderboardCandles(merged []LeaderboardRow, startTime, endTime, interval int64) []LeaderboardRow {
+	var out []LeaderboardRow
+	idx := 0
+	for t := startTime; t < endTime; t += interval {
+		if idx < len(merged) && merged[idx].OpenDate == t {
+			out = append(out, merged[idx])
+			idx++
+			continue
+		}
+		out = append(out, LeaderboardRow{OpenDate: t, Total: nil})
+	}
+	return out
+}
+
+// WbtcRow is one row for wbtcMintBurn/sentiment (wbtc). Nil pointer = missing.
+type WbtcRow struct {
+	OpenDate int64
+	Mint     *float64
+	Burn     *float64
+}
+
+// FindFirstMissingDateWbtc returns the first timestamp in [startTime, endTime] not covered by data.
+func FindFirstMissingDateWbtc(data []WbtcRow, startTime, endTime, interval int64) *int64 {
+	return FindFirstMissingDateBy(data, startTime, endTime, interval, func(r WbtcRow) int64 { return r.OpenDate })
+}
+
+// MergeWbtc merges redis and db Wbtc rows by OpenDate (DB wins on tie).
+func MergeWbtc(redisData, dbData []WbtcRow) []WbtcRow {
+	return MergeByOpenDate(redisData, dbData, func(r WbtcRow) int64 { return r.OpenDate })
+}
+
+// FillMissingMergeWbtcCandles returns one row per candle in [startTime, endTime); missing candles get nil for numeric fields.
+func FillMissingMergeWbtcCandles(merged []WbtcRow, startTime, endTime, interval int64) []WbtcRow {
+	var out []WbtcRow
+	idx := 0
+	for t := startTime; t < endTime; t += interval {
+		if idx < len(merged) && merged[idx].OpenDate == t {
+			out = append(out, merged[idx])
+			idx++
+			continue
+		}
+		out = append(out, WbtcRow{OpenDate: t, Mint: nil, Burn: nil})
+	}
+	return out
+}

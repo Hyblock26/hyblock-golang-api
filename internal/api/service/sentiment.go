@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"sort"
 
 	"bitbucket.org/hyblock/go-api/internal/catalog"
 	"bitbucket.org/hyblock/go-api/internal/data"
@@ -483,5 +484,271 @@ func StableCoinPremiumDBToRows(rows []mongo.StableCoinPremiumDBRow) []data.Stabl
 		usdtPremium := r.UsdtPremium
 		out[i] = data.StableCoinPremiumRow{OpenDate: r.ID.Unix(), UsdcPremium: &usdcPremium, UsdtPremium: &usdtPremium}
 	}
+	return out
+}
+
+type LeaderboardParams struct {
+	StartTime     int64
+	EndTime       int64
+	Interval      int64
+	Timeframe     string
+	Limit         int
+	Sort          string // asc | desc
+	AdvanceFilter string // none | normalize
+	User          string
+}
+type LeaderboardService struct {
+	mongo           *mongo.Client
+	redis           *redisstore.Client
+	leaderboardType string
+}
+
+// NewLeaderboardService creates the service with injected stores.
+func NewLeaderboardService(mongo *mongo.Client, redis *redisstore.Client, leaderboardType string) *LeaderboardService {
+	return &LeaderboardService{mongo: mongo, redis: redis, leaderboardType: leaderboardType}
+}
+
+// Get returns StableCoinPremium (stablecoinPremiumP2P) for the no exchange no symbol.
+func (s *LeaderboardService) Get(ctx context.Context, params LeaderboardParams) ([]data.LeaderboardRow, error) {
+	exchange := "bitmex"
+	symbol := "btc"
+	redisData, err := getLeaderboardRedisRows(ctx, s.redis, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
+	if err != nil {
+		return nil, err
+	}
+	// Data is stored at 1-min interval (Python: collection_interval_in_second = 60).
+	dbStart := data.FindFirstMissingDateLeaderboard(redisData, params.StartTime, params.EndTime, params.Interval)
+	var dbData []data.LeaderboardRow
+	if dbStart != nil {
+
+		dbRaw, err := s.mongo.GetLeaderboardDBRowData(ctx, params.Timeframe, *dbStart, params.StartTime, params.EndTime, s.leaderboardType, params.User)
+		if err != nil {
+			return nil, err
+		}
+		dbData = LeaderboardDBToRows(dbRaw)
+	}
+	mergedData := data.MergeLeaderboard(redisData, dbData)
+	merged := data.FillMissingMergeLeaderboardCandles(mergedData, params.StartTime, params.EndTime, params.Interval)
+	if len(merged) > params.Limit {
+		merged = merged[len(merged)-params.Limit:]
+	}
+	if params.AdvanceFilter == constants.AdvanceFilterNormalize && len(merged) > 0 {
+		merged = normalizeLeaderboard(merged)
+	}
+	return merged, nil
+}
+
+func getLeaderboardRedisRows(ctx context.Context, redis *redisstore.Client, exchange, symbol, timeframe string, startTime, endTime int64) ([]data.LeaderboardRow, error) {
+	rows, err := redis.GetLeaderboardData(ctx, exchange, symbol, timeframe, startTime, endTime)
+	if err != nil {
+		return nil, err
+	}
+	return LeaderboardRedisToRows(rows), nil
+}
+
+func LeaderboardRedisToRows(rows []redisstore.LeaderboardRowData) []data.LeaderboardRow {
+	out := make([]data.LeaderboardRow, len(rows))
+	for i, r := range rows {
+		total := r.Total
+		out[i] = data.LeaderboardRow{OpenDate: r.OpenDate, Total: &total}
+	}
+	return out
+}
+
+func normalizeLeaderboard(rows []data.LeaderboardRow) []data.LeaderboardRow {
+	if len(rows) == 0 {
+		return rows
+	}
+	minTotal, maxTotal := data.Float64Val(rows[0].Total), data.Float64Val(rows[0].Total)
+	for _, r := range rows[1:] {
+		v := data.Float64Val(r.Total)
+		if v < minTotal {
+			minTotal = v
+		}
+		if v > maxTotal {
+			maxTotal = v
+		}
+	}
+	spanTotal := maxTotal - minTotal
+	out := make([]data.LeaderboardRow, len(rows))
+	for i, r := range rows {
+		out[i] = data.LeaderboardRow{OpenDate: r.OpenDate}
+		total := data.Float64Val(r.Total)
+		if spanTotal != 0 {
+			v := (total - minTotal) / spanTotal * 100
+			out[i].Total = &v
+		} else {
+			out[i].Total = data.Float64Ptr(0)
+		}
+	}
+	return out
+}
+
+func LeaderboardDBToRows(rows []mongo.LeaderboardDBRow) []data.LeaderboardRow {
+	out := make([]data.LeaderboardRow, len(rows))
+	for i, r := range rows {
+		total := r.Total
+		out[i] = data.LeaderboardRow{OpenDate: r.ID.Unix(), Total: &total}
+	}
+	return out
+}
+
+type WbtcParams struct {
+	StartTime     int64
+	EndTime       int64
+	Interval      int64
+	Timeframe     string
+	Limit         int
+	Sort          string // asc | desc
+	AdvanceFilter string // none | normalize
+	Member        string
+}
+type WbtcParamsService struct {
+	mongo *mongo.Client
+	redis *redisstore.Client
+}
+
+// NewWbtcMintBurnService creates the service with injected stores.
+func NewWbtcMintBurnService(mongo *mongo.Client, redis *redisstore.Client) *WbtcParamsService {
+	return &WbtcParamsService{mongo: mongo, redis: redis}
+}
+
+// Get returns StableCoinPremium (stablecoinPremiumP2P) for the no exchange no symbol.
+func (s *WbtcParamsService) Get(ctx context.Context, params WbtcParams) ([]data.WbtcRow, error) {
+	exchange := "bitmex"
+	symbol := "btc"
+	redisData, err := getWbtcRedisRows(ctx, s.redis, exchange, symbol, params.Timeframe, params.StartTime, params.EndTime)
+	if err != nil {
+		return nil, err
+	}
+	// Data is stored at 1-min interval (Python: collection_interval_in_second = 60).
+	dbStart := data.FindFirstMissingDateWbtc(redisData, params.StartTime, params.EndTime, params.Interval)
+	var dbData []data.WbtcRow
+	if dbStart != nil {
+
+		dbRaw, err := s.mongo.GetWbtcMintBurnDBRowData(ctx, params.Timeframe, *dbStart, params.StartTime, params.EndTime, params.Member)
+		if err != nil {
+			return nil, err
+		}
+		dbData = WbtcDBToRows(dbRaw)
+	}
+	mergedData := data.MergeWbtc(redisData, dbData)
+	merged := data.FillMissingMergeWbtcCandles(mergedData, params.StartTime, params.EndTime, params.Interval)
+	if len(merged) > params.Limit {
+		merged = merged[len(merged)-params.Limit:]
+	}
+	if params.AdvanceFilter == constants.AdvanceFilterNormalize && len(merged) > 0 {
+		merged = normalizeWbtc(merged)
+	}
+	return merged, nil
+}
+
+func getWbtcRedisRows(ctx context.Context, redis *redisstore.Client, exchange, symbol, timeframe string, startTime, endTime int64) ([]data.WbtcRow, error) {
+	rows, err := redis.GetWbtcData(ctx, exchange, symbol, timeframe, startTime, endTime)
+	if err != nil {
+		return nil, err
+	}
+	return WbtcRedisToRows(rows), nil
+}
+
+func WbtcRedisToRows(rows []redisstore.WbtcRowData) []data.WbtcRow {
+	out := make([]data.WbtcRow, len(rows))
+	for i, r := range rows {
+		mint := r.Mint
+		burn := r.Burn
+		out[i] = data.WbtcRow{OpenDate: r.OpenDate, Mint: &mint, Burn: &burn}
+	}
+	return out
+}
+
+func normalizeWbtc(rows []data.WbtcRow) []data.WbtcRow {
+	if len(rows) == 0 {
+		return rows
+	}
+	minMint, maxMint := data.Float64Val(rows[0].Mint), data.Float64Val(rows[0].Mint)
+	minBurn, maxBurn := data.Float64Val(rows[0].Burn), data.Float64Val(rows[0].Burn)
+	for _, r := range rows[1:] {
+		v := data.Float64Val(r.Mint)
+		if v < minMint {
+			minMint = v
+		}
+		if v > maxMint {
+			maxMint = v
+		}
+		v = data.Float64Val(r.Burn)
+		if v < minBurn {
+			minBurn = v
+		}
+		if v > maxBurn {
+			maxBurn = v
+		}
+	}
+	spanMint := maxMint - minMint
+	spanBurn := maxBurn - minBurn
+	out := make([]data.WbtcRow, len(rows))
+	for i, r := range rows {
+		out[i] = data.WbtcRow{OpenDate: r.OpenDate}
+		mint := data.Float64Val(r.Mint)
+		burn := data.Float64Val(r.Burn)
+		if spanMint != 0 {
+			v := (mint - minMint) / spanMint * 100
+			out[i].Mint = &v
+		} else {
+			out[i].Mint = data.Float64Ptr(0)
+		}
+		if spanBurn != 0 {
+			v := (burn - minBurn) / spanBurn * 100
+			out[i].Burn = &v
+		} else {
+			out[i].Burn = data.Float64Ptr(0)
+		}
+	}
+	return out
+}
+
+func WbtcDBToRows(rows []mongo.WbtcMintBurnDBRow) []data.WbtcRow {
+
+	aggregated := make(map[int64]*data.WbtcRow)
+
+	for _, r := range rows {
+
+		if r.Type == nil || r.TotalAmount == nil {
+			continue
+		}
+
+		openDate := r.ID.Unix()
+		mintType := *r.Type
+		totalAmount := *r.TotalAmount
+
+		// initialize if not exists
+		if _, exists := aggregated[openDate]; !exists {
+			mint := 0.0
+			burn := 0.0
+			aggregated[openDate] = &data.WbtcRow{
+				OpenDate: openDate,
+				Mint:     &mint,
+				Burn:     &burn,
+			}
+		}
+
+		// apply same mint/burn logic
+		if mintType == "mint" {
+			*aggregated[openDate].Mint += totalAmount
+		} else {
+			*aggregated[openDate].Burn += totalAmount
+		}
+	}
+
+	// convert map → slice
+	out := make([]data.WbtcRow, 0, len(aggregated))
+	for _, v := range aggregated {
+		out = append(out, *v)
+	}
+
+	// optional: keep sorted output
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].OpenDate < out[j].OpenDate
+	})
+
 	return out
 }
