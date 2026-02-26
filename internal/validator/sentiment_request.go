@@ -1,7 +1,6 @@
 package validator
 
 import (
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -367,7 +366,10 @@ func (req *LeaderboardRequest) Validate() error {
 	if status != 0 {
 		return &pipeline.PipelineError{Status: status, Message: msg}
 	}
-
+	catalogUser := catalog.GetLeaderboardUsers()
+	if req.User != "all" && !catalogUser[req.User] {
+		return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: "invalid user"}
+	}
 	return nil
 }
 
@@ -387,11 +389,7 @@ func toLeaderboardParams(limit int, timeframe, sort, advanceFilter, startTimeStr
 	out.Sort = sort
 	out.AdvanceFilter = advanceFilter
 	out.User = user
-	catalogUser := catalog.GetLeaderboardUsers()
-	if user != "all" && !catalogUser[user] {
-		fmt.Println("invalid user:", user, catalogUser[user])
-		return out, http.StatusUnprocessableEntity, "invalid user"
-	}
+
 	intervalDur := constants.IntervalDuration(out.Timeframe)
 	currentTs := time.Now().UTC().Truncate(intervalDur)
 	startPtr, endPtr, status, msg := parseTimeRange(startTimeStr, endTimeStr, intervalDur, currentTs)
@@ -456,6 +454,10 @@ func (req *WBTCRequest) Validate() error {
 	if status != 0 {
 		return &pipeline.PipelineError{Status: status, Message: msg}
 	}
+	catalogMember := catalog.GetWbtcMintBurnMember()
+	if req.Member != "all" && !catalogMember[req.Member] {
+		return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: "invalid member"}
+	}
 
 	return nil
 }
@@ -476,12 +478,6 @@ func toWbtcParams(limit int, timeframe, sort, advanceFilter, startTimeStr, endTi
 	out.Sort = sort
 	out.AdvanceFilter = advanceFilter
 	out.Member = member
-	catalogMember := catalog.GetWbtcMintBurnMember()
-	fmt.Println("member:", catalogMember, catalogMember[member])
-	if member != "all" && !catalogMember[member] {
-		fmt.Println("invalid member:", member, catalogMember[member])
-		return out, http.StatusUnprocessableEntity, "invalid member"
-	}
 	intervalDur := constants.IntervalDuration(out.Timeframe)
 	currentTs := time.Now().UTC().Truncate(intervalDur)
 	startPtr, endPtr, status, msg := parseTimeRange(startTimeStr, endTimeStr, intervalDur, currentTs)

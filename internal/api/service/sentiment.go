@@ -706,24 +706,6 @@ func normalizeWbtc(rows []data.WbtcRow) []data.WbtcRow {
 	return out
 }
 
-// func WbtcDBToRows(rows []mongo.WbtcMintBurnDBRow) []data.WbtcRow {
-// 	out := make([]data.WbtcRow, len(rows))
-// 	for i, r := range rows {
-// 		mintType := *r.Type
-// 		totalAmount := *r.TotalAmount
-// 		if mintType == "mint" {
-// 			mint := totalAmount
-// 			burn := 0.0
-// 			out[i] = data.WbtcRow{OpenDate: r.ID.Unix(), Mint: &mint, Burn: &burn}
-// 		} else {
-// 			mint := 0.0
-// 			burn := totalAmount
-// 			out[i] = data.WbtcRow{OpenDate: r.ID.Unix(), Mint: &mint, Burn: &burn}
-// 		}
-// 	}
-// 	return out
-// }
-
 func WbtcDBToRows(rows []mongo.WbtcMintBurnDBRow) []data.WbtcRow {
 
 	aggregated := make(map[int64]*data.WbtcRow)
