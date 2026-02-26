@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"fmt"
+	"log"
 	"net/http"
 	"time"
 
@@ -51,6 +52,14 @@ func New(ctx context.Context, cfg *config.Config) (*Server, error) {
 		logger.Warn("catalog load from DB failed", "error", err)
 	}
 	catalog.SetDefaultLoader(catalogLoader)
+
+	// Leaderboard loader
+	leaderboardLoader := catalog.NewLeaderboardLoader()
+	err = leaderboardLoader.Load(ctx, mongoClient.DB(constants.DBAnalytics))
+	if err != nil {
+		log.Fatal(err)
+	}
+	catalog.SetDefaultLeaderboardLoader(leaderboardLoader)
 
 	deps := &routes.Deps{
 		Mongo:   mongoClient,

@@ -865,6 +865,35 @@ type StableCoinPremiumResponse struct {
 	} `json:"metadata"`
 }
 
+// LeaderboardRow is one row for leaderboard response.
+type LeaderboardRow struct {
+	OpenDate int      `json:"openDate"`
+	Total    *float64 `json:"total"`
+}
+
+// LeaderboardResponse matches Python LeaderboardResponse.
+type LeaderboardResponse struct {
+	Data     []LeaderboardRow `json:"data"`
+	Metadata struct {
+		Exchanges []string `json:"exchanges"`
+	} `json:"metadata"`
+}
+
+// WbtcMintBurnRow is one row for wbtc mint/burn response.
+type WbtcMintBurnRow struct {
+	OpenDate int      `json:"openDate"`
+	Mint     *float64 `json:"mint"`
+	Burn     *float64 `json:"burn"`
+}
+
+// WbtcMintBurnResponse matches Python WbtcMintBurnResponse.
+type WbtcMintBurnResponse struct {
+	Data     []WbtcMintBurnRow `json:"data"`
+	Metadata struct {
+		Exchanges []string `json:"exchanges"`
+	} `json:"metadata"`
+}
+
 func WriteJSON(w http.ResponseWriter, status int, v interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)

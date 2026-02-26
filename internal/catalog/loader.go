@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"sync"
 
@@ -17,14 +18,28 @@ const (
 	colProductsCoinList = "products_coin_list"
 	mapKeyCoinDetails   = "coin_details"
 	mapKeyOIProfile     = "oiprofile"
+	leaderboardUser     = "leaderboard"
+	wbtcMember          = "members"
 )
 
 // Loader holds catalog and coin symbol map loaded from DB (same as Python CatalogLoader).
 type Loader struct {
 	mu            sync.RWMutex
 	catalog       map[string]map[string]map[string]bool // requestType -> exchange -> set of coins (baseasset lower)
-	coinSymbolMap map[string]map[string]string          // exchange -> baseasset -> symbol
+	coinSymbolMap map[string]map[string]string          // exchange -> baseasset -> symbol                    // leaderboard users
 	loaded        bool
+}
+
+type LeaderboardLoader struct {
+	mu      sync.RWMutex
+	userMap map[string]bool
+	loaded  bool
+}
+
+type WbtcMintBurnLoader struct {
+	mu        sync.RWMutex
+	memberMap map[string]bool
+	loaded    bool
 }
 
 // NewLoader returns a new Loader (call Load to populate from DB).
@@ -32,6 +47,18 @@ func NewLoader() *Loader {
 	return &Loader{
 		catalog:       make(map[string]map[string]map[string]bool),
 		coinSymbolMap: make(map[string]map[string]string),
+	}
+}
+
+func NewLeaderboardLoader() *LeaderboardLoader {
+	return &LeaderboardLoader{
+		userMap: make(map[string]bool),
+	}
+}
+
+func NewWbtcMintBurnLoader() *WbtcMintBurnLoader {
+	return &WbtcMintBurnLoader{
+		memberMap: make(map[string]bool),
 	}
 }
 
@@ -84,7 +111,6 @@ func (l *Loader) Load(ctx context.Context, db *mongo.Database) error {
 		requestType := path.ID
 		exchangeInfo := path
 		coinMapKey := exchangeInfo.MapKey
-
 		configDoc := coinConfig[coinMapKey]
 		if configDoc == nil {
 			l.catalog[requestType] = map[string]map[string]bool{}
@@ -203,10 +229,156 @@ func (l *Loader) Load(ctx context.Context, db *mongo.Database) error {
 			}
 		}
 	}
-
 	l.loaded = true
 	logger.Info("catalog loaded from database")
 	return nil
+}
+
+// Load fetches leaderboard users from ANALYTICS DB.
+func (l *LeaderboardLoader) Load(ctx context.Context, db *mongo.Database) error {
+
+	col := db.Collection(leaderboardUser)
+
+	pipeline := mongo.Pipeline{
+		{{Key: "$unwind", Value: "$b"}},
+		{{
+			Key: "$group",
+			Value: bson.M{
+				"_id": nil,
+				"name": bson.M{
+					"$addToSet": bson.M{
+						"$arrayElemAt": bson.A{"$b", 2},
+					},
+				},
+			},
+		}},
+		{{Key: "$project", Value: bson.M{"_id": 0, "name": 1}}},
+	}
+	cursor, err := col.Aggregate(ctx, pipeline)
+	if err != nil {
+		return err
+	}
+	defer cursor.Close(ctx)
+
+	var result []struct {
+		Name []string `bson:"name"`
+	}
+
+	if err := cursor.All(ctx, &result); err != nil {
+		return err
+	}
+
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	for k := range l.userMap {
+		delete(l.userMap, k)
+	}
+
+	if len(result) > 0 {
+		for _, user := range result[0].Name {
+			if user != "" {
+				l.userMap[strings.ToLower(user)] = true
+			}
+		}
+	}
+	l.loaded = true
+	logger.Info("leaderboard users loaded from ANALYTICS DB")
+
+	return nil
+}
+
+// Load fetches wbtc member from WBTC DB.
+func (l *WbtcMintBurnLoader) Load(ctx context.Context, db *mongo.Database) error {
+
+	col := db.Collection(wbtcMember)
+
+	pipeline := mongo.Pipeline{
+		{{Key: "$match", Value: bson.M{
+			"name": bson.M{"$ne": "Unknown"},
+		}}},
+		{{Key: "$group", Value: bson.M{
+			"name": "$name",
+		}}},
+		{{Key: "$sort", Value: bson.M{
+			"name": 1,
+		}}},
+	}
+	cursor, err := col.Aggregate(ctx, pipeline)
+	if err != nil {
+		return err
+	}
+	defer cursor.Close(ctx)
+
+	var result []struct {
+		Name []string `bson:"name"`
+	}
+
+	if err := cursor.All(ctx, &result); err != nil {
+		return err
+	}
+
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	for k := range l.memberMap {
+		delete(l.memberMap, k)
+	}
+
+	if len(result) > 0 {
+		for _, member := range result[0].Name {
+			if member != "" {
+				l.memberMap[strings.ToLower(member)] = true
+			}
+		}
+	}
+	fmt.Println("loaded wbtc members:", len(l.memberMap), l.memberMap)
+	l.loaded = true
+	logger.Info("wbtc members loaded from WBTC DB")
+
+	return nil
+}
+
+// GetAll returns cached leaderboard users.
+func (l *LeaderboardLoader) GetAll() map[string]bool {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	return l.userMap
+}
+
+// Exists checks if user exists in leaderboard.
+func (l *LeaderboardLoader) Exists(user string) bool {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	return l.userMap[strings.ToLower(user)]
+}
+
+// Loaded reports if data is loaded.
+func (l *LeaderboardLoader) Loaded() bool {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	return l.loaded
+}
+
+// GetAll returns cached wbtc members.
+func (l *WbtcMintBurnLoader) GetAll() map[string]bool {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	return l.memberMap
+}
+
+// Exists checks if user exists in wbtc members.
+func (l *WbtcMintBurnLoader) Exists(member string) bool {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	return l.memberMap[strings.ToLower(member)]
+}
+
+// Loaded reports if data is loaded.
+func (l *WbtcMintBurnLoader) Loaded() bool {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
+	return l.loaded
 }
 
 // GetCatalog returns exchange -> set of coins for the request type. Returns only DB-loaded data; empty if not loaded or missing type.
@@ -226,6 +398,7 @@ func (l *Loader) GetCoinSymbolMap() map[string]map[string]string {
 	if !l.loaded || len(l.coinSymbolMap) == 0 {
 		return nil
 	}
+	// fmt.Println("returning coinSymbolMap with exchanges", len(l.coinSymbolMap), l.coinSymbolMap)
 	return l.coinSymbolMap
 }
 
@@ -243,7 +416,6 @@ func (l *Loader) GetSymbol(exchange, coin string) string {
 	return coin
 }
 
-// Loaded reports whether the catalog was loaded from DB.
 func (l *Loader) Loaded() bool {
 	l.mu.RLock()
 	defer l.mu.RUnlock()
@@ -301,4 +473,66 @@ func GetSymbol(exchange, coin string) string {
 		return l.GetSymbol(exchange, coin)
 	}
 	return coin
+}
+
+var (
+	defaultLeaderboardLoader   *LeaderboardLoader
+	defaultLeaderboardLoaderMu sync.RWMutex
+)
+
+func SetDefaultLeaderboardLoader(l *LeaderboardLoader) {
+	defaultLeaderboardLoaderMu.Lock()
+	defer defaultLeaderboardLoaderMu.Unlock()
+	defaultLeaderboardLoader = l
+}
+
+func GetLeaderboardUsers() map[string]bool {
+	defaultLeaderboardLoaderMu.RLock()
+	l := defaultLeaderboardLoader
+	defaultLeaderboardLoaderMu.RUnlock()
+	if l != nil {
+		return l.GetAll()
+	}
+	return nil
+}
+
+func IsLeaderboardUser(user string) bool {
+	defaultLeaderboardLoaderMu.RLock()
+	l := defaultLeaderboardLoader
+	defaultLeaderboardLoaderMu.RUnlock()
+	if l != nil {
+		return l.Exists(user)
+	}
+	return false
+}
+
+var (
+	defaultWbtcMintBurnLoader   *WbtcMintBurnLoader
+	defaultWbtcMintBurnLoaderMu sync.RWMutex
+)
+
+func SetDefaultWbtcMintBurnLoader(l *WbtcMintBurnLoader) {
+	defaultWbtcMintBurnLoaderMu.Lock()
+	defer defaultWbtcMintBurnLoaderMu.Unlock()
+	defaultWbtcMintBurnLoader = l
+}
+
+func GetWbtcMintBurnMember() map[string]bool {
+	defaultWbtcMintBurnLoaderMu.RLock()
+	l := defaultWbtcMintBurnLoader
+	defaultWbtcMintBurnLoaderMu.RUnlock()
+	if l != nil {
+		return l.GetAll()
+	}
+	return nil
+}
+
+func IsWbtcMintBurnUser(member string) bool {
+	defaultWbtcMintBurnLoaderMu.RLock()
+	l := defaultWbtcMintBurnLoader
+	defaultWbtcMintBurnLoaderMu.RUnlock()
+	if l != nil {
+		return l.Exists(member)
+	}
+	return false
 }

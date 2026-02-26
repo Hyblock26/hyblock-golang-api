@@ -36,6 +36,8 @@ const (
 	IndicatorFearAndGreed       = "FNG"
 	IndicatorUserBotRatio       = "UBR"
 	IndicatorStableCoinPremium  = "P2P_PREMIUM"
+	IndicatorLeaderboard        = "LDR_NOTIONAL"
+	IndicatorWbtc               = "WBTC"
 )
 
 // Depth keys for orderbook (same as Python DEPTH / GLOBAL_ORDERBOOK_DEPTH).
@@ -85,6 +87,8 @@ const (
 	CollectionFearAndGreed       = "fear_greed"
 	CollectionUserBotRatio       = "user_bot_ratio"
 	CollectionStableCoinPremium  = "p2p_premium"
+	CollectionLeaderboard        = "leaderboard"
+	CollectionWbtcMintBurn       = "orders"
 )
 
 // IntervalDurations is the source of truth for timeframe → bucket duration. Use this for time arithmetic.
@@ -149,6 +153,7 @@ var BinSize = map[string]struct {
 const (
 	DBAnalytics = "ANALYTICS_DATA"
 	DBSettings  = "SETTINGS"
+	DBWbtc      = "WBTC"
 )
 
 // Allowed limits (same as Python).
@@ -259,6 +264,9 @@ const (
 	CatalogTypeFearAndGreed                      = "fearAndGreed"
 	CatalogTypeUserBotRatio                      = "userBotRatio"
 	CatalogTypeStableCoinPremium                 = "stablecoinPremiumP2P"
+	CatalogTypeLeaderboardNotional               = "leaderboardNotionalProfit"
+	CatalogTypeLeaderboardROE                    = "leaderboardROEProfit"
+	CatalogTypeWbtc                              = "wbtcMintBurn"
 )
 
 // Allowed timeframes for validation (keys from enum).

@@ -2,6 +2,7 @@ package mongo
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"bitbucket.org/hyblock/go-api/pkg/constants"
@@ -248,4 +249,202 @@ func (c *Client) GetStableCoinPremiumDBRowData(ctx context.Context, timeframe st
 		return nil, nil
 	}
 	return result[0].Data, nil
+}
+
+// leaderboardDBRow is one document from the (has _id as time, total).
+type LeaderboardDBRow struct {
+	ID    time.Time `bson:"_id"`
+	Total float64   `bson:"total,omitempty"`
+}
+
+// GetLeaderboardDBRowData aggregates leaderboard data.
+// If user == "all" → sum(d[0])
+// If user != "all" → sum of matching b[*][0] values
+func (c *Client) GetLeaderboardDBRowData(
+	ctx context.Context,
+	timeframe string,
+	dbStartDate, startTime, endTime int64,
+	leaderboardType string,
+	user string,
+) ([]LeaderboardDBRow, error) {
+
+	match := bson.M{
+		"metaData.type": leaderboardType,
+		"ts": bson.M{
+			"$gte": time.Unix(dbStartDate, 0).UTC(),
+			"$lt":  time.Unix(endTime, 0).UTC(),
+		},
+	}
+
+	// Time bin config
+	bin, ok := constants.BinSize[timeframe]
+	if !ok {
+		bin = constants.BinSize["1m"]
+	}
+
+	groupID := bson.M{
+		"$dateTrunc": bson.M{
+			"date":    "$ts",
+			"unit":    bin.Unit,
+			"binSize": bin.Size,
+		},
+	}
+
+	// Dynamic total expression
+	var totalExpr interface{}
+
+	if user == "all" {
+		// Sum of d[0]
+		totalExpr = bson.M{
+			"$sum": bson.M{
+				"$arrayElemAt": bson.A{"$d", 0},
+			},
+		}
+	} else {
+		// Sum of b[*][0] where b[*][2] == user
+		totalExpr = bson.M{
+			"$sum": bson.M{
+				"$map": bson.M{
+					"input": bson.M{
+						"$filter": bson.M{
+							"input": "$b",
+							"as":    "item",
+							"cond": bson.M{
+								"$eq": bson.A{
+									bson.M{"$arrayElemAt": bson.A{"$$item", 2}},
+									user,
+								},
+							},
+						},
+					},
+					"as": "filtered",
+					"in": bson.M{
+						"$arrayElemAt": bson.A{"$$filtered", 0},
+					},
+				},
+			},
+		}
+	}
+
+	groupStage := bson.M{
+		"_id":   groupID,
+		"total": totalExpr,
+	}
+
+	pipeline := mongo.Pipeline{
+		{{Key: "$match", Value: match}},
+		{{Key: "$group", Value: groupStage}},
+		{{Key: "$sort", Value: bson.M{"_id": 1}}},
+	}
+
+	coll := c.DB(constants.DBAnalytics).
+		Collection(constants.CollectionLeaderboard)
+	cursor, err := coll.Aggregate(ctx, pipeline)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	var results []LeaderboardDBRow
+	if err := cursor.All(ctx, &results); err != nil {
+		return nil, err
+	}
+
+	if len(results) == 0 {
+		return nil, nil
+	}
+	fmt.Println("results:", results)
+	return results, nil
+}
+
+// WbtcMintBurnDBRow is one document from the (has _id as time, total).
+type WbtcMintBurnDBRow struct {
+	ID          time.Time `bson:"_id"`
+	Type        *string   `bson:"type,omitempty"`
+	TotalAmount *float64  `bson:"totalAmount,omitempty"`
+}
+
+// GetWbtcMintBurnDBRowData aggregates wbtc mint/burn data.
+func (c *Client) GetWbtcMintBurnDBRowData(
+	ctx context.Context,
+	timeframe string,
+	dbStartDate, startTime, endTime int64,
+	member string,
+) ([]WbtcMintBurnDBRow, error) {
+
+	// Match stage
+	match := bson.M{
+		"_id": bson.M{
+			"$gte": time.Unix(startTime, 0).UTC(),
+			"$lte": time.Unix(endTime, 0).UTC(),
+		},
+		"status": "completed",
+	}
+
+	if member != "all" {
+		match["merchantName"] = member
+	}
+
+	// Time bin config
+	bin, ok := constants.BinSize[timeframe]
+	if !ok {
+		bin = constants.BinSize["1m"]
+	}
+
+	groupID := bson.M{
+		"$dateTrunc": bson.M{
+			"date":    "$_id",
+			"unit":    bin.Unit,
+			"binSize": bin.Size,
+		},
+	}
+
+	pipeline := mongo.Pipeline{
+		// Match
+		{{Key: "$match", Value: match}},
+
+		// Project
+		{{Key: "$project", Value: bson.M{
+			"_id":  1,
+			"type": 1,
+			"totalAmount": bson.M{
+				"$toDouble": "$amount",
+			},
+		}}},
+
+		// Group by date + type
+		{{Key: "$group", Value: bson.M{
+			"_id":         bson.M{"date": groupID, "type": "$type"},
+			"totalAmount": bson.M{"$sum": "$totalAmount"},
+		}}},
+
+		// Flatten so _id becomes only date
+		{{Key: "$project", Value: bson.M{
+			"_id":         "$_id.date",
+			"type":        "$_id.type",
+			"totalAmount": 1,
+		}}},
+
+		// Sort by _id (date)
+		{{Key: "$sort", Value: bson.M{
+			"_id": 1,
+		}}},
+	}
+	coll := c.DB(constants.DBWbtc).
+		Collection(constants.CollectionWbtcMintBurn)
+	cursor, err := coll.Aggregate(ctx, pipeline)
+	if err != nil {
+		return nil, err
+	}
+	defer cursor.Close(ctx)
+
+	var results []WbtcMintBurnDBRow
+	if err := cursor.All(ctx, &results); err != nil {
+		return nil, err
+	}
+
+	if len(results) == 0 {
+		return nil, nil
+	}
+	return results, nil
 }

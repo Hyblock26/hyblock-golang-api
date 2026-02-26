@@ -163,3 +163,79 @@ func (h *StableCoinPremiumHandler) ServeHTTP(w http.ResponseWriter, r *http.Requ
 		}{Exchanges: mapExchanges(exchanges)},
 	})
 }
+
+type LeaderboardHandler struct {
+	service *service.LeaderboardService
+}
+
+func NewLeaderboardHandler(svc *service.LeaderboardService) *LeaderboardHandler {
+	return &LeaderboardHandler{service: svc}
+}
+
+func (h *LeaderboardHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
+		return
+	}
+	raw := pipeline.Request(r.Context())
+	exchanges := []string{"bitmex"}
+	req, ok := raw.(*validator.LeaderboardRequest)
+	if !ok || req == nil || len(exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
+		return
+	}
+	params := req.Params
+	dataRows, err := h.service.Get(r.Context(), params)
+	if err != nil {
+		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
+		return
+	}
+	rows := make([]response.LeaderboardRow, len(dataRows))
+	for i, r := range dataRows {
+		rows[i] = response.LeaderboardRow{OpenDate: int(r.OpenDate), Total: r.Total}
+	}
+	response.WriteJSON(w, http.StatusOK, response.LeaderboardResponse{
+		Data: rows,
+		Metadata: struct {
+			Exchanges []string `json:"exchanges"`
+		}{Exchanges: mapExchanges(exchanges)},
+	})
+}
+
+type WbtcMintBurnHandler struct {
+	service *service.WbtcParamsService
+}
+
+func NewWbtcMintBurnHandler(svc *service.WbtcParamsService) *WbtcMintBurnHandler {
+	return &WbtcMintBurnHandler{service: svc}
+}
+
+func (h *WbtcMintBurnHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
+		return
+	}
+	raw := pipeline.Request(r.Context())
+	exchanges := []string{"bitmex"}
+	req, ok := raw.(*validator.WBTCRequest)
+	if !ok || req == nil || len(exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
+		return
+	}
+	params := req.Params
+	dataRows, err := h.service.Get(r.Context(), params)
+	if err != nil {
+		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
+		return
+	}
+	rows := make([]response.WbtcMintBurnRow, len(dataRows))
+	for i, r := range dataRows {
+		rows[i] = response.WbtcMintBurnRow{OpenDate: int(r.OpenDate), Mint: r.Mint, Burn: r.Burn}
+	}
+	response.WriteJSON(w, http.StatusOK, response.WbtcMintBurnResponse{
+		Data: rows,
+		Metadata: struct {
+			Exchanges []string `json:"exchanges"`
+		}{Exchanges: mapExchanges(exchanges)},
+	})
+}

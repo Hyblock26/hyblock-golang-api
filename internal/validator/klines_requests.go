@@ -3,6 +3,7 @@
 package validator
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -60,6 +61,7 @@ func toKlinesParams(coin, exchange string, limit int, timeframe, sort, advanceFi
 	catalogCoins := catalog.GetCatalog(constants.CatalogTypeKlines)
 	allowedByMarketType := constants.MarketTypeExchanges[constants.MarketTypeAll]
 	exchanges := parseExchangesWithRequested(exchange)
+	fmt.Println("exchanges", exchanges)
 	if len(exchanges) == 0 {
 		var list []string
 		for ex := range catalogCoins {
@@ -81,6 +83,7 @@ func toKlinesParams(coin, exchange string, limit int, timeframe, sort, advanceFi
 		part := exchanges[0]
 		ex, req := part.Canonical, part.Requested
 		allowed, inCatalog := catalogCoins[ex]
+		fmt.Println("allowed", allowed[coin], inCatalog)
 		if !inCatalog {
 			return out, http.StatusUnprocessableEntity, "Invalid exchange(s): " + req
 		}
