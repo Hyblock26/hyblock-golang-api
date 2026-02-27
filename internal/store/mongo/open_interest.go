@@ -42,7 +42,8 @@ func (c *Client) openInterestPipeline(ctx context.Context, exchange, symbol, tim
 		{{Key: "$sort", Value: bson.M{"_id": 1}}},
 	}
 	facet := bson.M{"data": dataPipeline}
-	coll := c.DB(constants.DBAnalytics).Collection(constants.CollectionGlobalOpenInterest)
+	collection := constants.CollectionOneHour(constants.CollectionGlobalOpenInterest, timeframe)
+	coll := c.DB(constants.DBAnalytics).Collection(collection)
 	cur, err := coll.Aggregate(ctx, mongo.Pipeline{
 		{{Key: "$match", Value: match}},
 		{{Key: "$sort", Value: bson.M{"ts": 1}}},

@@ -38,6 +38,7 @@ const (
 	IndicatorStableCoinPremium  = "P2P_PREMIUM"
 	IndicatorLeaderboard        = "LDR_NOTIONAL"
 	IndicatorWbtc               = "WBTC"
+	IndicatorLiquidation        = "GLB_LIQ"
 )
 
 // Depth keys for orderbook (same as Python DEPTH / GLOBAL_ORDERBOOK_DEPTH).
@@ -89,6 +90,7 @@ const (
 	CollectionStableCoinPremium  = "p2p_premium"
 	CollectionLeaderboard        = "leaderboard"
 	CollectionWbtcMintBurn       = "orders"
+	CollectionLiquidation        = "global_liquidations"
 )
 
 // IntervalDurations is the source of truth for timeframe → bucket duration. Use this for time arithmetic.
@@ -112,6 +114,13 @@ func IntervalDuration(timeframe string) time.Duration {
 // IntervalSeconds returns interval in seconds for the given timeframe. Use when int64 seconds are required (params, mongo). Default 60 if unknown.
 func IntervalSeconds(timeframe string) int64 {
 	return int64(IntervalDuration(timeframe).Seconds())
+}
+
+func CollectionOneHour(collection string, timeframe string) string {
+	if timeframe == "1h" || timeframe == "4h" || timeframe == "1d" {
+		return collection + "_1h"
+	}
+	return collection
 }
 
 // CollectionIntervalFiveMin is the storage interval in seconds for top trader, global accounts, true retail, whale retail (Python: collection_interval_in_second = 300).
@@ -267,6 +276,7 @@ const (
 	CatalogTypeLeaderboardNotional               = "leaderboardNotionalProfit"
 	CatalogTypeLeaderboardROE                    = "leaderboardROEProfit"
 	CatalogTypeWbtc                              = "wbtcMintBurn"
+	CatalogTypeLiquidation                       = "liquidation"
 )
 
 // Allowed timeframes for validation (keys from enum).

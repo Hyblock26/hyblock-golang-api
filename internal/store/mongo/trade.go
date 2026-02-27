@@ -13,10 +13,10 @@ import (
 // TradeDBRow is one document from trade pipeline (OHLC from $d: open=$first 0, high=$max 1, low=$min 2, close=$last 3).
 type TradeDBRow struct {
 	ID    time.Time `bson:"_id"`
-	Open  float64            `bson:"open,omitempty"`
-	High  float64            `bson:"high,omitempty"`
-	Low   float64            `bson:"low,omitempty"`
-	Close float64            `bson:"close,omitempty"`
+	Open  float64   `bson:"open,omitempty"`
+	High  float64   `bson:"high,omitempty"`
+	Low   float64   `bson:"low,omitempty"`
+	Close float64   `bson:"close,omitempty"`
 }
 
 // GetTradeData runs aggregation for trade collection (klines OHLC).
@@ -54,7 +54,8 @@ func (c *Client) GetTradeData(ctx context.Context, exchange, symbol, timeframe s
 		{{Key: "$sort", Value: bson.M{"_id": 1}}},
 	}
 	facet := bson.M{"data": dataPipeline}
-	coll := c.DB(constants.DBAnalytics).Collection(constants.CollectionTrade)
+	collection := constants.CollectionOneHour(constants.CollectionTrade, timeframe)
+	coll := c.DB(constants.DBAnalytics).Collection(collection)
 	cur, err := coll.Aggregate(ctx, mongo.Pipeline{
 		{{Key: "$match", Value: match}},
 		{{Key: "$sort", Value: bson.M{"ts": 1}}},

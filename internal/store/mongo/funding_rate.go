@@ -52,8 +52,8 @@ func (c *Client) GetFundingRateData(ctx context.Context, exchange, symbol, timef
 		{{Key: "$sort", Value: bson.M{"_id": 1}}},
 	}
 	facet := bson.M{"data": dataPipeline}
-
-	coll := c.DB(constants.DBAnalytics).Collection(constants.CollectionFundingRate)
+	collection := constants.CollectionOneHour(constants.CollectionFundingRate, timeframe)
+	coll := c.DB(constants.DBAnalytics).Collection(collection)
 	cur, err := coll.Aggregate(ctx, mongo.Pipeline{
 		{{Key: "$match", Value: match}},
 		{{Key: "$sort", Value: bson.M{"ts": 1}}},

@@ -91,7 +91,8 @@ func (c *Client) orderbookPipeline(ctx context.Context, exchange, symbol, timefr
 		"count":        bson.M{"$sum": bson.M{"$arrayElemAt": []interface{}{"$quoteLevel", 5}}},
 		"totalSpread":  bson.M{"$sum": bson.M{"$arrayElemAt": []interface{}{"$quoteLevel", 6}}},
 	}
-	return c.runBidAskPipeline(ctx, constants.CollectionOrderbook, match, groupStage)
+	collection := constants.CollectionOneHour(constants.CollectionOrderbook, timeframe)
+	return c.runBidAskPipeline(ctx, collection, match, groupStage)
 }
 
 // globalOrderbookPipeline runs the global orderbook aggregation.
@@ -132,7 +133,8 @@ func (c *Client) globalOrderbookPipeline(ctx context.Context, exchange, symbol, 
 		"count":        bson.M{"$sum": bson.M{"$literal": 0}},
 		"totalSpread":  bson.M{"$sum": bson.M{"$literal": 0}},
 	}
-	return c.runBidAskPipeline(ctx, constants.CollectionGlobalOrderbook, match, groupStage)
+	collection := constants.CollectionOneHour(constants.CollectionGlobalOrderbook, timeframe)
+	return c.runBidAskPipeline(ctx, collection, match, groupStage)
 }
 
 // GetOrderbookData runs aggregation for per-coin orderbook (depth: quoteLevel, depth5, etc.).

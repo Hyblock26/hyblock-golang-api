@@ -2,7 +2,6 @@ package catalog
 
 import (
 	"context"
-	"fmt"
 	"strings"
 	"sync"
 
@@ -332,7 +331,6 @@ func (l *WbtcMintBurnLoader) Load(ctx context.Context, db *mongo.Database) error
 			}
 		}
 	}
-	fmt.Println("loaded wbtc members:", len(l.memberMap), l.memberMap)
 	l.loaded = true
 	logger.Info("wbtc members loaded from WBTC DB")
 

@@ -2,7 +2,6 @@ package mongo
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"bitbucket.org/hyblock/go-api/pkg/constants"
@@ -169,7 +168,8 @@ func (c *Client) GetUserBotRatioDBRowData(ctx context.Context, timeframe string,
 		{{Key: "$sort", Value: bson.M{"_id": 1}}},
 	}
 	facet := bson.M{"data": dataPipeline}
-	coll := c.DB(constants.DBAnalytics).Collection(constants.CollectionUserBotRatio)
+	collection := constants.CollectionOneHour(constants.CollectionUserBotRatio, timeframe)
+	coll := c.DB(constants.DBAnalytics).Collection(collection)
 	cur, err := coll.Aggregate(ctx, mongo.Pipeline{
 		{{Key: "$match", Value: match}},
 		{{Key: "$sort", Value: bson.M{"ts": 1}}},
@@ -353,7 +353,6 @@ func (c *Client) GetLeaderboardDBRowData(
 	if len(results) == 0 {
 		return nil, nil
 	}
-	fmt.Println("results:", results)
 	return results, nil
 }
 

@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"fmt"
 	"net/http"
 
 	"bitbucket.org/hyblock/go-api/internal/api/pipeline"
@@ -168,7 +167,6 @@ func writeOrderbookResponse(w http.ResponseWriter, mode string, exchanges []stri
 		}{Exchanges: exchanges}})
 	case "bidsAskSpread":
 		rows := make([]response.BidsAskSpreadResponseRow, len(bidAskRows))
-		fmt.Println(bidAskRows)
 		for i, r := range bidAskRows {
 			avgSpread := 0.0
 			count := data.Float64Val(r.Count)

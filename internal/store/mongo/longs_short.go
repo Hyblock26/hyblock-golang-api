@@ -136,7 +136,7 @@ func (c *Client) netLongShortPipeline(ctx context.Context, exchange, symbol, tim
 		{{Key: "$sort", Value: bson.M{"_id": 1}}},
 	}
 	facet := bson.M{"data": dataPipeline}
-	coll := c.DB(constants.DBAnalytics).Collection(constants.CollectionGlobalNetLongShort)
+	coll := c.DB(constants.DBAnalytics).Collection(constants.CollectionOneHour(constants.CollectionGlobalNetLongShort, timeframe))
 	cur, err := coll.Aggregate(ctx, mongo.Pipeline{
 		{{Key: "$match", Value: match}},
 		{{Key: "$sort", Value: bson.M{"ts": 1}}},
@@ -206,7 +206,8 @@ func (c *Client) GetWhaleRetailData(ctx context.Context, exchange, symbol, timef
 	var out []struct {
 		Data []WhaleRetailDBRow `bson:"data"`
 	}
-	if err := c.longsShortPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, constants.CollectionWhaleRetail, groupStage, &out); err != nil {
+	collection := constants.CollectionOneHour(constants.CollectionWhaleRetail, timeframe)
+	if err := c.longsShortPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, collection, groupStage, &out); err != nil {
 		return nil, err
 	}
 	if len(out) == 0 || len(out[0].Data) == 0 {
