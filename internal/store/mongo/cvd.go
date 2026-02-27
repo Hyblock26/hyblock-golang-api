@@ -64,7 +64,8 @@ func (c *Client) GetCVDData(ctx context.Context, exchange, symbol, timeframe str
 	facet := bson.M{
 		"data": dataPipeline,
 	}
-	coll := c.DB(constants.DBAnalytics).Collection(constants.CollectionCVD)
+	collection := constants.CollectionOneHour(constants.CollectionCVD, timeframe)
+	coll := c.DB(constants.DBAnalytics).Collection(collection)
 	cur, err := coll.Aggregate(ctx, mongo.Pipeline{
 		{{Key: "$match", Value: match}},
 		{{Key: "$sort", Value: bson.M{"ts": 1}}},

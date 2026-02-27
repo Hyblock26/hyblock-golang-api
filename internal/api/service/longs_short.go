@@ -28,7 +28,7 @@ func (s *TopTraderService) Get(ctx context.Context, params IndicatorQueryParams,
 	exchange := params.Exchanges[0]
 	symbol := catalog.GetSymbol(exchange, params.Coin)
 	indicator := constants.IndicatorTopTraderAcc
-	if collection == constants.CollectionTopTradersPos {
+	if collection == constants.CollectionOneHour(constants.CollectionTopTradersPos, params.Timeframe) {
 		indicator = constants.IndicatorTopTraderPos
 	}
 	redisData, err := getTopTraderRedisRows(ctx, s.redis, indicator, exchange, symbol, params.Timeframe, params.StartTime.Unix(), params.EndTime.Unix())

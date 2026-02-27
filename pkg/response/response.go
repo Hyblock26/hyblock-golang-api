@@ -894,6 +894,21 @@ type WbtcMintBurnResponse struct {
 	} `json:"metadata"`
 }
 
+// LiquidationRow is one row for liquidation response.
+type LiquidationRow struct {
+	OpenDate         int      `json:"openDate"`
+	LongLiquidation  *float64 `json:"longLiquidation"`
+	ShortLiquidation *float64 `json:"shortLiquidation"`
+}
+
+// LiquidationResponse matches Python LiquidationResponse.
+type LiquidationResponse struct {
+	Data     []LiquidationRow `json:"data"`
+	Metadata struct {
+		Exchanges []string `json:"exchanges"`
+	} `json:"metadata"`
+}
+
 func WriteJSON(w http.ResponseWriter, status int, v interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)

@@ -54,7 +54,8 @@ func (c *Client) GetBvolDvolData(ctx context.Context, exchange, symbol, timefram
 		{{Key: "$sort", Value: bson.M{"_id": 1}}},
 	}
 	facet := bson.M{"data": dataPipeline}
-	coll := c.DB(constants.DBAnalytics).Collection(constants.CollectionVolatility)
+	collection := constants.CollectionOneHour(constants.CollectionVolatility, timeframe)
+	coll := c.DB(constants.DBAnalytics).Collection(collection)
 	cur, err := coll.Aggregate(ctx, mongo.Pipeline{
 		{{Key: "$match", Value: match}},
 		{{Key: "$sort", Value: bson.M{"ts": 1}}},

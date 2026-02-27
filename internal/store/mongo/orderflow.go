@@ -70,7 +70,8 @@ func (c *Client) GetBotTrackerData(ctx context.Context, exchange, symbol, timefr
 	var out []struct {
 		Data []BotTrackerDBRow `bson:"data"`
 	}
-	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, constants.CollectionBotTracker, groupStage, 0, &out); err != nil {
+	collection := constants.CollectionOneHour(constants.CollectionBotTracker, timeframe)
+	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, collection, groupStage, 0, &out); err != nil {
 		return nil, err
 	}
 	if len(out) == 0 || len(out[0].Data) == 0 {
@@ -99,7 +100,8 @@ func (c *Client) GetTOCData(ctx context.Context, exchange, symbol, timeframe str
 	var out []struct {
 		Data []TOCDBRow `bson:"data"`
 	}
-	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, constants.CollectionTOC, groupStage, 0, &out); err != nil {
+	collection := constants.CollectionOneHour(constants.CollectionTOC, timeframe)
+	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, collection, groupStage, 0, &out); err != nil {
 		return nil, err
 	}
 	if len(out) == 0 || len(out[0].Data) == 0 {
@@ -147,7 +149,8 @@ func (c *Client) GetLimitMarketOrderData(ctx context.Context, exchange, symbol, 
 	var out []struct {
 		Data []LimitMarketOrderDBRow `bson:"data"`
 	}
-	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, constants.CollectionLimitMarketOrder, groupStage, 0, &out); err != nil {
+	collection := constants.CollectionOneHour(constants.CollectionLimitMarketOrder, timeframe)
+	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, collection, groupStage, 0, &out); err != nil {
 		return nil, err
 	}
 	if len(out) == 0 || len(out[0].Data) == 0 {
@@ -180,7 +183,8 @@ func (c *Client) GetSlippageData(ctx context.Context, exchange, symbol, timefram
 	var out []struct {
 		Data []SlippageDBRow `bson:"data"`
 	}
-	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, constants.CollectionSlippage, groupStage, 0, &out); err != nil {
+	collection := constants.CollectionOneHour(constants.CollectionSlippage, timeframe)
+	if err := c.orderflowPipeline(ctx, exchange, symbol, timeframe, dbStartDate, startTime, endTime, collection, groupStage, 0, &out); err != nil {
 		return nil, err
 	}
 	if len(out) == 0 || len(out[0].Data) == 0 {
