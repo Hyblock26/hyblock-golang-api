@@ -909,6 +909,96 @@ type LiquidationResponse struct {
 	} `json:"metadata"`
 }
 
+// AvgLvgUsedRow is one row for average leverage used response.
+type AvgLvgUsedRow struct {
+	OpenDate    int      `json:"openDate"`
+	AvgLongLev  *float64 `json:"avgLongLev"`
+	AvgShortLev *float64 `json:"avgShortLev"`
+}
+
+// AvgLvgUsedResponse matches Python AvgLvgUsedResponse.
+type AvgLvgUsedResponse struct {
+	Data     []AvgLvgUsedRow `json:"data"`
+	Metadata struct {
+		Exchanges []string `json:"exchanges"`
+	} `json:"metadata"`
+}
+
+// AvgLvgDeltaRow is one row for average leverage delta response.
+type AvgLvgDeltaRow struct {
+	OpenDate    int     `json:"openDate"`
+	AvgLevDelta float64 `json:"avgLevDelta"`
+}
+
+// AvgLvgDeltaResponse matches Python AvgLvgDeltaResponse.
+type AvgLvgDeltaResponse struct {
+	Data     []AvgLvgDeltaRow `json:"data"`
+	Metadata struct {
+		Exchanges []string `json:"exchanges"`
+	} `json:"metadata"`
+}
+
+// MarginUsedRow is one row for top trader margin used response.
+type MarginUsedRow struct {
+	OpenDate    int     `json:"openDate"`
+	LongMargin  float64 `json:"longMargin"`
+	ShortMargin float64 `json:"shortMargin"`
+}
+
+// MarginUsedResponse matches Python MarginUsedResponse.
+type MarginUsedResponse struct {
+	Data     []MarginUsedRow `json:"data"`
+	Metadata struct {
+		Exchanges []string `json:"exchanges"`
+	} `json:"metadata"`
+}
+
+// MarginDeltaRow is one row for top trader margin delta response.
+type MarginDeltaRow struct {
+	OpenDate             int     `json:"openDate"`
+	TopTraderMarginDelta float64 `json:"topTraderMarginDelta"`
+}
+
+// MarginDeltaResponse matches Python MarginDeltaResponse.
+type MarginDeltaResponse struct {
+	Data     []MarginDeltaRow `json:"data"`
+	Metadata struct {
+		Exchanges []string `json:"exchanges"`
+	} `json:"metadata"`
+}
+
+// LiqLevelCountRow is one row for liqLevelsCount response.
+type LiqLevelCountRow struct {
+	OpenDate           int     `json:"openDate"`
+	LongLiqLevelCount  float64 `json:"longLiqLevelCount"`
+	ShortLiqLevelCount float64 `json:"shortLiqLevelCount"`
+	LiqLevelCountDelta float64 `json:"liqLevelCountDelta"`
+}
+
+// LiqLevelCountResponse matches Python LiqLevelCountResponse.
+type LiqLevelCountResponse struct {
+	Data     []LiqLevelCountRow `json:"data"`
+	Metadata struct {
+		Exchanges []string `json:"exchanges"`
+	} `json:"metadata"`
+}
+
+// LiqLevelSizeRow is one row for liqLevelsSize response.
+type LiqLevelSizeRow struct {
+	OpenDate          int     `json:"openDate"`
+	LongLiqLevelSize  float64 `json:"longLiqLevelSize"`
+	ShortLiqLevelSize float64 `json:"shortLiqLevelSize"`
+	LiqLevelSizeDelta float64 `json:"liqLevelSizeDelta"`
+}
+
+// LiqLevelSizeResponse matches Python LiqLevelSizeResponse.
+type LiqLevelSizeResponse struct {
+	Data     []LiqLevelSizeRow `json:"data"`
+	Metadata struct {
+		Exchanges []string `json:"exchanges"`
+	} `json:"metadata"`
+}
+
 func WriteJSON(w http.ResponseWriter, status int, v interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)

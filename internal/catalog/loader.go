@@ -291,7 +291,6 @@ func (l *LeaderboardLoader) Load(ctx context.Context, db *mongo.Database) error 
 func (l *WbtcMintBurnLoader) Load(ctx context.Context, db *mongo.Database) error {
 
 	col := db.Collection(wbtcMember)
-
 	pipeline := mongo.Pipeline{
 		{{Key: "$match", Value: bson.M{
 			"name": bson.M{"$ne": "Unknown"},

@@ -14,7 +14,7 @@ import (
 type GlobalAccountRequest struct {
 	IndicatorBaseParams
 
-	AdvanceFilter string `form:"advanceFilter" validate:"omitempty,oneof=none anchor_1h anchor_4h anchor_1d"`
+	AdvanceFilter string `form:"advanceFilter" validate:"omitempty,oneof=none normalize anchor_1h anchor_4h anchor_1d"`
 
 	CatalogType string
 	Params      service.IndicatorQueryParams
@@ -38,9 +38,6 @@ func (req *GlobalAccountRequest) Validate() error {
 	status, msg := validateStruct(req)
 	if status != 0 {
 		return &pipeline.PipelineError{Status: status, Message: msg}
-	}
-	if req.AdvanceFilter != "" && !validAdvanceFiltersVolumeDelta[req.AdvanceFilter] {
-		return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: "advanceFilter must be one of none, anchor_1h, anchor_4h, or anchor_1d"}
 	}
 	return nil
 }
