@@ -39,9 +39,6 @@ func (req *GlobalAccountRequest) Validate() error {
 	if status != 0 {
 		return &pipeline.PipelineError{Status: status, Message: msg}
 	}
-	// if req.AdvanceFilter != "" && !validAdvanceFiltersVolumeDelta[req.AdvanceFilter] {
-	// 	return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: "advanceFilter must be one of none, anchor_1h, anchor_4h, or anchor_1d"}
-	// }
 	return nil
 }
 

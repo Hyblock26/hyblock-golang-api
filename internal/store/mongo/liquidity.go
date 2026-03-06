@@ -2,7 +2,6 @@ package mongo
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"bitbucket.org/hyblock/go-api/pkg/constants"
@@ -129,7 +128,6 @@ func (c *Client) GetAvgLvgData(ctx context.Context, exchange, symbol, timeframe 
 		{{Key: "$group", Value: groupStage}},
 		{{Key: "$sort", Value: bson.M{"_id": 1}}},
 	}
-	fmt.Println("dataPipeline: ", dataPipeline)
 	facet := bson.M{"data": dataPipeline}
 	coll := c.DB(constants.DBAnalytics).Collection(constants.CollectionAverageLeverage)
 	cur, err := coll.Aggregate(ctx, mongo.Pipeline{
@@ -160,19 +158,17 @@ type LiqLevelCountSizeDBRow struct {
 	TotalCount float64   `bson:"d_totalCount,omitempty"`
 }
 
-// GetLiqLevelCountSizeData runs aggregation for liq level count size data.
-// endTime is exclusive; DB uses ts $lt endTime.
 func (c *Client) GetLiqLevelCountSizeData(
 	ctx context.Context,
 	exchange, symbol, timeframe string,
 	dbStartDate, startTime, endTime int64,
-) ([]LiqLevelCountSizeDBRow, error) {
+) ([][]LiqLevelCountSizeDBRow, error) {
 
 	metaTypes := []string{"high", "medium", "low"}
 	collLong := constants.CollectionOneHour(constants.CollectionLiqLevelLong, timeframe)
 	collShort := constants.CollectionOneHour(constants.CollectionLiqLevelShort, timeframe)
 	collections := []string{collLong, collShort}
-	fmt.Println("collection: ", collections)
+
 	matchBase := bson.M{
 		"metaData.exchange": exchange,
 		"metaData.symbol":   symbol,
@@ -192,13 +188,10 @@ func (c *Client) GetLiqLevelCountSizeData(
 			"binSize": bin.Size,
 		},
 	}
-	var finalResult []LiqLevelCountSizeDBRow
-
-	// Iterate collections (long + short)
-	for _, collName := range collections {
+	finalResult := make([][]LiqLevelCountSizeDBRow, 6)
+	for collIndex, collName := range collections {
 		coll := c.DB(constants.DBAnalytics).Collection(collName)
-		// Iterate meta types (high, medium, low)
-		for _, metaType := range metaTypes {
+		for metaIndex, metaType := range metaTypes {
 			match := bson.M{}
 			for k, v := range matchBase {
 				match[k] = v
@@ -214,7 +207,6 @@ func (c *Client) GetLiqLevelCountSizeData(
 				{{Key: "$sort", Value: bson.M{"ts": 1}}},
 				{{Key: "$group", Value: groupStage}},
 			}
-			fmt.Println("pipeline: ", pipeline, coll)
 			cur, err := coll.Aggregate(ctx, pipeline)
 			if err != nil {
 				return nil, err
@@ -225,11 +217,9 @@ func (c *Client) GetLiqLevelCountSizeData(
 				return nil, err
 			}
 			cur.Close(ctx)
-			finalResult = append(finalResult, rows...)
+			index := collIndex*3 + metaIndex
+			finalResult[index] = rows
 		}
-	}
-	if len(finalResult) == 0 {
-		return nil, nil
 	}
 	return finalResult, nil
 }

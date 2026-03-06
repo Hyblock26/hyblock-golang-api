@@ -52,16 +52,44 @@ func MergeLiqLevelCountSize(redisData, dbData []LiqLevelCountSizeRow) []LiqLevel
 }
 
 // FillMissingTopTraderCandles returns one row per candle in [startTime, endTime); missing candles get nil for numeric fields.
-func FillMissingLiqLevelCountSizeCandles(merged []LiqLevelCountSizeRow, startTime, endTime, interval int64) []LiqLevelCountSizeRow {
+// func FillMissingLiqLevelCountSizeCandles(merged []LiqLevelCountSizeRow, startTime, endTime, interval int64) []LiqLevelCountSizeRow {
+// 	var out []LiqLevelCountSizeRow
+// 	idx := 0
+// 	for t := startTime; t < endTime; t += interval {
+// 		if idx < len(merged) && merged[idx].OpenDate == t {
+// 			out = append(out, merged[idx])
+// 			idx++
+// 			continue
+// 		}
+// 		out = append(out, LiqLevelCountSizeRow{OpenDate: t, TotalSize: nil, TotalCount: nil})
+// 	}
+// 	return out
+// }
+
+func FillMissingLiqLevelCountSizeCandles(
+	merged []LiqLevelCountSizeRow,
+	startTime,
+	endTime,
+	interval int64,
+) []LiqLevelCountSizeRow {
+
 	var out []LiqLevelCountSizeRow
 	idx := 0
+
 	for t := startTime; t < endTime; t += interval {
+
 		if idx < len(merged) && merged[idx].OpenDate == t {
 			out = append(out, merged[idx])
 			idx++
 			continue
 		}
-		out = append(out, LiqLevelCountSizeRow{OpenDate: t, TotalSize: nil, TotalCount: nil})
+
+		out = append(out, LiqLevelCountSizeRow{
+			OpenDate:   t,
+			TotalSize:  nil,
+			TotalCount: nil,
+		})
 	}
+
 	return out
 }

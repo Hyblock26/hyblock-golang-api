@@ -292,6 +292,8 @@ const (
 	CatalogTypeMarginUsedDelta                   = "topTraderMarginUsedDelta"
 	CatalogTypeLiqLevelCount                     = "liqLevelsCount"
 	CatalogTypeLiqLevelSize                      = "liqLevelsSize"
+	CatalogTypeAnchoredLiqLevelCount             = "anchoredLiqLevelsCount"
+	CatalogTypeAnchoredLiqLevelSize              = "anchoredLiqLevelsSize"
 )
 
 // Allowed timeframes for validation (keys from enum).

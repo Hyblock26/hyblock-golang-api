@@ -1,7 +1,6 @@
 package validator
 
 import (
-	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -164,7 +163,6 @@ type LiqLevelCountSizeRequest struct {
 
 func (req *LiqLevelCountSizeRequest) Bind(r *http.Request) error {
 	q := r.URL.Query()
-	fmt.Println("params:", q)
 
 	fillIndicatorBase(q, &req.IndicatorBaseParams)
 	req.AdvanceFilter = strings.TrimSpace(strings.ToLower(q.Get("advanceFilter")))
@@ -183,9 +181,6 @@ func (req *LiqLevelCountSizeRequest) Validate() error {
 	if status != 0 {
 		return &pipeline.PipelineError{Status: status, Message: msg}
 	}
-	// if req.AdvanceFilter != "" && !validAdvanceFiltersVolumeDelta[req.AdvanceFilter] {
-	// 	return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: "advanceFilter must be one of none, anchor_1h, anchor_4h, or anchor_1d"}
-	// }
 	return nil
 }
 
@@ -215,6 +210,66 @@ func (req *LiqLevelCountSizeRequest) Transform() error {
 			u := p.StartTime.Unix()
 			p.StartTime = time.Unix(u-(u%sec), 0).UTC()
 		}
+	}
+	req.Params = p
+	return nil
+}
+
+// -------------------------------- Anchored Liq Level Size Count Request --------------------------------
+type AnchoredLiqLevelCountSizeRequest struct {
+	IndicatorBaseParams
+
+	Anchor string `form:"anchor" validate:"omitempty,oneof=1h 4h 1d"`
+
+	CatalogType string
+	Params      service.IndicatorQueryParams
+}
+
+func (req *AnchoredLiqLevelCountSizeRequest) Bind(r *http.Request) error {
+	q := r.URL.Query()
+	fillIndicatorBase(q, &req.IndicatorBaseParams)
+	req.Anchor = strings.TrimSpace(strings.ToLower(q.Get("anchor")))
+	return nil
+}
+
+func (req *AnchoredLiqLevelCountSizeRequest) SetDefaults() {
+	setIndicatorBaseDefaults(&req.IndicatorBaseParams)
+	if req.Anchor == "" {
+		req.Anchor = "1d"
+	}
+}
+
+func (req *AnchoredLiqLevelCountSizeRequest) Validate() error {
+	status, msg := validateStruct(req)
+	if status != 0 {
+		return &pipeline.PipelineError{Status: status, Message: msg}
+	}
+	return nil
+}
+
+func (req *AnchoredLiqLevelCountSizeRequest) Transform() error {
+	catalogType := req.CatalogType
+	exchanges, status, msg := resolveExchangesForCatalog(req.Exchange, req.Coin, catalogType, constants.MarketTypeAll)
+	if status != 0 {
+		return &pipeline.PipelineError{Status: status, Message: msg}
+	}
+	if len(exchanges) != 1 {
+		return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: "Only a single exchange is allowed for this endpoint"}
+	}
+	p := service.IndicatorQueryParams{
+		Coin: req.Coin, Exchanges: exchanges, Limit: req.Limit, Timeframe: req.Timeframe, Sort: req.Sort,
+	}
+	intervalDur := constants.IntervalDuration(req.Timeframe)
+	currentTs := time.Now().UTC().Truncate(intervalDur)
+	startPtr, endPtr, status, msg := parseTimeRange(req.StartTime, req.EndTime, intervalDur, currentTs)
+	if status != 0 {
+		return &pipeline.PipelineError{Status: status, Message: msg}
+	}
+	p.StartTime, p.EndTime = resolveTimeRange(startPtr, endPtr, p.Limit, intervalDur, currentTs)
+	p.Interval = intervalDur
+	if sec, ok := constants.AnchorSeconds(req.Anchor); ok && sec > 0 {
+		u := p.StartTime.Unix()
+		p.StartTime = time.Unix(u-(u%sec), 0).UTC()
 	}
 	req.Params = p
 	return nil

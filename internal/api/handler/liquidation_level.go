@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"fmt"
 	"net/http"
 	"sort"
 
@@ -12,7 +11,7 @@ import (
 	"bitbucket.org/hyblock/go-api/pkg/response"
 )
 
-// LiqLevelCountHandler handles GET /v2/topTraderMarginUsedDelta (single exchange).
+// LiqLevelCountHandler handles GET /v2/liqLevelsCount (single exchange).
 type LiqLevelCountHandler struct {
 	service *service.LiqLevelCountSizeService
 }
@@ -28,49 +27,112 @@ func (h *LiqLevelCountHandler) ServeHTTP(w http.ResponseWriter, r *http.Request)
 	}
 	raw := pipeline.Request(r.Context())
 	req, ok := raw.(*validator.LiqLevelCountSizeRequest)
-	fmt.Println("request: ", req)
 	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
 		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
 		return
 	}
 	params := req.Params
 	dataRows, err := h.service.Get(r.Context(), params)
-
 	if err != nil {
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
 		return
 	}
-	// rows := make([]response.LiqLevelCountRow, len(dataRows))
-	if len(dataRows) < 6 {
-		response.WriteJSON(w, http.StatusOK, response.LiqLevelCountResponse{
-			Data: []response.LiqLevelCountRow{},
-			Metadata: struct {
-				Exchanges []string `json:"exchanges"`
-			}{
-				Exchanges: mapExchanges(params.Exchanges),
-			},
-		})
-		return
-	}
-	longData := dataRows[0:3]
-	shortData := dataRows[3:6]
+	longData := dataRows[0]
+	shortData := dataRows[1]
 
-	// Merge high+medium+low
-	longAgg := aggregateByDate(longData)
-	shortAgg := aggregateByDate(shortData)
+	// // Merge high+medium+low
+	// longAgg := aggregateByDate(longData)
+	// shortAgg := aggregateByDate(shortData)
 
-	// Calculate Differences
-	longDiff := calculateDifferences(longAgg)
-	shortDiff := calculateDifferences(shortAgg)
+	// // Calculate Differences
+	longDiff := calculateDifferences(longData)
+	shortDiff := calculateDifferences(shortData)
 
 	finalRows := calculateDelta(longDiff, shortDiff)
 
-	// for i, r := range dataRows {
-	// 	lm := data.Float64Val(r.LongMargin)
-	// 	sm := data.Float64Val(r.ShortMargin)
-	// 	delta := lm - sm
-	// 	rows[i] = response.LiqLevelCountRow{OpenDate: int(r.OpenDate), TopTraderMarginDelta: delta}
-	// }
+	response.WriteJSON(w, http.StatusOK, response.LiqLevelCountResponse{
+		Data: finalRows,
+		Metadata: struct {
+			Exchanges []string `json:"exchanges"`
+		}{Exchanges: mapExchanges(params.Exchanges)},
+	})
+}
+
+// LiqLevelSizeHandler handles GET /v2/liqLevelsSize (single exchange).
+type LiqLevelSizeHandler struct {
+	service *service.LiqLevelCountSizeService
+}
+
+func NewLiqLevelSizeHandler(svc *service.LiqLevelCountSizeService) *LiqLevelSizeHandler {
+	return &LiqLevelSizeHandler{service: svc}
+}
+
+func (h *LiqLevelSizeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
+		return
+	}
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.LiqLevelCountSizeRequest)
+	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
+		return
+	}
+	params := req.Params
+	dataRows, err := h.service.Get(r.Context(), params)
+	if err != nil {
+		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
+		return
+	}
+	longData := dataRows[0]
+	shortData := dataRows[1]
+
+	longDiff := calculateDifferences(longData)
+	shortDiff := calculateDifferences(shortData)
+	finalRows := calculateSizeDelta(longDiff, shortDiff)
+
+	response.WriteJSON(w, http.StatusOK, response.LiqLevelSizeResponse{
+		Data: finalRows,
+		Metadata: struct {
+			Exchanges []string `json:"exchanges"`
+		}{Exchanges: mapExchanges(params.Exchanges)},
+	})
+}
+
+// AnchoredLiqLevelCountHandler handles GET /v2/anchoredLiqLevelsCount (single exchange).
+type AnchoredLiqLevelCountHandler struct {
+	service *service.LiqLevelCountSizeService
+}
+
+func NewAnchoredLiqLevelSizeHandler(svc *service.LiqLevelCountSizeService) *AnchoredLiqLevelCountHandler {
+	return &AnchoredLiqLevelCountHandler{service: svc}
+}
+
+func (h *AnchoredLiqLevelCountHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
+		return
+	}
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.AnchoredLiqLevelCountSizeRequest)
+	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
+		return
+	}
+	params := req.Params
+	dataRows, err := h.service.Get(r.Context(), params)
+	if err != nil {
+		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
+		return
+	}
+	longData := dataRows[0]
+	shortData := dataRows[1]
+
+	longDiff := calculateDifferences(longData)
+	shortDiff := calculateDifferences(shortData)
+
+	finalRows := calculateDelta(longDiff, shortDiff)
+
 	response.WriteJSON(w, http.StatusOK, response.LiqLevelCountResponse{
 		Data: finalRows,
 		Metadata: struct {
@@ -137,13 +199,37 @@ func calculateDelta(
 		countDelta := data.Float64Val(l.TotalCount) - data.Float64Val(s.TotalCount)
 
 		result = append(result, response.LiqLevelCountRow{
-			OpenDate: int(l.OpenDate),
-			// LongLiqLevelSize:   data.Float64Val(l.TotalSize),
-			// ShortLiqLevelSize:  data.Float64Val(s.TotalSize),
-			// LiqLevelSizeDelta:  sizeDelta,
+			OpenDate:           int(l.OpenDate),
 			LongLiqLevelCount:  data.Float64Val(l.TotalCount),
 			ShortLiqLevelCount: data.Float64Val(s.TotalCount),
 			LiqLevelCountDelta: countDelta,
+		})
+	}
+	sort.Slice(result, func(i, j int) bool {
+		return result[i].OpenDate < result[j].OpenDate
+	})
+
+	return result
+}
+
+func calculateSizeDelta(
+	longRows,
+	shortRows []data.LiqLevelCountSizeRow,
+) []response.LiqLevelSizeRow {
+	shortMap := make(map[int64]data.LiqLevelCountSizeRow)
+	for _, s := range shortRows {
+		shortMap[s.OpenDate] = s
+	}
+	var result []response.LiqLevelSizeRow
+	for _, l := range longRows {
+		s := shortMap[l.OpenDate]
+		sizeDelta := data.Float64Val(l.TotalSize) - data.Float64Val(s.TotalSize)
+
+		result = append(result, response.LiqLevelSizeRow{
+			OpenDate:          int(l.OpenDate),
+			LongLiqLevelSize:  data.Float64Val(l.TotalSize),
+			ShortLiqLevelSize: data.Float64Val(s.TotalSize),
+			LiqLevelSizeDelta: sizeDelta,
 		})
 	}
 	sort.Slice(result, func(i, j int) bool {
