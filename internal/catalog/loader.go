@@ -2,7 +2,6 @@ package catalog
 
 import (
 	"context"
-	"fmt"
 	"strings"
 	"sync"
 
@@ -292,7 +291,6 @@ func (l *LeaderboardLoader) Load(ctx context.Context, db *mongo.Database) error 
 func (l *WbtcMintBurnLoader) Load(ctx context.Context, db *mongo.Database) error {
 
 	col := db.Collection(wbtcMember)
-	fmt.Println("collection: ", col)
 	pipeline := mongo.Pipeline{
 		{{Key: "$match", Value: bson.M{
 			"name": bson.M{"$ne": "Unknown"},
@@ -332,7 +330,6 @@ func (l *WbtcMintBurnLoader) Load(ctx context.Context, db *mongo.Database) error
 			}
 		}
 	}
-	fmt.Println("loaded wbtc members from WBTC DB with count", len(l.memberMap), "members", l.memberMap)
 	l.loaded = true
 	logger.Info("wbtc members loaded from WBTC DB")
 
