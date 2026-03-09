@@ -1,6 +1,10 @@
 package constants
 
-import "time"
+import (
+	"strconv"
+	"strings"
+	"time"
+)
 
 type CVDField string
 
@@ -12,39 +16,40 @@ const (
 
 // Orderflow indicators (same as Python COLLECTION / API_COLLECTION).
 const (
-	IndicatorBotTracker          = "GLB_BT"
-	IndicatorSlippage            = "GLB_SLP"
-	IndicatorTOC                 = "GLB_TCPR"
-	IndicatorLimitMarketOrder    = "LM_ORDER"
-	IndicatorPDL                 = "PDL"
-	IndicatorPWL                 = "PWL"
-	IndicatorPML                 = "PML"
-	IndicatorBidAsk              = "BID_ASK"
-	IndicatorGlobalBidAsk        = "GLB_BIDASK"
-	IndicatorTopTraderAcc        = "TOPLSA"
-	IndicatorTopTraderPos        = "TOPLSP"
-	IndicatorGlobalAccounts      = "GLSA"
-	IndicatorNetLongShort        = "GLB_NLS"
-	IndicatorTrueRetail          = "BINANCE_RALS"
-	IndicatorWhaleRetail         = "BINANCE_RW"
-	IndicatorOpenInterest        = "GLB_OI"
-	IndicatorFundingRate         = "GLB_FR"
-	IndicatorCVD                 = "GLB_CVD"
-	IndicatorTrade               = "TRADE"
-	IndicatorVolitility          = "BVOL_DVOL"
-	IndicatorMarginLendingRatio  = "OKX_MLR"
-	IndicatorFearAndGreed        = "FNG"
-	IndicatorUserBotRatio        = "UBR"
-	IndicatorStableCoinPremium   = "P2P_PREMIUM"
-	IndicatorLeaderboard         = "LDR_NOTIONAL"
-	IndicatorWbtc                = "WBTC"
-	IndicatorLiquidation         = "GLB_LIQ"
-	IndicatorAvgLvgUsed          = "OKX_TTALU"
-	IndicatorAvgLvgDelta         = "OKX_TTALD"
-	IndicatorTypeMarginUsed      = "OKX_TTMG"
-	IndicatorTypeMarginUsedDelta = "OKX_TTMD"
-	IndicatorTypeLiqLevelLong    = "LIQ_LLLA"
-	IndicatorTypeLiqLevelShort   = "LIQ_LLSA"
+	IndicatorBotTracker             = "GLB_BT"
+	IndicatorSlippage               = "GLB_SLP"
+	IndicatorTOC                    = "GLB_TCPR"
+	IndicatorLimitMarketOrder       = "LM_ORDER"
+	IndicatorPDL                    = "PDL"
+	IndicatorPWL                    = "PWL"
+	IndicatorPML                    = "PML"
+	IndicatorBidAsk                 = "BID_ASK"
+	IndicatorGlobalBidAsk           = "GLB_BIDASK"
+	IndicatorTopTraderAcc           = "TOPLSA"
+	IndicatorTopTraderPos           = "TOPLSP"
+	IndicatorGlobalAccounts         = "GLSA"
+	IndicatorNetLongShort           = "GLB_NLS"
+	IndicatorTrueRetail             = "BINANCE_RALS"
+	IndicatorWhaleRetail            = "BINANCE_RW"
+	IndicatorOpenInterest           = "GLB_OI"
+	IndicatorFundingRate            = "GLB_FR"
+	IndicatorCVD                    = "GLB_CVD"
+	IndicatorTrade                  = "TRADE"
+	IndicatorVolitility             = "BVOL_DVOL"
+	IndicatorMarginLendingRatio     = "OKX_MLR"
+	IndicatorFearAndGreed           = "FNG"
+	IndicatorUserBotRatio           = "UBR"
+	IndicatorStableCoinPremium      = "P2P_PREMIUM"
+	IndicatorLeaderboard            = "LDR_NOTIONAL"
+	IndicatorWbtc                   = "WBTC"
+	IndicatorLiquidation            = "GLB_LIQ"
+	IndicatorAvgLvgUsed             = "OKX_TTALU"
+	IndicatorAvgLvgDelta            = "OKX_TTALD"
+	IndicatorTypeMarginUsed         = "OKX_TTMG"
+	IndicatorTypeMarginUsedDelta    = "OKX_TTMD"
+	IndicatorTypeLiqLevelLong       = "LIQ_LLLA"
+	IndicatorTypeLiqLevelShort      = "LIQ_LLSA"
+	IndicatorTypeLiquidationHeatmap = "TRADE"
 )
 
 // Depth keys for orderbook (same as Python DEPTH / GLOBAL_ORDERBOOK_DEPTH).
@@ -100,6 +105,7 @@ const (
 	CollectionAverageLeverage    = "top_traders_avg_leverage_used"
 	CollectionLiqLevelLong       = "liquidation_levels_long"
 	CollectionLiqLevelShort      = "liquidation_levels_short"
+	CollectionLiquidationHeatmap = "trade"
 )
 
 // IntervalDurations is the source of truth for timeframe → bucket duration. Use this for time arithmetic.
@@ -294,6 +300,7 @@ const (
 	CatalogTypeLiqLevelSize                      = "liqLevelsSize"
 	CatalogTypeAnchoredLiqLevelCount             = "anchoredLiqLevelsCount"
 	CatalogTypeAnchoredLiqLevelSize              = "anchoredLiqLevelsSize"
+	CatalogTypeLiquidationHeatmap                = "liquidationHeatmap"
 )
 
 // Allowed timeframes for validation (keys from enum).
@@ -446,4 +453,58 @@ var ReverseExchangeMapping = map[string]string{
 	"bitget_perp_stable":           "bitget",
 	"bitget_perp_coin":             "bitgetcoinmargin",
 	"coinbaseadvanced_perp_stable": "coinbaseadvancedperpetuals",
+}
+
+var LookbackMapper = map[string]string{
+	"1d":   "5m",
+	"1m":   "15m",
+	"3m":   "1h",
+	"6m":   "4h",
+	"1y":   "1d",
+	"2y":   "1d",
+	"1mth": "15m",
+	"3mth": "1h",
+	"6mth": "4h",
+	"7d":   "5m",
+	"3d":   "5m",
+	"12h":  "1m",
+	"1yr":  "1d",
+	"2yr":  "1d",
+}
+
+func FindStartTime(endTime time.Time, args map[string]string) *time.Time {
+
+	lookback := args["lookback"]
+
+	if strings.Contains(lookback, "mth") {
+		val, _ := strconv.Atoi(strings.ReplaceAll(strings.ReplaceAll(lookback, "mth", ""), "m", ""))
+		t := endTime.AddDate(0, -val, 0)
+		return &t
+	}
+
+	if strings.Contains(lookback, "m") {
+		val, _ := strconv.Atoi(strings.ReplaceAll(lookback, "m", ""))
+		t := endTime.AddDate(0, -val, 0)
+		return &t
+	}
+
+	if strings.Contains(lookback, "d") {
+		val, _ := strconv.Atoi(strings.ReplaceAll(lookback, "d", ""))
+		t := endTime.AddDate(0, 0, -val)
+		return &t
+	}
+
+	if strings.Contains(lookback, "h") {
+		val, _ := strconv.Atoi(strings.ReplaceAll(lookback, "h", ""))
+		t := endTime.Add(-time.Duration(val) * time.Hour)
+		return &t
+	}
+
+	if strings.Contains(lookback, "y") {
+		val, _ := strconv.Atoi(strings.ReplaceAll(strings.ReplaceAll(lookback, "yr", ""), "y", ""))
+		t := endTime.AddDate(-val, 0, 0)
+		return &t
+	}
+
+	return nil
 }

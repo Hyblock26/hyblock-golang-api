@@ -999,6 +999,23 @@ type LiqLevelSizeResponse struct {
 	} `json:"metadata"`
 }
 
+// LiquidationHeatmapRow is one row for liquidation heatmap response.
+type LiquidationHeatmapRow struct {
+	EndingPrice   float64 `json:"endingPrice"`
+	Side          string  `json:"side"`
+	Size          float64 `json:"size"`
+	StartingPrice float64 `json:"startingPrice"`
+	Timestamp     int     `json:"timestamp"`
+}
+
+// LiquidationHeatmapResponse matches Python LiquidationHeatmapResponse.
+type LiquidationHeatmapResponse struct {
+	Data     []LiquidationHeatmapRow `json:"data"`
+	Metadata struct {
+		Exchanges []string `json:"exchanges"`
+	} `json:"metadata"`
+}
+
 func WriteJSON(w http.ResponseWriter, status int, v interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
