@@ -77,8 +77,58 @@ func resolveExchangesForCatalog(exchangeStr, coin, catalogType, marketTypesStr s
 		return nil, http.StatusUnprocessableEntity, "Invalid coin '" + coin + "'. Not supported on exchange(s): " + strings.Join(invalidPair, ", ")
 	}
 	if len(invalidForMarketType) > 0 {
-		return nil, http.StatusUnprocessableEntity, "Exchange(s) "+strings.Join(invalidForMarketType, ", ")+" are not supported in '"+marketTypes+"' market"
+		return nil, http.StatusUnprocessableEntity, "Exchange(s) " + strings.Join(invalidForMarketType, ", ") + " are not supported in '" + marketTypes + "' market"
 	}
+	return result, 0, ""
+}
+
+func resolveExchangesForHeatmapCatalog(exchangeStr, coin, catalogType, marketTypesStr string) ([]string, int, string) {
+	catalogCoins := catalog.GetCatalog(catalogType)
+	// marketTypes := marketTypesStr
+	// allowedByMarketType := constants.MarketTypeExchanges[marketTypes]
+	// if allowedByMarketType == nil {
+	// 	allowedByMarketType = constants.MarketTypeExchanges[constants.MarketTypeAll]
+	// }
+	exchanges := parseExchangesWithRequested(exchangeStr)
+	var result []string
+	var invalid, invalidPair []string
+	// if len(exchanges) == 0 {
+	// 	for ex := range catalogCoins {
+	// 		if allowedByMarketType[ex] && catalogCoins[ex][coin] {
+	// 			result = append(result, ex)
+	// 		}
+	// 	}
+	// 	if len(result) == 0 {
+	// 		return nil, http.StatusUnprocessableEntity, "No exchanges available in '" + marketTypes + "' market for this coin"
+	// 	}
+	// 	return result, 0, ""
+	// }
+	for _, part := range exchanges {
+		ex, reqName := part.Canonical, part.Requested
+		allowed, inCatalog := catalogCoins[ex]
+		if !inCatalog {
+			invalid = append(invalid, reqName)
+			continue
+		}
+		if !allowed[coin] {
+			invalidPair = append(invalidPair, coin+"@"+reqName)
+			continue
+		}
+		// if !allowedByMarketType[ex] {
+		// 	invalidForMarketType = append(invalidForMarketType, reqName)
+		// 	continue
+		// }
+		result = append(result, ex)
+	}
+	if len(invalid) > 0 {
+		return nil, http.StatusUnprocessableEntity, "Invalid exchange(s): " + strings.Join(invalid, ", ")
+	}
+	if len(invalidPair) > 0 {
+		return nil, http.StatusUnprocessableEntity, "Invalid coin '" + coin + "'. Not supported on exchange(s): " + strings.Join(invalidPair, ", ")
+	}
+	// if len(invalidForMarketType) > 0 {
+	// 	return nil, http.StatusUnprocessableEntity, "Exchange(s) " + strings.Join(invalidForMarketType, ", ") + " are not supported in '" + marketTypes + "' market"
+	// }
 	return result, 0, ""
 }
 

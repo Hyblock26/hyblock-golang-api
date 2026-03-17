@@ -472,6 +472,36 @@ var LookbackMapper = map[string]string{
 	"2yr":  "1d",
 }
 
+var ValidLeverage = map[string]bool{
+	"l1": true,
+	"l2": true,
+	"l3": true,
+	"l4": true,
+	"l5": true,
+}
+
+var AllowedLookbacks = map[string]bool{
+	"12h": true,
+	"1d":  true,
+	"3d":  true,
+	"7d":  true,
+	"1m":  true,
+	"3m":  true,
+	"6m":  true,
+	"1y":  true,
+	"2y":  true,
+}
+var Intervals = map[string]int64{
+	"1m":  60,
+	"5m":  300,
+	"15m": 900,
+	"1h":  3600,
+	"4h":  14400,
+	"1d":  86400,
+}
+
+var Leverages = []string{"l1", "l2", "l3", "l4", "l5"}
+
 func FindStartTime(endTime time.Time, args map[string]string) *time.Time {
 
 	lookback := args["lookback"]

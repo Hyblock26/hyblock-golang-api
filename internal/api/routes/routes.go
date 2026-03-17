@@ -29,6 +29,7 @@ func Mount(r chi.Router, d *Deps) {
 			MountVolatility(r, d)
 			MountSentiment(r, d)
 			MountLiquidity(r, d)
+			MountLiquidationHeatmap(r, d)
 		})
 	})
 }

@@ -2,6 +2,7 @@ package mongo
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"bitbucket.org/hyblock/go-api/pkg/constants"
@@ -33,6 +34,7 @@ func (c *Client) GetLiquidationHeatmapData(ctx context.Context, exchange, symbol
 		"metaData.symbol":   symbol,
 		"ts":                bson.M{"$gte": time.Unix(dbStartDate, 0).UTC(), "$lt": time.Unix(endTime, 0).UTC()},
 	}
+	fmt.Println("match :", match)
 	bin, ok := constants.BinSize[timeframe]
 	if !ok {
 		bin = constants.BinSize["1m"]

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"bitbucket.org/hyblock/go-api/internal/catalog"
@@ -14,12 +15,12 @@ import (
 // LiquidationHeatmapParams holds validated query params for /liquidation-heatmap (single exchange).
 type LiquidationHeatmapParams struct {
 	Coin      string
-	Exchange  string
+	Exchanges []string
 	Lookback  string
 	Leverage  string
 	Ohlcgraph string
 	Scaling   string
-	Timestamp int
+	Timestamp time.Time
 }
 
 // LiquidationHeatmapService implements liquidation heatmap data retrieval.
@@ -35,30 +36,68 @@ func NewLiquidationHeatmapService(mongo *mongo.Client, redis *redisstore.Client)
 
 // Get returns liquidation heatmap data for the single exchange.
 func (s *LiquidationHeatmapService) Get(ctx context.Context, params LiquidationHeatmapParams) ([]data.LiquidationHeatmapRow, error) {
-	symbol := catalog.GetSymbol(params.Exchange, params.Coin)
-	timeframe := constants.LookbackMapper[params.Lookback]
-	timestamp := int64(params.Timestamp)
-	endTime := time.Unix(timestamp, 0).UTC()
-	startTime := constants.FindStartTime(endTime, map[string]string{"lookback": params.Lookback})
+	fmt.Println("params===============>>", params)
+	var final []data.LiquidationHeatmapRow
 
-	redisData, err := s.redis.GetLiquidationHeatmapData(ctx, params.Exchange, symbol, timeframe, startTime, endTime)
-	if err != nil {
-		return nil, err
-	}
-	dbStart := data.FindFirstMissingDateLiquidationHeatmap(redisData, startTime, endTime, params.Interval)
-	var dbData []data.LiquidationHeatmapRow
-	if dbStart != nil {
-		dbRaw, err := s.mongo.GetLiquidationHeatmapData(ctx, params.Exchange, symbol, params.Timeframe, *dbStart, startTime, endTime)
+	timeframe := constants.LookbackMapper[params.Lookback]
+	timestamp := params.Timestamp
+	// endTime := time.Unix(timestamp, 0).UTC()
+	endTime := timestamp
+	startTime := constants.FindStartTime(endTime, map[string]string{"lookback": params.Lookback})
+	interval := constants.Intervals[timeframe]
+	for _, exchange := range params.Exchanges {
+
+		symbol := catalog.GetSymbol(exchange, params.Coin)
+		redisData, err := s.redis.GetLiquidationHeatmapData(
+			ctx,
+			exchange,
+			symbol,
+			timeframe,
+			startTime.Unix(),
+			endTime.Unix(),
+		)
 		if err != nil {
 			return nil, err
 		}
-		dbData = liquidationHeatmapDBToRows(dbRaw)
-	}
-	m := data.MergeLiquidationHeatmap(redisData, dbData)
-	merged := data.FillMissingTradeCandles(m, params.StartTime, params.EndTime, params.Interval)
-	merged = ApplyLimitAndSort(merged, params.Sort, params.Limit)
+		dbStart := data.FindFirstMissingDateLiquidationHeatmap(
+			redisData,
+			startTime.Unix(),
+			endTime.Unix(),
+			int64(interval),
+		)
+		var dbData []data.LiquidationHeatmapRow
 
-	return merged, nil
+		if dbStart != nil {
+
+			dbRaw, err := s.mongo.GetLiquidationHeatmapData(
+				ctx,
+				exchange,
+				symbol,
+				timeframe,
+				*dbStart,
+				startTime.Unix(),
+				endTime.Unix(),
+			)
+
+			if err != nil {
+				return nil, err
+			}
+
+			dbData = liquidationHeatmapDBToRows(dbRaw)
+		}
+
+		merged := data.MergeLiquidationHeatmap(redisData, dbData)
+
+		filled := data.FillMissingLiquidationHeatmapCandles(
+			merged,
+			startTime.Unix(),
+			endTime.Unix(),
+			int64(interval),
+		)
+
+		final = append(final, filled...)
+	}
+	return final, nil
 }
 
 func liquidationHeatmapDBToRows(rows []mongo.LiquidationHeatmapDBRow) []data.LiquidationHeatmapRow {

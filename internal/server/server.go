@@ -53,6 +53,13 @@ func New(ctx context.Context, cfg *config.Config) (*Server, error) {
 	}
 	catalog.SetDefaultLoader(catalogLoader)
 
+	// Liquidation heatmap loader (remote config)
+	liquidationHeatmapLoader := catalog.NewLiquidationHeatmapLoader()
+	if err := liquidationHeatmapLoader.Load(ctx); err != nil {
+		logger.Warn("liquidation heatmap catalog load failed", "error", err)
+	}
+	catalog.SetDefaultLiquidationHeatmapLoader(liquidationHeatmapLoader)
+
 	// Leaderboard loader
 	leaderboardLoader := catalog.NewLeaderboardLoader()
 	err = leaderboardLoader.Load(ctx, mongoClient.DB(constants.DBAnalytics))

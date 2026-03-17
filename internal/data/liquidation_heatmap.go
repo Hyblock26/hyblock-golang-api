@@ -2,13 +2,16 @@ package data
 
 // LiquidationHeatmapRow is one row for liquidation heatmap (OHLC). Nil pointer = missing.
 type LiquidationHeatmapRow struct {
-	OpenDate   int64
-	Open       *float64
-	High       *float64
-	Low        *float64
-	Close      *float64
-	BuyVolume  *float64
-	SellVolume *float64
+	OpenDate       int64
+	Open           *float64
+	High           *float64
+	Low            *float64
+	Close          *float64
+	BuyVolume      *float64
+	SellVolume     *float64
+	ExchangeXIndex int
+	Exchange       string
+	LiqTypeArr     int64
 }
 
 // FindFirstMissingDateLiquidationHeatmap returns the first timestamp in [startTime, endTime] not covered by data.
