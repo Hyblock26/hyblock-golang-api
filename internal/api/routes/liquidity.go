@@ -19,6 +19,7 @@ func MountLiquidity(r chi.Router, d *Deps) {
 	liqLevelCountSvc := service.NewLiqLevelCountSizeService(d.Mongo, d.Redis)
 	liqLevelSizeSvc := service.NewLiqLevelCountSizeService(d.Mongo, d.Redis)
 	anchoredLiqLevelCountSvc := service.NewLiqLevelCountSizeService(d.Mongo, d.Redis)
+	anchoredLiqLevelSizeSvc := service.NewLiqLevelCountSizeService(d.Mongo, d.Redis)
 
 	liquidationH := handler.NewLiquidationHandler(liquidationSvc)
 	avgLvgUsedH := handler.NewAverageLeverageUsedHandler(avgLvgSvc)
@@ -27,7 +28,8 @@ func MountLiquidity(r chi.Router, d *Deps) {
 	topTraderMarginUsedDeltaH := handler.NewTopTraderMarginUsedDeltaHandler(topTraderMarginUsedDeltaSvc)
 	liqLevelCountH := handler.NewLiqLevelCountHandler(liqLevelCountSvc)
 	liqLevelSizeH := handler.NewLiqLevelSizeHandler(liqLevelSizeSvc)
-	anchoredLiqLevelCountH := handler.NewAnchoredLiqLevelSizeHandler(anchoredLiqLevelCountSvc)
+	anchoredLiqLevelCountH := handler.NewAnchoredLiqLevelCountHandler(anchoredLiqLevelCountSvc)
+	anchoredLiqLevelSizeH := handler.NewAnchoredLiqLevelSizeHandler(anchoredLiqLevelSizeSvc)
 	// Note: order of routes matters for correct pipeline execution since they share the same service and thus same CatalogType in validator.
 	// If a new route is added that uses the same service, add it here and ensure its CatalogType is handled in the service's Get method.
 
@@ -55,4 +57,7 @@ func MountLiquidity(r chi.Router, d *Deps) {
 	r.With(pipeline.RequestMiddleware(func() interface{} {
 		return &validator.AnchoredLiqLevelCountSizeRequest{CatalogType: constants.CatalogTypeAnchoredLiqLevelCount}
 	})).Get("/anchoredLiqLevelsCount", anchoredLiqLevelCountH.ServeHTTP)
+	r.With(pipeline.RequestMiddleware(func() interface{} {
+		return &validator.AnchoredLiqLevelCountSizeRequest{CatalogType: constants.CatalogTypeAnchoredLiqLevelSize}
+	})).Get("/anchoredLiqLevelsSize", anchoredLiqLevelSizeH.ServeHTTP)
 }

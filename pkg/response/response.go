@@ -1016,6 +1016,24 @@ type LiquidationHeatmapResponse struct {
 	} `json:"metadata"`
 }
 
+// LiquidationLevelsTVRow is one row for LiquidationLevelsTVRow response.
+type LiquidationLevelsTVRow struct {
+	Timestamp    int64   `json:"timestamp"`
+	Tier         int64   `json:"tier"`
+	Price        float64 `json:"price"`
+	Leverage     string  `json:"leverage"`
+	Side         string  `json:"side"`
+	OpenDuration int64   `json:"openDuration"`
+}
+
+// LiquidationLevelsTVResponse matches Python LiquidationLevelsTVResponse.
+type LiquidationLevelsTVResponse struct {
+	Data     []LiquidationLevelsTVRow `json:"data"`
+	Metadata struct {
+		Exchanges []string `json:"exchanges"`
+	} `json:"metadata"`
+}
+
 func WriteJSON(w http.ResponseWriter, status int, v interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)

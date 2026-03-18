@@ -16,6 +16,7 @@ type IndicatorQueryParams struct {
 	Sort            string   // asc | desc
 	MarketTypes     string   // all | perp_stable | perp_coin
 	AdvanceFilter   string   // none | normalize
+	Anchor          string   // 1h | 4h | 1d
 	Buckets         []string // orderflow/CVD bucket labels (e.g. ["all"] or ["0To100","100To1k"]); nil/empty means all
 	TradeType       string   // slippage: all | buy | sell
 }

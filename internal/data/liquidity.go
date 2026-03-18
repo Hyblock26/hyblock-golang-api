@@ -78,26 +78,3 @@ func FillMissingLiqLevelCountSizeCandles(
 
 	return out
 }
-
-// AccumulateAnchorLiqLevelCount computes cumulative count within each anchor period.
-func AccumulateAnchorLiqLevelCount(rows []LiqLevelCountSizeRow, periodSeconds int64) []LiqLevelCountSizeRow {
-	out := make([]LiqLevelCountSizeRow, 0, len(rows))
-	var lastAnchor int64 = -1
-	var cumulativeCount float64
-	for _, r := range rows {
-		countVal := Float64Val(r.TotalCount)
-		anchorTime := r.OpenDate - (r.OpenDate % periodSeconds)
-		if lastAnchor < 0 || (r.OpenDate-lastAnchor) >= periodSeconds {
-			cumulativeCount = countVal
-			lastAnchor = anchorTime
-		} else {
-			cumulativeCount += countVal
-		}
-		out = append(out, LiqLevelCountSizeRow{
-			OpenDate:   r.OpenDate,
-			TotalCount: &cumulativeCount,
-			TotalSize:  r.TotalSize,
-		})
-	}
-	return out
-}

@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"fmt"
 	"net/http"
 	"sort"
 
@@ -42,12 +41,6 @@ func (h *LiqLevelCountHandler) ServeHTTP(w http.ResponseWriter, r *http.Request)
 	longData := dataRows[0]
 	shortData := dataRows[1]
 
-	// Apply accumulation if advanceFilter is set and not "none"
-	if params.AdvanceFilter != "" && params.AdvanceFilter != constants.AdvanceFilterNone {
-		longData = data.AccumulateAnchorLiqLevelCount(longData, int64(params.Interval.Seconds()))
-		shortData = data.AccumulateAnchorLiqLevelCount(shortData, int64(params.Interval.Seconds()))
-	}
-
 	// // Merge high+medium+low
 	// longAgg := aggregateByDate(longData)
 	// shortAgg := aggregateByDate(shortData)
@@ -57,6 +50,12 @@ func (h *LiqLevelCountHandler) ServeHTTP(w http.ResponseWriter, r *http.Request)
 	shortDiff := calculateDifferences(shortData)
 
 	finalRows := calculateDelta(longDiff, shortDiff)
+
+	if params.AdvanceFilter != "" && params.AdvanceFilter != constants.AdvanceFilterNone {
+		if sec, ok := constants.AnchorSeconds(params.AdvanceFilter); ok && sec > 0 {
+			finalRows = data.AccumulateAnchorLiqLevelCountRows(finalRows, sec)
+		}
+	}
 
 	response.WriteJSON(w, http.StatusOK, response.LiqLevelCountResponse{
 		Data: finalRows,
@@ -95,17 +94,16 @@ func (h *LiqLevelSizeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 	longData := dataRows[0]
 	shortData := dataRows[1]
 
-	// Apply accumulation if advanceFilter is set and not "none"
-	if params.AdvanceFilter != "" && params.AdvanceFilter != constants.AdvanceFilterNone {
-		longData = data.AccumulateAnchorLiqLevelCount(longData, int64(params.Interval.Seconds()))
-		shortData = data.AccumulateAnchorLiqLevelCount(shortData, int64(params.Interval.Seconds()))
-	}
-
 	longDiff := calculateDifferences(longData)
 	shortDiff := calculateDifferences(shortData)
 	finalRows := calculateSizeDelta(longDiff, shortDiff)
 
-	fmt.Println("finalRows===>>", finalRows)
+	if params.AdvanceFilter != "" && params.AdvanceFilter != constants.AdvanceFilterNone {
+		if sec, ok := constants.AnchorSeconds(params.AdvanceFilter); ok && sec > 0 {
+			finalRows = data.AccumulateAnchorLiqLevelSizeRows(finalRows, sec)
+		}
+	}
+
 	response.WriteJSON(w, http.StatusOK, response.LiqLevelSizeResponse{
 		Data: finalRows,
 		Metadata: struct {
@@ -119,7 +117,7 @@ type AnchoredLiqLevelCountHandler struct {
 	service *service.LiqLevelCountSizeService
 }
 
-func NewAnchoredLiqLevelSizeHandler(svc *service.LiqLevelCountSizeService) *AnchoredLiqLevelCountHandler {
+func NewAnchoredLiqLevelCountHandler(svc *service.LiqLevelCountSizeService) *AnchoredLiqLevelCountHandler {
 	return &AnchoredLiqLevelCountHandler{service: svc}
 }
 
@@ -143,22 +141,15 @@ func (h *AnchoredLiqLevelCountHandler) ServeHTTP(w http.ResponseWriter, r *http.
 	longData := dataRows[0]
 	shortData := dataRows[1]
 
-	// Apply accumulation if advanceFilter is set and not "none"
-	// if params.AdvanceFilter != "" && params.AdvanceFilter != constants.AdvanceFilterNone {
-	// 	longData = data.AccumulateAnchorLiqLevelCount(longData, int64(params.Interval.Seconds()))
-	// 	shortData = data.AccumulateAnchorLiqLevelCount(shortData, int64(params.Interval.Seconds()))
-	// }
-
 	longDiff := calculateDifferences(longData)
 	shortDiff := calculateDifferences(shortData)
 
 	finalRows := calculateDelta(longDiff, shortDiff)
-	// if params.AdvanceFilter != "" && params.AdvanceFilter != "none" {
-	// 	if sec, ok := constants.AnchorSeconds(params.AdvanceFilter); ok && sec > 0 {
-	// 		accumulated := data.AccumulateAnchorOIDelta(rows, sec)
-	// 		return data.SliceOIDeltaFromOpenTime(accumulated, originalOpenTime), nil
-	// 	}
-	// }
+	if params.Anchor != "" && params.Anchor != constants.AdvanceFilterNone {
+		if sec, ok := constants.AnchorSeconds(params.Anchor); ok && sec > 0 {
+			finalRows = data.AccumulateAnchorLiqLevelCountRows(finalRows, sec)
+		}
+	}
 	response.WriteJSON(w, http.StatusOK, response.LiqLevelCountResponse{
 		Data: finalRows,
 		Metadata: struct {
@@ -167,30 +158,50 @@ func (h *AnchoredLiqLevelCountHandler) ServeHTTP(w http.ResponseWriter, r *http.
 	})
 }
 
-func aggregateByDate(rows []data.LiqLevelCountSizeRow) []data.LiqLevelCountSizeRow {
+// AnchoredLiqLevelSizeHandler handles GET /v2/anchoredLiqLevelsSize (single exchange).
+type AnchoredLiqLevelSizeHandler struct {
+	service *service.LiqLevelCountSizeService
+}
 
-	result := make(map[int64]*data.LiqLevelCountSizeRow)
-	for _, r := range rows {
-		if _, ok := result[r.OpenDate]; !ok {
-			result[r.OpenDate] = &data.LiqLevelCountSizeRow{
-				OpenDate:   r.OpenDate,
-				TotalSize:  data.Float64Ptr(0),
-				TotalCount: data.Float64Ptr(0),
-			}
+func NewAnchoredLiqLevelSizeHandler(svc *service.LiqLevelCountSizeService) *AnchoredLiqLevelSizeHandler {
+	return &AnchoredLiqLevelSizeHandler{service: svc}
+}
+
+func (h *AnchoredLiqLevelSizeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		response.WriteError(w, http.StatusMethodNotAllowed, "BAD_REQUEST", "Method not allowed")
+		return
+	}
+	raw := pipeline.Request(r.Context())
+	req, ok := raw.(*validator.AnchoredLiqLevelCountSizeRequest)
+	if !ok || req == nil || len(req.Params.Exchanges) == 0 {
+		response.WriteError(w, http.StatusBadRequest, "INVALID_INPUT", "request not available")
+		return
+	}
+	params := req.Params
+	dataRows, err := h.service.Get(r.Context(), params)
+	if err != nil {
+		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
+		return
+	}
+	longData := dataRows[0]
+	shortData := dataRows[1]
+
+	longDiff := calculateDifferences(longData)
+	shortDiff := calculateDifferences(shortData)
+
+	finalRows := calculateSizeDelta(longDiff, shortDiff)
+	if params.Anchor != "" && params.Anchor != constants.AdvanceFilterNone {
+		if sec, ok := constants.AnchorSeconds(params.Anchor); ok && sec > 0 {
+			finalRows = data.AccumulateAnchorLiqLevelSizeRows(finalRows, sec)
 		}
-		size := data.Float64Val(result[r.OpenDate].TotalSize) + data.Float64Val(r.TotalSize)
-		count := data.Float64Val(result[r.OpenDate].TotalCount) + data.Float64Val(r.TotalCount)
-		result[r.OpenDate].TotalSize = &size
-		result[r.OpenDate].TotalCount = &count
 	}
-	var out []data.LiqLevelCountSizeRow
-	for _, v := range result {
-		out = append(out, *v)
-	}
-	sort.Slice(out, func(i, j int) bool {
-		return out[i].OpenDate < out[j].OpenDate
+	response.WriteJSON(w, http.StatusOK, response.LiqLevelSizeResponse{
+		Data: finalRows,
+		Metadata: struct {
+			Exchanges []string `json:"exchanges"`
+		}{Exchanges: mapExchanges(params.Exchanges)},
 	})
-	return out
 }
 
 func calculateDifferences(rows []data.LiqLevelCountSizeRow) []data.LiqLevelCountSizeRow {

@@ -301,6 +301,7 @@ const (
 	CatalogTypeAnchoredLiqLevelCount             = "anchoredLiqLevelsCount"
 	CatalogTypeAnchoredLiqLevelSize              = "anchoredLiqLevelsSize"
 	CatalogTypeLiquidationHeatmap                = "liquidationHeatmap"
+	CatalogTypeLiquidationLevelTV                = "liquidationLevelsTV"
 )
 
 // Allowed timeframes for validation (keys from enum).

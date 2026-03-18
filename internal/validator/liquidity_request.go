@@ -5,6 +5,8 @@ import (
 	"strings"
 	"time"
 
+	v10 "github.com/go-playground/validator/v10"
+
 	"bitbucket.org/hyblock/go-api/internal/api/pipeline"
 	"bitbucket.org/hyblock/go-api/internal/api/service"
 	"bitbucket.org/hyblock/go-api/pkg/constants"
@@ -240,9 +242,11 @@ func (req *AnchoredLiqLevelCountSizeRequest) SetDefaults() {
 }
 
 func (req *AnchoredLiqLevelCountSizeRequest) Validate() error {
-	status, msg := validateStruct(req)
-	if status != 0 {
-		return &pipeline.PipelineError{Status: status, Message: msg}
+	if err := defaultValidate.StructPartial(req, "Coin", "Exchange", "Timeframe", "Limit", "Sort", "StartTime", "EndTime", "Anchor"); err != nil {
+		if errs, ok := err.(v10.ValidationErrors); ok && len(errs) > 0 {
+			return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: fieldErrorToMessage(errs[0])}
+		}
+		return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: err.Error()}
 	}
 	return nil
 }
@@ -258,6 +262,7 @@ func (req *AnchoredLiqLevelCountSizeRequest) Transform() error {
 	}
 	p := service.IndicatorQueryParams{
 		Coin: req.Coin, Exchanges: exchanges, Limit: req.Limit, Timeframe: req.Timeframe, Sort: req.Sort,
+		Anchor: req.Anchor,
 	}
 	intervalDur := constants.IntervalDuration(req.Timeframe)
 	currentTs := time.Now().UTC().Truncate(intervalDur)

@@ -546,7 +546,9 @@ func (h *WhalePositionDominanceHandler) ServeHTTP(w http.ResponseWriter, r *http
 		response.WriteError(w, http.StatusInternalServerError, "INTERNAL_SERVER_ERROR", err.Error())
 		return
 	}
-	rows := mergeLongPctDiff(posRows, accRows, func(pos, acc data.TopTraderRow) float64 { return data.Float64Val(pos.LongPct) - data.Float64Val(acc.LongPct) })
+	rows := mergeLongPctDiff(posRows, accRows, func(pos, acc data.TopTraderRow) float64 {
+		return data.Float64Val(pos.LongPct) - data.Float64Val(acc.LongPct)
+	})
 	response.WriteJSON(w, http.StatusOK, response.WhalePositionDominanceResponseLS{
 		Data: rows,
 		Metadata: struct {
