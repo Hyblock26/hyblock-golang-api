@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"fmt"
 	"net/http"
 	"sort"
 
@@ -8,6 +9,7 @@ import (
 	"bitbucket.org/hyblock/go-api/internal/api/service"
 	"bitbucket.org/hyblock/go-api/internal/data"
 	"bitbucket.org/hyblock/go-api/internal/validator"
+	"bitbucket.org/hyblock/go-api/pkg/constants"
 	"bitbucket.org/hyblock/go-api/pkg/response"
 )
 
@@ -39,6 +41,12 @@ func (h *LiqLevelCountHandler) ServeHTTP(w http.ResponseWriter, r *http.Request)
 	}
 	longData := dataRows[0]
 	shortData := dataRows[1]
+
+	// Apply accumulation if advanceFilter is set and not "none"
+	if params.AdvanceFilter != "" && params.AdvanceFilter != constants.AdvanceFilterNone {
+		longData = data.AccumulateAnchorLiqLevelCount(longData, int64(params.Interval.Seconds()))
+		shortData = data.AccumulateAnchorLiqLevelCount(shortData, int64(params.Interval.Seconds()))
+	}
 
 	// // Merge high+medium+low
 	// longAgg := aggregateByDate(longData)
@@ -87,10 +95,17 @@ func (h *LiqLevelSizeHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) 
 	longData := dataRows[0]
 	shortData := dataRows[1]
 
+	// Apply accumulation if advanceFilter is set and not "none"
+	if params.AdvanceFilter != "" && params.AdvanceFilter != constants.AdvanceFilterNone {
+		longData = data.AccumulateAnchorLiqLevelCount(longData, int64(params.Interval.Seconds()))
+		shortData = data.AccumulateAnchorLiqLevelCount(shortData, int64(params.Interval.Seconds()))
+	}
+
 	longDiff := calculateDifferences(longData)
 	shortDiff := calculateDifferences(shortData)
 	finalRows := calculateSizeDelta(longDiff, shortDiff)
 
+	fmt.Println("finalRows===>>", finalRows)
 	response.WriteJSON(w, http.StatusOK, response.LiqLevelSizeResponse{
 		Data: finalRows,
 		Metadata: struct {
@@ -128,11 +143,22 @@ func (h *AnchoredLiqLevelCountHandler) ServeHTTP(w http.ResponseWriter, r *http.
 	longData := dataRows[0]
 	shortData := dataRows[1]
 
+	// Apply accumulation if advanceFilter is set and not "none"
+	// if params.AdvanceFilter != "" && params.AdvanceFilter != constants.AdvanceFilterNone {
+	// 	longData = data.AccumulateAnchorLiqLevelCount(longData, int64(params.Interval.Seconds()))
+	// 	shortData = data.AccumulateAnchorLiqLevelCount(shortData, int64(params.Interval.Seconds()))
+	// }
+
 	longDiff := calculateDifferences(longData)
 	shortDiff := calculateDifferences(shortData)
 
 	finalRows := calculateDelta(longDiff, shortDiff)
-
+	// if params.AdvanceFilter != "" && params.AdvanceFilter != "none" {
+	// 	if sec, ok := constants.AnchorSeconds(params.AdvanceFilter); ok && sec > 0 {
+	// 		accumulated := data.AccumulateAnchorOIDelta(rows, sec)
+	// 		return data.SliceOIDeltaFromOpenTime(accumulated, originalOpenTime), nil
+	// 	}
+	// }
 	response.WriteJSON(w, http.StatusOK, response.LiqLevelCountResponse{
 		Data: finalRows,
 		Metadata: struct {

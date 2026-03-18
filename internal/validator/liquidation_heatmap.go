@@ -151,7 +151,7 @@ func (req *LiquidationHeatmapRequest) Transform() error {
 		Coin:      req.Coin,
 		Exchanges: exchanges,
 		Lookback:  req.Lookback,
-		// Leverage:  req.Leverage,
+		Leverage:  req.Leverage,
 		Ohlcgraph: req.Ohlcgraph,
 		Scaling:   req.Scaling,
 		Timestamp: time.Unix(ts, 0).UTC(),

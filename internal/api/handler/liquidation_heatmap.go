@@ -2,6 +2,7 @@ package handler
 
 import (
 	"fmt"
+	"math"
 	"net/http"
 
 	"bitbucket.org/hyblock/go-api/internal/api/pipeline"
@@ -113,7 +114,49 @@ func (h *LiquidationHeatmapHandler) ServeHTTP(w http.ResponseWriter, r *http.Req
 			tradeData.LiqTypeArr = liqTypesArr
 			lowestX := tradeData.X[0]
 			highestX := tradeData.X[len(tradeData.X)-1]
-			fmt.Println("liq types:", tradeData.LiqTypeArr, lowestX, highestX)
+
+			highestY, lowestY := transform.FindExtremeHighsLows(tradeData)
+
+			var highestCoeff float64 = math.Inf(-1)
+			var lowestCoeff float64 = math.Inf(1)
+
+			// extract short map safely
+			if shortRaw, ok := exchCfg["short"].(map[string]interface{}); ok {
+				for _, v := range shortRaw {
+					if val, ok := v.(float64); ok {
+						highestCoeff = math.Max(highestCoeff, val)
+					}
+				}
+			}
+
+			// extract long map safely
+			if longRaw, ok := exchCfg["long"].(map[string]interface{}); ok {
+				for _, v := range longRaw {
+					if val, ok := v.(float64); ok {
+						lowestCoeff = math.Min(lowestCoeff, val)
+					}
+				}
+			}
+			lowestLow, highestHigh, _, floatLength := transform.CalculateOHLCMetrics(
+				tradeData,
+				lowestCoeff,
+				highestCoeff,
+				*ohlcGraph,
+				exch,
+			)
+
+			// Calculate bucket size and persist it if needed.
+			bucketSize := h.service.GetBucketSize(
+				r.Context(),
+				req.Params,
+				resp,
+				highestHigh,
+				lowestLow,
+				floatLength,
+			)
+			_ = bucketSize
+
+			fmt.Println("liq types:", tradeData.LiqTypeArr, lowestX, highestX, highestY, lowestY, highestCoeff, lowestCoeff, lowestLow, highestHigh, floatLength, bucketSize)
 		} else {
 			fmt.Println("unsupported exchange:", exch)
 		}

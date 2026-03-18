@@ -51,21 +51,6 @@ func MergeLiqLevelCountSize(redisData, dbData []LiqLevelCountSizeRow) []LiqLevel
 	return MergeByOpenDate(redisData, dbData, func(r LiqLevelCountSizeRow) int64 { return r.OpenDate })
 }
 
-// FillMissingTopTraderCandles returns one row per candle in [startTime, endTime); missing candles get nil for numeric fields.
-// func FillMissingLiqLevelCountSizeCandles(merged []LiqLevelCountSizeRow, startTime, endTime, interval int64) []LiqLevelCountSizeRow {
-// 	var out []LiqLevelCountSizeRow
-// 	idx := 0
-// 	for t := startTime; t < endTime; t += interval {
-// 		if idx < len(merged) && merged[idx].OpenDate == t {
-// 			out = append(out, merged[idx])
-// 			idx++
-// 			continue
-// 		}
-// 		out = append(out, LiqLevelCountSizeRow{OpenDate: t, TotalSize: nil, TotalCount: nil})
-// 	}
-// 	return out
-// }
-
 func FillMissingLiqLevelCountSizeCandles(
 	merged []LiqLevelCountSizeRow,
 	startTime,
@@ -91,5 +76,28 @@ func FillMissingLiqLevelCountSizeCandles(
 		})
 	}
 
+	return out
+}
+
+// AccumulateAnchorLiqLevelCount computes cumulative count within each anchor period.
+func AccumulateAnchorLiqLevelCount(rows []LiqLevelCountSizeRow, periodSeconds int64) []LiqLevelCountSizeRow {
+	out := make([]LiqLevelCountSizeRow, 0, len(rows))
+	var lastAnchor int64 = -1
+	var cumulativeCount float64
+	for _, r := range rows {
+		countVal := Float64Val(r.TotalCount)
+		anchorTime := r.OpenDate - (r.OpenDate % periodSeconds)
+		if lastAnchor < 0 || (r.OpenDate-lastAnchor) >= periodSeconds {
+			cumulativeCount = countVal
+			lastAnchor = anchorTime
+		} else {
+			cumulativeCount += countVal
+		}
+		out = append(out, LiqLevelCountSizeRow{
+			OpenDate:   r.OpenDate,
+			TotalCount: &cumulativeCount,
+			TotalSize:  r.TotalSize,
+		})
+	}
 	return out
 }

@@ -500,6 +500,15 @@ var Intervals = map[string]int64{
 	"1d":  86400,
 }
 
+var BucketMapping = map[string]string{
+	"1m":  "bucket_size_1",
+	"5m":  "bucket_size_5",
+	"15m": "bucket_size_15",
+	"1h":  "bucket_size_1h",
+	"4h":  "bucket_size_4h",
+	"1d":  "bucket_size_1d",
+}
+
 var Leverages = []string{"l1", "l2", "l3", "l4", "l5"}
 
 func FindStartTime(endTime time.Time, args map[string]string) *time.Time {

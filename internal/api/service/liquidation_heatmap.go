@@ -10,6 +10,7 @@ import (
 	"bitbucket.org/hyblock/go-api/internal/store/mongo"
 	redisstore "bitbucket.org/hyblock/go-api/internal/store/redis"
 	"bitbucket.org/hyblock/go-api/pkg/constants"
+	"bitbucket.org/hyblock/go-api/pkg/transform"
 )
 
 // LiquidationHeatmapParams holds validated query params for /liquidation-heatmap (single exchange).
@@ -98,6 +99,18 @@ func (s *LiquidationHeatmapService) Get(ctx context.Context, params LiquidationH
 		final = append(final, filled...)
 	}
 	return final, nil
+}
+
+// GetBucketSize calculates / persists the bucket size for a given coin/lookback.
+func (s *LiquidationHeatmapService) GetBucketSize(
+	ctx context.Context,
+	params LiquidationHeatmapParams,
+	backendConfig *catalog.BackendConfig,
+	highOfHigh float64,
+	lowestOfLow float64,
+	floatLength int,
+) float64 {
+	return transform.GetBucketSizes(ctx, map[string]string{"coin": params.Coin, "lookback": params.Lookback}, backendConfig, highOfHigh, lowestOfLow, floatLength, s.mongo)
 }
 
 func liquidationHeatmapDBToRows(rows []mongo.LiquidationHeatmapDBRow) []data.LiquidationHeatmapRow {
