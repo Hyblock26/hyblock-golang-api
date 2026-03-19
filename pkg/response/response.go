@@ -1019,6 +1019,7 @@ type LiquidationHeatmapResponse struct {
 // LiquidationLevelsTVRow is one row for LiquidationLevelsTVRow response.
 type LiquidationLevelsTVRow struct {
 	Timestamp    int64   `json:"timestamp"`
+	CreationDate int64   `json:"creationDate"`
 	Tier         int64   `json:"tier"`
 	Price        float64 `json:"price"`
 	Leverage     string  `json:"leverage"`

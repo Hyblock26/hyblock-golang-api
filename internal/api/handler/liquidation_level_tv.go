@@ -67,6 +67,7 @@ func (h *LiquidationLevelTVHandler) ServeHTTP(w http.ResponseWriter, r *http.Req
 	for i, result := range data {
 		rows[i] = response.LiquidationLevelsTVRow{
 			Timestamp:    result.Timestamp,
+			CreationDate: result.CreationDate,
 			Tier:         parseInt64(req.Params.Tier),
 			Price:        result.Price,
 			Leverage:     result.Leverage,

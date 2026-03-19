@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 
+	"bitbucket.org/hyblock/go-api/internal/catalog"
 	"bitbucket.org/hyblock/go-api/internal/store/mongo"
 	redisstore "bitbucket.org/hyblock/go-api/internal/store/redis"
 	"go.mongodb.org/mongo-driver/bson"
@@ -54,72 +55,51 @@ func NewLiquidationLevelTVService(mongo *mongo.Client, redis *redisstore.Client)
 //
 // 3. Returns filtered results with transformed data
 func (s *LiquidationLevelTVService) Get(ctx context.Context, params LiquidationLevelTVParams) ([]LiquidationLevelTVResult, error) {
-	// Query MongoDB for raw documents
+	symbol := catalog.GetSymbol(params.Exchange, params.Coin)
 	dbData, err := s.mongo.GetLiquidationLevelTVData(
 		ctx,
 		params.Exchange,
-		params.Coin,
+		symbol,
 		params.Timestamp,
 		params.Leverage,
 		params.Position,
 	)
 	if err != nil {
-		log.Printf("[LiquidationLevelTVService] ERROR querying MongoDB: %v\n", err)
 		return nil, err
 	}
 
-	log.Printf("[LiquidationLevelTVService] MongoDB returned %d documents\n", len(dbData))
 	if len(dbData) == 0 {
-		log.Printf("[LiquidationLevelTVService] WARNING: No documents found. Params - Exchange: %s, Coin: %s, Timestamp: %d, Leverage: %s, Position: %s\n",
-			params.Exchange, params.Coin, params.Timestamp, params.Leverage, params.Position)
 		return []LiquidationLevelTVResult{}, nil
 	}
-
-	// Get tier as integer for threshold mapping
 	tierInt := parseTierToInt(params.Tier)
-
-	// Convert openDuration days to minutes for comparison
 	openDurationInMinutes := params.OpenDuration * 1440
-
-	// Result slice to collect filtered entries
 	var results []LiquidationLevelTVResult
-
-	// Determine positions to track (same logic as MongoDB query)
 	var positions []string
 	if params.Position == "all" {
 		positions = []string{"long", "short"}
 	} else {
 		positions = []string{params.Position}
 	}
-
-	// Determine leverage values to track
 	var leverageValues []string
 	if params.Leverage == "all" {
 		leverageValues = []string{"high", "medium", "low"}
 	} else {
 		leverageValues = []string{params.Leverage}
 	}
-
-	// Process each document returned from MongoDB
 	docIndex := 0
 	for _, pos := range positions {
 		for _, lev := range leverageValues {
 			if docIndex < len(dbData) {
 				doc := dbData[docIndex]
-				log.Printf("[LiquidationLevelTVService] Processing document %d - Position: %s, Leverage: %s\n", docIndex, pos, lev)
-				// Process levels from this document
 				processedResults := processLiquidationLevelDocument(
 					doc, pos, lev, params.Timestamp, params.Tier, tierInt,
 					openDurationInMinutes, params.OIDVMin, params.OIDVMax,
 				)
-				log.Printf("[LiquidationLevelTVService] Document produced %d results\n", len(processedResults))
 				results = append(results, processedResults...)
 				docIndex++
 			}
 		}
 	}
-
-	log.Printf("[LiquidationLevelTVService] Final result count: %d\n", len(results))
 	return results, nil
 }
 
@@ -139,32 +119,25 @@ func processLiquidationLevelDocument(
 	// Extract "l" array from document
 	lArray, ok := doc["l"].(bson.A)
 	if !ok || len(lArray) == 0 {
-		log.Printf("[processLiquidationLevelDocument] WARNING: Could not extract 'l' array from document\n")
 		return results
 	}
 
-	log.Printf("[processLiquidationLevelDocument] Processing 'l' array with %d elements\n", len(lArray))
 	validElementCount := 0
 
 	// Process each level in the array
 	// Array structure: [0]=price, [1]=oiDelta, [2]=volume, [3]=size, [4]=duration,
 	//                  [5]=threshold, [6]=thresholdTwo, [7]=thresholdThree, [8]=timestamp (ignored)
 	for idx, levelInterface := range lArray {
-		// Skip null elements
 		if levelInterface == nil {
 			continue
 		}
-
 		validElementCount++
 
 		// Convert level to float64 slice (stops at 8 elements, ignoring date object)
 		level := convertLevelToFloat64Slice(levelInterface, 8)
 		if len(level) < 8 {
-			log.Printf("[processLiquidationLevelDocument] WARNING: Level %d has insufficient data (%d elements), expected 8\n", idx, len(level))
 			continue
 		}
-
-		// Extract level values
 		price := level[0]
 		oiDelta := level[1]
 		volume := level[2]
@@ -211,8 +184,6 @@ func processLiquidationLevelDocument(
 			results = append(results, result)
 		}
 	}
-
-	log.Printf("[processLiquidationLevelDocument] Processed %d valid elements, returned %d filtered results\n", validElementCount, len(results))
 	return results
 }
 
@@ -220,8 +191,6 @@ func processLiquidationLevelDocument(
 // maxElements limits the number of elements extracted (e.g., 8 to skip the date object at index 8).
 func convertLevelToFloat64Slice(levelInterface interface{}, maxElements int) []float64 {
 	var level []float64
-
-	// Try to convert as bson.A
 	if bsonArray, ok := levelInterface.(bson.A); ok {
 		for i, v := range bsonArray {
 			if i >= maxElements {
@@ -233,8 +202,6 @@ func convertLevelToFloat64Slice(levelInterface interface{}, maxElements int) []f
 		}
 		return level
 	}
-
-	// Try to convert as []interface{}
 	if arr, ok := levelInterface.([]interface{}); ok {
 		for i, v := range arr {
 			if i >= maxElements {

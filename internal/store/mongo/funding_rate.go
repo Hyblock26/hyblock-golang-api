@@ -2,7 +2,6 @@ package mongo
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"bitbucket.org/hyblock/go-api/pkg/constants"
@@ -22,7 +21,6 @@ type FundingRateDBRow struct {
 // endTime is exclusive; DB uses ts $lt endTime.
 func (c *Client) GetFundingRateData(ctx context.Context, exchange, symbol, timeframe string, dbStartDate, startTime, endTime int64) ([]FundingRateDBRow, error) {
 	interval := constants.IntervalSeconds(timeframe)
-	fmt.Println(startTime, endTime)
 	if interval <= 0 {
 		interval = 60
 	}
@@ -48,7 +46,6 @@ func (c *Client) GetFundingRateData(ctx context.Context, exchange, symbol, timef
 		"d_fundingRate":           bson.M{"$last": bson.M{"$arrayElemAt": []interface{}{"$d", 0}}},
 		"d_indicativeFundingRate": bson.M{"$last": bson.M{"$arrayElemAt": []interface{}{"$d", 1}}},
 	}
-
 	dataPipeline := mongo.Pipeline{
 		{{Key: "$group", Value: groupStage}},
 		{{Key: "$sort", Value: bson.M{"_id": 1}}},
