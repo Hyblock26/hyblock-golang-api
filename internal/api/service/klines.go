@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"fmt"
 
 	"bitbucket.org/hyblock/go-api/internal/catalog"
 	"bitbucket.org/hyblock/go-api/internal/data"
@@ -52,7 +51,6 @@ func (s *KlinesService) Get(ctx context.Context, params KlinesParams) ([]data.Tr
 		dbData = tradeDBToRows(dbRaw)
 	}
 	m := data.MergeTrade(redisData, dbData)
-	fmt.Println("interval: ", params.Interval)
 	merged := data.FillMissingTradeCandles(m, params.StartTime, params.EndTime, params.Interval)
 	merged = ApplyLimitAndSort(merged, params.Sort, params.Limit)
 	if params.AdvanceFilter == constants.AdvanceFilterNormalize && len(merged) > 0 {

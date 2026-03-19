@@ -20,51 +20,6 @@ func NewLiqLevelCountSizeService(m *mongo.Client, r *redisstore.Client) *LiqLeve
 	return &LiqLevelCountSizeService{mongo: m, redis: r}
 }
 
-func normalizeLiqLevelCountSizeRows(rows []data.LiqLevelCountSizeRow) []data.LiqLevelCountSizeRow {
-	if len(rows) == 0 {
-		return rows
-	}
-	out := make([]data.LiqLevelCountSizeRow, len(rows))
-
-	minC, maxC := data.Float64Val(rows[0].TotalCount), data.Float64Val(rows[0].TotalCount)
-	minS, maxS := data.Float64Val(rows[0].TotalSize), data.Float64Val(rows[0].TotalSize)
-	for _, r := range rows[1:] {
-		b := data.Float64Val(r.TotalCount)
-		if b < minC {
-			minC = b
-		}
-		if b > maxC {
-			maxC = b
-		}
-		s := data.Float64Val(r.TotalSize)
-		if s < minS {
-			minS = s
-		}
-		if s > maxS {
-			maxS = s
-		}
-	}
-	spanC := maxC - minC
-	spanS := maxS - minS
-	for i, r := range rows {
-		out[i] = data.LiqLevelCountSizeRow{OpenDate: r.OpenDate}
-		c, s := data.Float64Val(r.TotalCount), data.Float64Val(r.TotalSize)
-		if spanC != 0 {
-			v := (c - minC) / spanC * 100
-			out[i].TotalCount = &v
-		} else {
-			out[i].TotalSize = data.Float64Ptr(c)
-		}
-		if spanS != 0 {
-			v := (s - minS) / spanS * 100
-			out[i].TotalSize = &v
-		} else {
-			out[i].TotalSize = data.Float64Ptr(s)
-		}
-	}
-	return out
-}
-
 func (s *LiqLevelCountSizeService) Get(ctx context.Context, params IndicatorQueryParams) ([][]data.LiqLevelCountSizeRow, error) {
 	if len(params.Exchanges) == 0 {
 		return nil, nil

@@ -67,9 +67,9 @@ func (c *Client) GetGlobalAccountsData(ctx context.Context, exchange, symbol, ti
 
 // NetLongShortDataRow is one row from Redis for global_net_long_short.
 type NetLongShortDataRow struct {
-	OpenDate   int64
-	NetLongs   float64
-	NetShorts  float64
+	OpenDate  int64
+	NetLongs  float64
+	NetShorts float64
 }
 
 // GetNetLongShortData fetches from Redis for global_net_long_short.

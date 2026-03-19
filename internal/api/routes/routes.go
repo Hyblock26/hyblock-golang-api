@@ -30,6 +30,7 @@ func Mount(r chi.Router, d *Deps) {
 			MountSentiment(r, d)
 			MountLiquidity(r, d)
 			MountLiquidationHeatmap(r, d)
+			MountLiquidationLevelTV(r, d)
 		})
 	})
 }

@@ -76,19 +76,21 @@ func (req *LiquidationLevelTVRequest) Validate() error {
 		return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: "Exchange is required"}
 	}
 
-	// Validate timestamp
-	tsInt, err := strconv.ParseInt(req.Timestamp, 10, 64)
-	if err != nil {
-		return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: "Invalid timestamp format: " + req.Timestamp}
-	}
-	if !data.ValidateTimestamp(tsInt) {
-		return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: "Invalid timestamp format: " + req.Timestamp}
-	}
+	// Validate timestamp (optional - defaults to current time in SetDefaults)
+	if req.Timestamp != "" {
+		tsInt, err := strconv.ParseInt(req.Timestamp, 10, 64)
+		if err != nil {
+			return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: "Invalid timestamp format: " + req.Timestamp}
+		}
+		if !data.ValidateTimestamp(tsInt) {
+			return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: "Invalid timestamp format: " + req.Timestamp}
+		}
 
-	// Check timestamp not in future
-	currentTime := time.Now().UTC().Unix()
-	if tsInt > currentTime {
-		return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: "Timestamp " + req.Timestamp + " is in the future."}
+		// Check timestamp not in future
+		currentTime := time.Now().UTC().Unix()
+		if tsInt > currentTime {
+			return &pipeline.PipelineError{Status: http.StatusUnprocessableEntity, Message: "Timestamp " + req.Timestamp + " is in the future."}
+		}
 	}
 
 	// Validate leverage

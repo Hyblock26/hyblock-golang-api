@@ -2,6 +2,7 @@ package mongo
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"bitbucket.org/hyblock/go-api/pkg/constants"
@@ -21,6 +22,7 @@ type FundingRateDBRow struct {
 // endTime is exclusive; DB uses ts $lt endTime.
 func (c *Client) GetFundingRateData(ctx context.Context, exchange, symbol, timeframe string, dbStartDate, startTime, endTime int64) ([]FundingRateDBRow, error) {
 	interval := constants.IntervalSeconds(timeframe)
+	fmt.Println(startTime, endTime)
 	if interval <= 0 {
 		interval = 60
 	}
