@@ -1035,6 +1035,21 @@ type LiquidationLevelsTVResponse struct {
 	} `json:"metadata"`
 }
 
+// PositionHeatmapRow is one row for positionHeatmap response.
+type PositionHeatmapRow struct {
+	Size          int64   `json:"size"`
+	StartingPrice float64 `json:"startingPrice"`
+	EndingPrice   float64 `json:"endingPrice"`
+}
+
+// PositionHeatmapResponse matches Python positionHeatmap.
+type PositionHeatmapResponse struct {
+	Data     []PositionHeatmapRow `json:"data"`
+	Metadata struct {
+		Exchanges []string `json:"exchanges"`
+	} `json:"metadata"`
+}
+
 func WriteJSON(w http.ResponseWriter, status int, v interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)

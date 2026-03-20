@@ -156,7 +156,6 @@ func (req *AvgLvgRequest) Transform() error {
 // -------------------------------- Liq Level Count Size Request --------------------------------
 type LiqLevelCountSizeRequest struct {
 	IndicatorBaseParams
-
 	AdvanceFilter string `form:"advanceFilter" validate:"omitempty,oneof=none normalize anchor_1h anchor_4h anchor_1d"`
 
 	CatalogType string
